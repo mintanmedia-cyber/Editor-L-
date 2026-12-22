@@ -1,0 +1,364 @@
+#!/usr/bin/env python3
+"""
+videouse_render.py - Editor Lo v2.0 Direct MP4 Renderer (powered by video-use 6 Hard Rules).
+
+Takes a CAedit director_plan_*.json (from Gemini 1-Click, Antigravity, Claude Code, or AI Chat)
+and renders a production-ready final.mp4 via FFmpeg obeying every video-use Hard Rule:
+  1. Per-segment extract with mathematical auto-grade (+-8%) or named preset
+  2. 30ms audio fades at EVERY cut boundary (afade=t=in:st=0:d=0.03,afade=t=out:st={dur-0.03}:d=0.03)
+  3. Lossless `-c copy` concat into base.mp4 (never double-encoding)
+  4. Output-timeline aligned SRT (supports both clean Vietnamese sentences & 2-word UPPERCASE punchy chunks)
+  5. Subtitles burned LAST with platform safe-zone MarginV=90 for 9:16 vertical (or MarginV=35 for 16:9)
+  6. Writes persistent session memory `project.md` alongside the rendered output.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+_ENGINE_DIR = Path(__file__).resolve().parent
+if str(_ENGINE_DIR) not in sys.path:
+    sys.path.insert(0, str(_ENGINE_DIR))
+
+from videouse_grade import auto_grade_for_clip, get_preset  # noqa: E402
+
+
+def _win_flags() -> int:
+    return getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
+
+
+def find_ffmpeg() -> str:
+    app_root = _ENGINE_DIR.parent
+    bundled = app_root / "bin" / ("ffmpeg.exe" if sys.platform == "win32" else "ffmpeg")
+    if bundled.is_file():
+        return str(bundled)
+    return shutil.which("ffmpeg") or "ffmpeg"
+
+
+def find_ffprobe() -> str:
+    app_root = _ENGINE_DIR.parent
+    bundled = app_root / "bin" / ("ffprobe.exe" if sys.platform == "win32" else "ffprobe")
+    if bundled.is_file():
+        return str(bundled)
+    return shutil.which("ffprobe") or "ffprobe"
+
+
+def log(tag: str, msg: str) -> None:
+    print(f"[{tag}] {msg}", flush=True)
+
+
+def _fmt_srt_time(sec: float) -> str:
+    ms_total = max(0, int(round(sec * 1000.0)))
+    h = ms_total // 3600000
+    m = (ms_total % 3600000) // 60000
+    s = (ms_total % 60000) // 1000
+    ms = ms_total % 1000
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def _chunk_2word_upper(text: str, start_s: float, dur_s: float) -> List[Tuple[float, float, str]]:
+    words = [w for w in text.strip().split() if w]
+    if len(words) <= 2:
+        return [(start_s, start_s + max(0.25, dur_s), " ".join(words).upper())]
+    chunks = [" ".join(words[i : i + 2]).upper() for i in range(0, len(words), 2)]
+    step = max(0.2, dur_s / len(chunks))
+    out: List[Tuple[float, float, str]] = []
+    for idx, ch in enumerate(chunks):
+        t0 = start_s + idx * step
+        t1 = start_s + (idx + 1) * step
+        out.append((t0, t1, ch))
+    return out
+
+
+def _escape_ffmpeg_sub_path(p: Path) -> str:
+    """Escape Windows path for FFmpeg libass subtitles filter (drive colon + backslashes)."""
+    s = str(p.resolve()).replace("\\", "/")
+    s = s.replace(":", "\\:")
+    s = s.replace("'", "\\'")
+    return s
+
+
+def _probe_has_audio(video_path: Path) -> bool:
+    try:
+        cmd = [
+            find_ffprobe(), "-v", "error", "-select_streams", "a",
+            "-show_entries", "stream=codec_type", "-of", "csv=p=0", str(video_path),
+        ]
+        out = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL, creationflags=_win_flags())
+        return bool(out.strip())
+    except Exception:
+        return True
+
+
+def write_project_md(
+    out_md: Path,
+    plan: Dict[str, Any],
+    output_mp4: Optional[Path] = None,
+    capcut_draft_name: Optional[str] = None,
+    grade_mode: str = "auto",
+    caption_style: str = "2word_upper",
+) -> None:
+    tl = plan.get("timeline") or {}
+    vsegs = tl.get("video_segments") or []
+    tsegs = tl.get("text_segments") or []
+    sfxs = tl.get("sfx_events") or []
+    arolls = [v for v in vsegs if (v.get("track") or "a_roll") == "a_roll"]
+    brolls = [v for v in vsegs if v.get("track") == "b_roll"]
+    total_ms = sum(max(0, int(v.get("out_ms", 0)) - int(v.get("in_ms", 0))) for v in arolls)
+
+    lines = [
+        f"# {plan.get('project_name', 'EditorLo_Project')} — Session Memory (Editor Lỏ v2.0)",
+        "",
+        f"- **Cập nhật:** {time.strftime('%Y-%m-%d %H:%M:%S')}",
+        f"- **Chế độ / Theme Pack:** `{plan.get('mode', 'review')}` · `{plan.get('theme_pack_id', 'auto')}`",
+        f"- **Khung hình:** `{plan.get('project_aspect_ratio', '9:16')}`",
+        f"- **Thống kê:** {len(arolls)} A-Roll · {len(brolls)} B-Roll · {len(tsegs)} Text/Callout · {len(sfxs)} SFX (~{total_ms / 1000.0:.1f}s)",
+        f"- **Video-Use Grade / Caption:** `{grade_mode}` · `{caption_style}` (30ms audio fade · Subtitles LAST)",
+    ]
+    if capcut_draft_name:
+        lines.append(f"- **CapCut Draft:** `{capcut_draft_name}`")
+    if output_mp4:
+        lines.append(f"- **Rendered MP4:** `{output_mp4}`")
+    lines.extend(["", "## Danh sách A-Roll Segments (EDL)"])
+    for idx, seg in enumerate(arolls, 1):
+        fp = Path(str(seg.get("file_path") or "")).name
+        in_s = float(seg.get("in_ms", 0)) / 1000.0
+        out_s = float(seg.get("out_ms", 0)) / 1000.0
+        lines.append(f"{idx}. `{fp}` [{in_s:.2f}s -> {out_s:.2f}s] (dur {max(0.0, out_s - in_s):.2f}s)")
+    if tsegs:
+        lines.extend(["", "## Chữ & Phụ đề nổi bật"])
+        for t in tsegs:
+            st = float(t.get("start_ms", 0)) / 1000.0
+            lines.append(f"- [{st:.2f}s] `({t.get('archetype', 'caption')})` {t.get('text', '')}")
+    out_md.parent.mkdir(parents=True, exist_ok=True)
+    out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def render_plan_to_mp4(
+    plan_path: Path,
+    output_mp4: Path,
+    grade_mode: str = "auto",
+    caption_style: str = "2word_upper",
+    fps: int = 30,
+) -> Path:
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    tl = plan.get("timeline") or {}
+    vsegs = tl.get("video_segments") or []
+    tsegs = tl.get("text_segments") or []
+
+    arolls = [v for v in vsegs if (v.get("track") or "a_roll") == "a_roll"]
+    if not arolls:
+        arolls = list(vsegs)
+    if not arolls:
+        raise RuntimeError("Kịch bản JSON không có video_segments nào để xuất MP4.")
+
+    aspect = str(plan.get("project_aspect_ratio") or "9:16").strip()
+    if aspect == "16:9":
+        w, h, margin_v = 1920, 1080, 38
+    elif aspect == "1:1":
+        w, h, margin_v = 1080, 1080, 50
+    else:
+        # Platform safe-zone rule from video-use: MarginV=90 clears bottom ~30% TikTok/Reels/Shorts UI
+        w, h, margin_v = 1080, 1920, 90
+
+    ffmpeg = find_ffmpeg()
+    output_mp4.parent.mkdir(parents=True, exist_ok=True)
+    work_dir = Path(tempfile.mkdtemp(prefix="editorlo_vrender_"))
+    segs_dir = work_dir / "segs"
+    segs_dir.mkdir(parents=True, exist_ok=True)
+
+    try:
+        concat_lines: List[str] = []
+        valid_segments: List[Dict[str, Any]] = []
+        out_cursor_s = 0.0
+
+        log("PHASE", "video-use FFmpeg · Cắt từng đoạn + Cân màu + 30ms Audio Fade")
+        total = len(arolls)
+
+        for idx, seg in enumerate(arolls, 1):
+            src = Path(str(seg.get("file_path") or ""))
+            if not src.is_file():
+                log("WARN", f"Bỏ qua segment #{idx} (không thấy file: {src})")
+                continue
+            in_s = max(0.0, float(seg.get("in_ms", 0)) / 1000.0)
+            out_s = float(seg.get("out_ms", 0)) / 1000.0
+            dur_s = max(0.25, out_s - in_s)
+            speed = max(0.25, min(4.0, float(seg.get("speed") or 1.0)))
+
+            log("PROGRESS", f"{idx}/{total} Đoạn {idx}/{total}: {src.name} ({in_s:.1f}s..{out_s:.1f}s)")
+
+            # Resolve video-use color grade filter
+            grade_vf = ""
+            if grade_mode == "auto":
+                try:
+                    grade_vf, _stats = auto_grade_for_clip(src, start=in_s, duration=min(dur_s, 15.0))
+                except Exception:
+                    grade_vf = "eq=contrast=1.03:saturation=0.98"
+            elif grade_mode and grade_mode != "none":
+                try:
+                    grade_vf = get_preset(grade_mode)
+                except Exception:
+                    grade_vf = ""
+
+            # Scale & pad cleanly to uniform output resolution & SAR so lossless -c copy concat NEVER breaks
+            vf_parts = [
+                f"scale={w}:{h}:force_original_aspect_ratio=decrease",
+                f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black",
+                "setsar=1",
+                f"fps={fps}",
+            ]
+            if speed != 1.0:
+                vf_parts.append(f"setpts=PTS/{speed:.4f}")
+            if grade_vf:
+                vf_parts.append(grade_vf)
+            vf_parts.append("format=yuv420p")
+            vf_chain = ",".join(vf_parts)
+
+            eff_dur = dur_s / speed
+            fade_d = min(0.03, eff_dur / 3.0)
+            fade_out_st = max(0.0, eff_dur - fade_d)
+            has_audio = _probe_has_audio(src) and not bool(seg.get("mute", False))
+
+            seg_out = segs_dir / f"seg_{idx:04d}.mp4"
+            cmd = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{in_s:.3f}", "-i", str(src), "-t", f"{dur_s:.3f}"]
+
+            if has_audio:
+                vol = float(seg.get("volume", 1.0))
+                af_parts = [f"volume={vol:.3f}"]
+                if speed != 1.0 and 0.5 <= speed <= 2.0:
+                    af_parts.append(f"atempo={speed:.4f}")
+                # video-use Hard Rule #3: 30ms audio fades at every cut boundary
+                af_parts.append(f"afade=t=in:st=0:d={fade_d:.3f}")
+                af_parts.append(f"afade=t=out:st={fade_out_st:.3f}:d={fade_d:.3f}")
+                af_chain = ",".join(af_parts)
+                cmd.extend([
+                    "-vf", vf_chain,
+                    "-af", af_chain,
+                    "-c:v", "libx264", "-crf", "18", "-preset", "veryfast",
+                    "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k",
+                    "-movflags", "+faststart",
+                    str(seg_out),
+                ])
+            else:
+                # Generate clean silent 48kHz stereo track so concat audio streams match identically
+                cmd.extend([
+                    "-f", "lavfi", "-t", f"{eff_dur:.3f}", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
+                    "-map", "0:v:0", "-map", "1:a:0",
+                    "-vf", vf_chain,
+                    "-c:v", "libx264", "-crf", "18", "-preset", "veryfast",
+                    "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k",
+                    "-shortest", "-movflags", "+faststart",
+                    str(seg_out),
+                ])
+
+            subprocess.run(cmd, check=True, creationflags=_win_flags())
+            concat_lines.append(f"file '{seg_out.name}'")
+            valid_segments.append({"out_start": out_cursor_s, "dur": eff_dur})
+            out_cursor_s += eff_dur
+
+        if not concat_lines:
+            raise RuntimeError("Không có đoạn video nào xuất thành công (kiểm tra đường dẫn file gốc).")
+
+        # Hard Rule #2: Lossless -c copy concat into base.mp4
+        log("PHASE", "video-use FFmpeg · Ghép lossless (-c copy)")
+        list_file = segs_dir / "concat_list.txt"
+        list_file.write_text("\n".join(concat_lines) + "\n", encoding="utf-8")
+        base_mp4 = work_dir / "base.mp4"
+        subprocess.run(
+            [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(list_file), "-c", "copy", str(base_mp4)],
+            check=True,
+            creationflags=_win_flags(),
+        )
+
+        # Build aligned master SRT from text_segments (output timeline offsets)
+        srt_entries: List[Tuple[float, float, str]] = []
+        for ts in tsegs:
+            txt = str(ts.get("text") or "").strip()
+            if not txt:
+                continue
+            st_s = max(0.0, float(ts.get("start_ms", 0)) / 1000.0)
+            dur_s = max(0.5, float(ts.get("duration_ms", 2000)) / 1000.0)
+            if st_s >= out_cursor_s:
+                continue
+            dur_s = min(dur_s, max(0.3, out_cursor_s - st_s))
+            if caption_style == "2word_upper":
+                srt_entries.extend(_chunk_2word_upper(txt, st_s, dur_s))
+            else:
+                srt_entries.append((st_s, st_s + dur_s, txt))
+
+        srt_entries.sort(key=lambda x: x[0])
+
+        # Hard Rule #1: Subtitles burned LAST in filter chain
+        if srt_entries and caption_style != "none":
+            log("PHASE", f"video-use FFmpeg · Đốt phụ đề lớp cuối ({len(srt_entries)} dòng, MarginV={margin_v})")
+            srt_path = output_mp4.with_suffix(".srt")
+            srt_lines: List[str] = []
+            for i, (t0, t1, txt) in enumerate(srt_entries, 1):
+                srt_lines.extend([str(i), f"{_fmt_srt_time(t0)} --> {_fmt_srt_time(t1)}", txt, ""])
+            srt_path.write_text("\r\n".join(srt_lines), encoding="utf-8")
+
+            force_style = (
+                f"FontName=Arial,FontSize=18,Bold=1,"
+                f"PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BackColour=&H00000000,"
+                f"BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV={margin_v}"
+            )
+            esc_srt = _escape_ffmpeg_sub_path(srt_path)
+            subprocess.run(
+                [
+                    ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+                    "-i", str(base_mp4),
+                    "-vf", f"subtitles='{esc_srt}':force_style='{force_style}'",
+                    "-c:v", "libx264", "-crf", "18", "-preset", "veryfast",
+                    "-c:a", "copy", "-movflags", "+faststart",
+                    str(output_mp4),
+                ],
+                check=True,
+                creationflags=_win_flags(),
+            )
+        else:
+            shutil.copy2(base_mp4, output_mp4)
+
+        # Write persistent session memory project.md
+        write_project_md(
+            output_mp4.parent / "project.md",
+            plan,
+            output_mp4=output_mp4,
+            grade_mode=grade_mode,
+            caption_style=caption_style,
+        )
+        log("OK", f"Đã xuất MP4 hoàn chỉnh: {output_mp4}")
+        return output_mp4
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Editor Lo v2.0 Direct MP4 Renderer (video-use 6 Hard Rules)")
+    parser.add_argument("--plan", required=True, help="Path to CAedit director_plan_*.json")
+    parser.add_argument("--out", required=True, help="Output final.mp4 path")
+    parser.add_argument("--grade", default="auto", choices=["auto", "subtle", "neutral_punch", "warm_cinematic", "none"])
+    parser.add_argument("--captions", default="2word_upper", choices=["2word_upper", "clean_sentence", "none"])
+    parser.add_argument("--fps", type=int, default=30)
+    args = parser.parse_args()
+
+    render_plan_to_mp4(
+        Path(args.plan),
+        Path(args.out),
+        grade_mode=args.grade,
+        caption_style=args.captions,
+        fps=args.fps,
+    )
+
+
+if __name__ == "__main__":
+    main()

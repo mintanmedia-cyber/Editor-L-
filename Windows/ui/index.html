@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAedit Studio — AI Auto-Editor for CapCut Desktop</title>
+  <style>
+    /* =====================================================================
+       CAedit Studio Editorial Design System
+       Crafted with Construct Design · Knowns UI · Cosmos · Mobbin aesthetics
+       ===================================================================== */
+    :root {
+      --bg: #09090B;
+      --surface: #111114;
+      --surface-2: #18181C;
+      --surface-3: #222228;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --ink: #FAFAFA;
+      --ink-2: #D4D4D8;
+      --muted: #8E8E98;
+      --muted-2: #63636E;
+      --cta-bg: #FAFAFA;
+      --cta-ink: #09090B;
+      --cta-hover: #E4E4E7;
+      --accent: #3B82F6;
+      --emerald: #22C55E;
+      --emerald-soft: rgba(34, 197, 94, 0.12);
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.12);
+      --rose: #F43F5E;
+      --rose-soft: rgba(244, 63, 94, 0.12);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.22);
+      --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.65);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --radius-pill: 999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Consolas, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="light"] {
+      --bg: #F6F6F8;
+      --surface: #FFFFFF;
+      --surface-2: #F1F2F6;
+      --surface-3: #E6E8EF;
+      --border: rgba(9, 9, 11, 0.085);
+      --border-strong: rgba(9, 9, 11, 0.18);
+      --ink: #09090B;
+      --ink-2: #27272A;
+      --muted: #646470;
+      --muted-2: #8E8E9A;
+      --cta-bg: #09090B;
+      --cta-ink: #FAFAFA;
+      --cta-hover: #27272A;
+      --accent: #2563EB;
+      --emerald: #16A34A;
+      --emerald-soft: rgba(22, 163, 74, 0.10);
+      --amber: #D97706;
+      --amber-soft: rgba(217, 119, 6, 0.10);
+      --rose: #E11D48;
+      --rose-soft: rgba(225, 29, 72, 0.10);
+      --shadow-card: 0 1px 2px rgba(9, 9, 11, 0.05), 0 8px 24px rgba(9, 9, 11, 0.04);
+      --shadow-modal: 0 24px 64px rgba(9, 9, 11, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    input, textarea, .console { user-select: text; }
+
+    /* ---- Scrollbars ---- */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+    /* ---- App Frame ---- */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* ---- Top Editorial Hairline Header ---- */
+    .topbar {
+      height: 54px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 150px;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--cta-bg);
+      color: var(--cta-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: -0.04em;
+    }
+
+    .brand-name {
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.025em;
+    }
+
+    .brand-ver {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .status-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px var(--emerald-soft);
+      transition: background 0.2s;
+    }
+    .status-pulse.running {
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.55; }
+    }
+
+    /* Construct-style Segmented Nav */
+    .seg-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 14px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.15s var(--ease), background 0.15s var(--ease);
+    }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    }
+
+    .draft-count-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      color: var(--muted);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .cmd-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .cmd-trigger:hover { border-color: var(--border-strong); color: var(--ink); }
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    /* Compact Tabular Hardware Telemetry */
+    .telemetry {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+    }
+    .tele-item { display: inline-flex; align-items: center; gap: 4px; }
+    .tele-k { color: var(--muted-2); font-size: 9.5px; font-weight: 600; }
+    .tele-v { color: var(--ink-2); font-weight: 600; }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .icon-btn:hover { border-color: var(--border-strong); background: var(--surface-3); color: var(--ink); }
+    .icon-btn.text-pill { width: auto; padding: 0 9px; font-size: 11px; font-family: var(--font-mono); }
+
+    /* ---- Knowns-Style Live Agent HUD Strip ---- */
+    .live-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 18px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .live-strip.visible { display: flex; }
+
+    .shimmer-text {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      background: linear-gradient(90deg, var(--ink) 0%, var(--muted) 50%, var(--ink) 100%);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 2.2s linear infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .live-bar-wrap {
+      flex: 1;
+      max-width: 280px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      overflow: hidden;
+    }
+    .live-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--ink);
+      border-radius: 999px;
+      transition: width 0.25s var(--ease);
+    }
+
+    /* ---- Main Workspace ---- */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      padding: 16px 18px;
+      overflow: hidden;
+    }
+
+    .tab-panel {
+      display: none;
+      height: 100%;
+    }
+    .tab-panel.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 2-Column Studio Grid */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(360px, 0.94fr) minmax(420px, 1.06fr);
+      gap: 16px;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      box-shadow: var(--shadow-card);
+    }
+
+    .panel-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 2px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .step-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ---- Folder Picker Card ---- */
+    .folder-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-strong);
+      background: var(--surface-2);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .folder-card:hover {
+      border-color: var(--ink);
+      background: var(--surface-3);
+    }
+    .folder-card.has-folder { border-style: solid; border-color: var(--border); }
+
+    .folder-ic {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--ink-2);
+    }
+
+    .folder-body { flex: 1; min-width: 0; }
+    .folder-title-row { display: flex; align-items: center; gap: 7px; }
+    .folder-name {
+      font-weight: 600;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .folder-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill-tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      display: none;
+      flex-shrink: 0;
+    }
+    .pill-tag.show { display: inline-block; }
+
+    /* ---- Mode Segmented Row & Theme Pack Select ---- */
+    .seg-modes {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      padding: 3px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s var(--ease);
+    }
+    .mode-btn:hover { color: var(--ink); }
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    }
+
+    .inline-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select, input[type="text"], input[type="password"], textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--ink);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--border-strong); }
+
+    /* ---- Script / Brief Editor ---- */
+    .field-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+    .field-lbl {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+    .link-btn:hover { color: var(--ink); background: var(--surface-2); }
+    .link-btn.danger:hover { color: var(--rose); }
+
+    .brief-box {
+      min-height: 112px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    /* ---- Smart DeLog Card ---- */
+    .delog-card {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .delog-card.show { display: flex; }
+    .delog-card.warn {
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      color: var(--amber);
+    }
+    .delog-card.ready {
+      background: var(--emerald-soft);
+      border: 1px solid rgba(34, 197, 94, 0.24);
+      color: var(--emerald);
+    }
+
+    /* ---- Buttons ---- */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.14s var(--ease);
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-3); }
+    .btn:active:not(:disabled) { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; }
+
+    /* Signature Construct / Knowns High-Contrast Inverted Primary CTA */
+    .btn-cta {
+      background: var(--cta-bg);
+      color: var(--cta-ink);
+      border-color: var(--cta-bg);
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: var(--radius-md);
+    }
+    .btn-cta:hover:not(:disabled) {
+      background: var(--cta-hover);
+      border-color: var(--cta-hover);
+      color: var(--cta-ink);
+    }
+
+    .btn-emerald {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #052E16;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: var(--radius-md);
+    }
+    .btn-emerald:hover:not(:disabled) { filter: brightness(1.06); }
+
+    .btn-stop {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: var(--radius-md);
+      background: var(--rose-soft);
+      border: 1px solid rgba(244, 63, 94, 0.25);
+      color: var(--rose);
+      display: none;
+    }
+    .btn-stop.show { display: inline-flex; }
+
+    /* ---- Collapsible Terminal Log Drawer ---- */
+    .log-drawer {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .log-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      cursor: pointer;
+      font-size: 11.5px;
+    }
+    .log-latest {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .console {
+      display: none;
+      max-height: 120px;
+      overflow-y: auto;
+      padding: 8px 10px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      line-height: 1.5;
+      color: var(--ink-2);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .console.open { display: block; }
+
+    /* ---- Right Column: 3-Way AI Mode Switch ---- */
+    .director-switch {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .dir-opt {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s var(--ease);
+    }
+    .dir-opt:hover { color: var(--ink); }
+    .dir-opt.active {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+    }
+    .dir-title { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+    .dir-sub { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+    .api-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted-2);
+    }
+    .api-dot.ready { background: var(--emerald); }
+
+    /* ---- Cosmos-Inspired Contact Sheet Strip ---- */
+    .sheets-strip {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sheets-strip.show { display: flex; }
+
+    .sheets-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .sheet-thumb {
+      width: 112px;
+      height: 64px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      object-fit: cover;
+      cursor: pointer;
+      background: var(--surface-2);
+      flex-shrink: 0;
+      transition: transform 0.15s var(--ease), border-color 0.15s;
+    }
+    .sheet-thumb:hover { transform: translateY(-1px); border-color: var(--ink); }
+
+    /* ---- Mode Context Cards ---- */
+    .auto-gemini-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .check-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+
+    .hint-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ---- Knowns-Style Plan Approval / Empty State Card ---- */
+    .empty-plan {
+      flex: 1;
+      min-height: 150px;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-strong);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 10px;
+    }
+
+    .plan-card {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .plan-card.show { display: flex; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      padding: 10px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .stat-n {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .stat-l { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+    .raw-json-wrap {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 160px;
+    }
+    .raw-json-wrap.show { display: flex; }
+    .raw-json-wrap textarea {
+      flex: 1;
+      min-height: 140px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .action-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      padding-top: 4px;
+    }
+    .action-bar .grow { flex: 1; }
+
+    /* ---- Tab 2: Theme Packs Specimen Grid (Mobbin / ScreensDesign style) ---- */
+    .packs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      overflow-y: auto;
+      padding-bottom: 10px;
+    }
+
+    .pack-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.15s;
+    }
+    .pack-card:hover { border-color: var(--border-strong); }
+    .pack-card.selected { border-color: var(--ink); }
+
+    .swatch-row { display: flex; gap: 6px; align-items: center; }
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    .role-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .role-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    /* ---- Tab 3: CapCut Drafts List ---- */
+    .draft-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .draft-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      transition: border-color 0.15s;
+    }
+    .draft-row:hover { border-color: var(--border-strong); }
+
+    /* ---- Modals (Settings, Command Palette Ctrl+K, DeLog, Lightbox) ---- */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+    .modal-bg.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-modal);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .cmd-card {
+      max-width: 520px;
+      padding: 10px;
+      gap: 8px;
+    }
+    .cmd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+    .cmd-item {
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .cmd-item:hover { background: var(--surface-2); }
+
+    .lightbox-img {
+      max-width: 92vw;
+      max-height: 84vh;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-modal);
+    }
+
+    /* ---- Toast ---- */
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      background: var(--cta-bg);
+      color: var(--cta-ink);
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: var(--shadow-modal);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: all 0.2s var(--ease);
+      z-index: 1500;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) {
+      .studio-grid { grid-template-columns: 1fr; overflow-y: auto; }
+      .telemetry { display: none; }
+      .packs-grid { grid-template-columns: 1fr; }
+    }
+
+    .mini-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 8px; background: var(--surface-2, rgba(255,255,255,0.04)); border: 1px solid var(--border); }
+    .mini-seg-btn { border: none; background: transparent; color: var(--muted); padding: 5px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all 0.14s; }
+    .mini-seg-btn.active { background: var(--accent, #38bdf8); color: #09090b; }
+    .noscript-pill { display: none; padding: 10px 12px; border-radius: 9px; border: 1px solid rgba(56,189,248,0.28); background: rgba(56,189,248,0.08); font-size: 12px; line-height: 1.5; color: var(--ink-2, var(--muted)); }
+    .noscript-pill.show { display: block; }
+    .vu-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,0.02); margin-bottom: 6px; }
+    .vu-bar select { width: auto; flex: 1; min-width: 110px; font-size: 11.5px; padding: 5px 7px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="status-pulse" id="statusPulse"></span>
+        <div class="brand-mark">EL</div>
+        <span class="brand-name">Editor Lỏ</span>
+        <span class="brand-ver" id="verBadge">v2.0.0</span>
+      </div>
+
+      <nav class="seg-nav">
+        <button class="seg-btn active" id="navStudio" onclick="switchTab('studio', this)">Studio</button>
+        <button class="seg-btn" id="navPacks" onclick="switchTab('packs', this)">Bộ Chủ Đề</button>
+        <button class="seg-btn" id="navDrafts" onclick="switchTab('drafts', this)">
+          <span id="lblNavDrafts">Dự án CapCut</span>
+          <span class="draft-count-badge" id="draftCountBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="top-right">
+        <button class="cmd-trigger" onclick="openCmdPalette()" title="Lệnh nhanh">
+          <span id="lblQuickCmd">Lệnh nhanh</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+
+        <div class="telemetry" id="telemetryPill" title="Thông số phần cứng thời gian thực">
+          <span class="tele-item"><span class="tele-k">CPU</span><span class="tele-v" id="tCpu">--%</span></span>
+          <span class="tele-item"><span class="tele-k">GPU</span><span class="tele-v" id="tGpu">--</span></span>
+          <span class="tele-item"><span class="tele-k">RAM</span><span class="tele-v" id="tRam">--%</span></span>
+        </div>
+
+        <button class="icon-btn text-pill" id="btnDisk" onclick="openDataRoot()" title="Mở Documents/CAedit_Data">-- GB</button>
+        <button class="icon-btn" id="btnThemeToggle" onclick="toggleTheme()" title="Sáng / Tối">◐</button>
+        <button class="icon-btn text-pill" id="btnLangToggle" onclick="toggleLang()" title="VI / EN">VI</button>
+        <button class="icon-btn" id="btnOpenSettings" onclick="openSettings()" title="Cài đặt AI & Gemini API">⚙</button>
+      </div>
+    </header>
+
+    <!-- KNOWNS-STYLE LIVE THINKING / AGENT HUD STRIP -->
+    <div class="live-strip" id="liveStrip">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+        <span class="status-pulse running"></span>
+        <div style="min-width:0;">
+          <div class="shimmer-text" id="livePhase">Đang xử lý...</div>
+          <div id="liveStage" style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+        </div>
+      </div>
+      <div class="live-bar-wrap"><div class="live-bar-fill" id="liveBarFill"></div></div>
+      <span id="liveRatio" style="font-family:var(--font-mono);font-size:11px;color:var(--muted);min-width:44px;text-align:right;">0/0</span>
+      <button class="btn btn-sm" id="btnStripStop" onclick="stopActive()" style="color:var(--rose);">Dừng</button>
+    </div>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+      <!-- TAB 1: STUDIO (2-Column Editorial Flow) -->
+      <section id="tab-studio" class="tab-panel active">
+        <div class="studio-grid">
+          <!-- LEFT COLUMN: FOOTAGE, SCRIPT & DELOG -->
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title"><span class="step-badge">01</span><span id="lblCol1">Nguồn Footage &amp; Kịch bản</span></div>
+              <button class="link-btn" onclick="openDataRoot()" id="lblDataDir">Thư mục Data ↗</button>
+            </div>
+
+            <div class="panel-scroll">
+              <!-- Folder Picker -->
+              <div class="folder-card" id="folderCard" onclick="pickFolder()">
+                <div class="folder-ic">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                </div>
+                <div class="folder-body">
+                  <div class="folder-title-row">
+                    <div class="folder-name" id="folderNameLbl">Chọn thư mục chứa video quay</div>
+                    <span class="pill-tag" id="cachePill">Đã phân tích</span>
+                  </div>
+                  <div class="folder-meta" id="folderMeta">MP4, MOV, MXF, WAV · Lọc source &amp; cắt im lặng cục bộ</div>
+                </div>
+                <button class="btn btn-sm" type="button" id="btnPickFolder">Chọn</button>
+              </div>
+              <input type="hidden" id="folderInput" value="" />
+
+              <!-- Mode Segmented Control -->
+              <div>
+                <div class="field-hdr"><span class="field-lbl" id="lblMode">Chế độ dựng</span></div>
+                <div class="seg-modes">
+                  <button class="mode-btn active" data-mode="review" onclick="selectMode('review', this)">Review</button>
+                  <button class="mode-btn" data-mode="recap" onclick="selectMode('recap', this)">Recap</button>
+                  <button class="mode-btn" data-mode="vlog" onclick="selectMode('vlog', this)">Vlog</button>
+                  <button class="mode-btn" data-mode="food_silent" id="btnModeFood" onclick="selectMode('food_silent', this)">Ẩm thực</button>
+                </div>
+              </div>
+
+              <!-- Theme Pack Selector -->
+              <div class="inline-row">
+                <select id="packSelect">
+                  <option value="auto" id="optPackAuto">Bộ Chủ Đề: Để AI tự đề xuất theo footage</option>
+                </select>
+                <button class="btn btn-sm" id="btnManagePacks" onclick="switchTab('packs', document.getElementById('navPacks'))">Xem mẫu</button>
+              </div>
+
+              <!-- Flexible 2-Mode: Script vs No-Script Theme Pack -->
+              <div style="display:flex;flex-direction:column;gap:6px;flex:1;min-height:145px;">
+                <div class="mini-seg">
+                  <button class="mini-seg-btn active" id="btnScriptModeOn" type="button" onclick="setNoScriptMode(false)">Có Kịch bản / Brief</button>
+                  <button class="mini-seg-btn" id="btnScriptModeOff" type="button" onclick="setNoScriptMode(true)">Không cần Kịch bản (Theo Chủ đề)</button>
+                </div>
+
+                <div id="briefInputWrap" style="display:flex;flex-direction:column;flex:1;">
+                  <div class="field-hdr">
+                    <span class="field-lbl" id="lblBrief">Kịch bản / Ghi chú dựng (Brief)</span>
+                    <div style="display:flex;gap:4px;">
+                      <button class="link-btn" id="btnImportBrief" onclick="importBriefFile()">Nạp .TXT/.SRT</button>
+                      <button class="link-btn danger" id="btnClearBrief" onclick="clearBrief()" style="display:none;">Xóa</button>
+                    </div>
+                  </div>
+                  <textarea id="briefInput" class="brief-box" style="flex:1;" oninput="toggleClearBrief()" placeholder="Dán kịch bản, ý chính cần giữ, sản phẩm cần nhấn mạnh... (Hoặc chọn 'Không dùng Bộ Chủ Đề' ở trên để dựng thuần theo kịch bản)"></textarea>
+                </div>
+
+                <div id="noScriptInfoBox" class="noscript-pill">
+                  <strong>Chế độ Không cần Kịch bản:</strong> AI sẽ tự xem lời thoại bóc tách + ảnh Contact Sheet và dựng hoàn toàn theo <strong>Bộ Chủ Đề</strong> đã chọn (Review / Vlog / Recap / Ẩm thực), không bắt buộc nhập kịch bản.
+                </div>
+              </div>
+
+              <!-- Smart DeLog Banners (Visible automatically for LOG footage) -->
+              <div id="delogMissingBanner" class="delog-card warn">
+                <span id="delogMissingText">Phát hiện video LOG · Thiếu file .cube</span>
+                <button class="btn btn-sm" onclick="importDeLog(true)" id="btnInstallDelog">Cài .cube</button>
+              </div>
+              <div id="delogReadyBanner" class="delog-card ready">
+                <span id="delogReadyText">Video LOG · DeLog LUT sẵn sàng</span>
+                <button class="btn btn-sm" onclick="importDeLog(false)" id="btnSwapDelog">Đổi file DeLog</button>
+              </div>
+
+              <!-- Collapsible Minimal Log Drawer -->
+              <div class="log-drawer">
+                <div class="log-trigger" onclick="toggleConsole()">
+                  <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
+                  <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
+                </div>
+                <div class="console" id="consoleBox">Editor Lỏ v2.0 (RealCore CAedit + video-use) sẵn sàng...</div>
+              </div>
+            </div>
+
+            <!-- Left Bottom Action -->
+            <div class="action-bar">
+              <button class="btn grow" id="btnAnalyze" onclick="startAnalysis()" disabled>Phân tích Footage cục bộ</button>
+              <button class="btn btn-stop" id="btnStop" onclick="stopActive()" title="Dừng tiến trình">■</button>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: AI DIRECTOR, VISUAL SHEETS & CAPCUT EXPORT -->
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title"><span class="step-badge">02</span><span id="lblCol2">Đạo diễn AI &amp; Xuất CapCut</span></div>
+              <button class="link-btn" onclick="launchCapCut()" id="btnQuickLaunchCapCut">Mở CapCut ↗</button>
+            </div>
+
+            <!-- 3-Way Segmented Director Mode -->
+            <div class="director-switch">
+              <button class="dir-opt active" id="optAutoGemini" onclick="setTarget('auto_gemini')">
+                <div class="dir-title"><span class="api-dot" id="apiStatusDot"></span><span>Tự động AI</span></div>
+                <div class="dir-sub">1-Click Gemini API</div>
+              </button>
+              <button class="dir-opt" id="optAgent" onclick="setTarget('ai_agent')">
+                <div class="dir-title">AI Agent</div>
+                <div class="dir-sub">Antigravity · Claude</div>
+              </button>
+              <button class="dir-opt" id="optChat" onclick="setTarget('ai_chat')">
+                <div class="dir-title">AI Chat</div>
+                <div class="dir-sub">Gemini · ChatGPT Web</div>
+              </button>
+            </div>
+
+            <div class="panel-scroll">
+              <!-- Cosmos-Style Contact Sheet Strip -->
+              <div class="sheets-strip" id="sheetsStrip">
+                <div class="field-hdr" style="margin-bottom:0;">
+                  <span class="field-lbl" id="lblSheets">Contact Sheets đã phân tích</span>
+                  <button class="link-btn" onclick="revealContactSheets()" id="btnRevealSheets">Mở thư mục ảnh ↗</button>
+                </div>
+                <div class="sheets-row" id="sheetsRow"></div>
+              </div>
+
+              <!-- MODE A: 1-CLICK AUTO GEMINI -->
+              <div id="modeAutoGemini" class="auto-gemini-box">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <div style="font-size:12px;color:var(--muted);" id="geminiKeyHint">
+                    Chạy trọn gói: Phân tích → Gửi Contact Sheet &amp; kịch bản tới Gemini → Xuất CapCut.
+                  </div>
+                  <button class="btn btn-sm" onclick="openSettings()" id="btnConfigKey">API Key</button>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                  <label class="check-inline">
+                    <input type="checkbox" id="chkAutoExport" checked onchange="onAutoExportToggle()" />
+                    <span id="lblAutoExport">Tự động xuất thẳng vào CapCut ngay khi dựng xong</span>
+                  </label>
+                </div>
+                <button class="btn btn-cta" id="btnRunAutoGemini" onclick="runGeminiDirect()" disabled>
+                  ▶ Tự động Dựng &amp; Xuất CapCut
+                </button>
+              </div>
+
+              <!-- MODE B: AI AGENT / MODE C: AI CHAT -->
+              <div id="modeManualBox" style="display:none;flex-direction:column;gap:8px;">
+                <div class="mini-seg" id="agentToolSeg">
+                  <button class="mini-seg-btn active" id="btnAgentAntigravity" type="button" onclick="setAgentTool('antigravity')">Antigravity</button>
+                  <button class="mini-seg-btn" id="btnAgentClaude" type="button" onclick="setAgentTool('claude')">Claude Code</button>
+                </div>
+                <button class="btn btn-cta" id="btnCopyPrompt" onclick="copyPrompt()">Copy Lệnh AI Agent (Antigravity)</button>
+                <div class="hint-box" id="manualHintText">
+                  Dán lệnh vào Antigravity hoặc Claude: Agent tự đọc file phân tích, soi Contact Sheet, dựng timeline và xuất thẳng CapCut.
+                </div>
+                <button class="btn btn-sm" id="btnChatSheets" onclick="revealContactSheets()" style="display:none;">
+                  Mở ảnh Contact Sheet (để kéo vào Gemini / ChatGPT Web)
+                </button>
+              </div>
+
+              <!-- KNOWNS-STYLE APPROVAL / PLAN REVIEW AREA -->
+              <div id="pasteZone" class="empty-plan">
+                <div style="font-size:13px;font-weight:600;" id="emptyPlanTitle">Chưa có kịch bản dựng (Timeline JSON)</div>
+                <div style="font-size:11.5px;color:var(--muted);max-width:320px;" id="pasteHint">
+                  Bấm "Tự động Dựng" phía trên, hoặc dán JSON kịch bản từ AI vào đây để rà soát trước khi xuất CapCut.
+                </div>
+                <div style="display:flex;gap:8px;margin-top:4px;">
+                  <button class="btn btn-sm" id="btnPasteClip" onclick="pasteFromClipboard()">Dán từ Clipboard</button>
+                  <button class="btn btn-sm" id="btnEditJson" onclick="showRawJsonEditor(true)">Nhập JSON tay</button>
+                </div>
+              </div>
+
+              <!-- PLAN SUMMARY CARD -->
+              <div id="planPreview" class="plan-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <div>
+                    <div id="planProjName" style="font-size:14px;font-weight:700;letter-spacing:-0.015em;">Project</div>
+                    <div style="font-size:11px;color:var(--muted);" id="planSubNote">Đã kiểm tra cấu trúc timeline hợp lệ</div>
+                  </div>
+                  <span class="pill-tag show" id="planAspectBadge">9:16</span>
+                </div>
+
+                <div class="stats-grid">
+                  <div class="stat-box"><div class="stat-n" id="stAroll">0</div><div class="stat-l" id="lblStAroll">Cảnh chính</div></div>
+                  <div class="stat-box"><div class="stat-n" id="stBroll">0</div><div class="stat-l" id="lblStBroll">B-Roll phủ</div></div>
+                  <div class="stat-box"><div class="stat-n" id="stText">0</div><div class="stat-l" id="lblStText">Chữ &amp; Callout</div></div>
+                  <div class="stat-box"><div class="stat-n" id="stSfx">0</div><div class="stat-l" id="lblStSfx">Âm thanh SFX</div></div>
+                </div>
+
+                <div style="display:flex;gap:6px;margin-top:auto;">
+                  <button class="btn btn-sm" id="btnPasteNew" onclick="pasteFromClipboard()">Dán bản mới</button>
+                  <button class="btn btn-sm" id="btnViewJson" onclick="showRawJsonEditor(true)">Xem JSON</button>
+                  <button class="btn btn-sm" style="margin-left:auto;color:var(--rose);" id="btnClearJson" onclick="clearPlanJson()">Xóa</button>
+                </div>
+              </div>
+
+              <!-- RAW JSON EDITOR -->
+              <div id="rawJsonWrap" class="raw-json-wrap">
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <button class="btn btn-sm" onclick="pasteFromClipboard()" id="btnRawPaste">Dán JSON</button>
+                  <button class="btn btn-sm" id="btnBackSummary" style="display:none;" onclick="showRawJsonEditor(false)">Xem tóm tắt</button>
+                  <button class="link-btn danger" style="margin-left:auto;" onclick="clearPlanJson()" id="btnRawClear">Xóa</button>
+                </div>
+                <textarea id="jsonInput" oninput="onJsonChanged()" placeholder='{"project_name": "...", "timeline": {...}}'></textarea>
+              </div>
+            </div>
+
+            <!-- Right Bottom Export Bar: CapCut Desktop (Real Sample_Draft) + video-use MP4 (6 Hard Rules) -->
+            <div style="padding:8px 14px 12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
+              <div class="vu-bar">
+                <select id="selVuGrade" title="Cân màu video-use (khi xuất MP4)">
+                  <option value="auto">Màu MP4: Auto Toán học (±8%)</option>
+                  <option value="subtle">Subtle (Sạch nhẹ)</option>
+                  <option value="neutral_punch">Neutral Punch</option>
+                  <option value="warm_cinematic">Warm Cinematic</option>
+                  <option value="none">Giữ màu gốc</option>
+                </select>
+                <select id="selVuCaptions" title="Kiểu phụ đề đốt vào MP4">
+                  <option value="2word_upper">Sub MP4: 2 từ IN HOA (Safe 9:16)</option>
+                  <option value="clean_sentence">Sub MP4: Câu sạch</option>
+                  <option value="none">Không đốt phụ đề</option>
+                </select>
+                <button class="btn btn-sm" id="btnOpenProjectMd" onclick="openProjectMd()" title="Mở bộ nhớ phiên project.md">project.md</button>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <button class="btn btn-emerald grow" id="btnExportCapcut" onclick="exportCapCut()" disabled>Xuất Dự Án CapCut</button>
+                <button class="btn" id="btnExportMp4" onclick="exportMp4VideoUse()" disabled title="Xuất MP4 chuẩn video-use (30ms fade, nối lossless, phụ đề đốt cuối)">Xuất MP4</button>
+                <button class="btn" id="btnOpenCapcutDone" onclick="launchCapCut()" style="display:none;">Mở CapCut ↗</button>
+                <button class="btn" id="btnOpenMp4Done" onclick="openLastMp4()" style="display:none;">Mở MP4 ↗</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: THEME PACKS (Mobbin / ScreensDesign Specimen Grid) -->
+      <section id="tab-packs" class="tab-panel">
+        <div class="packs-grid" id="packsGrid"></div>
+      </section>
+
+      <!-- TAB 3: CAPCUT DRAFTS -->
+      <section id="tab-drafts" class="tab-panel">
+        <div class="panel" style="flex:1;">
+          <div class="panel-head">
+            <div class="panel-title" id="lblDraftsTitle">Dự án CapCut gần đây trên máy</div>
+            <div class="inline-row">
+              <button class="btn btn-sm" onclick="refreshDrafts()" id="btnRefreshDrafts">Làm mới</button>
+              <button class="btn btn-sm" onclick="openCapCutRoot()" id="btnOpenCapcutDir">Mở thư mục Drafts</button>
+              <button class="btn btn-sm btn-cta" style="padding:5px 11px;font-size:11.5px;" onclick="launchCapCut()" id="btnLaunchFromDrafts">Mở CapCut</button>
+            </div>
+          </div>
+          <div class="draft-list" id="draftsList"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- SETTINGS MODAL (Gemini API Key, Model, Theme) -->
+  <div class="modal-bg" id="settingsModal" onclick="if(event.target===this)closeSettings()">
+    <div class="modal-card">
+      <div class="panel-head">
+        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ v2.0</div>
+        <button class="icon-btn" onclick="closeSettings()">✕</button>
+      </div>
+
+      <div>
+        <div class="field-hdr"><span class="field-lbl">Gemini API Key (để dùng 1-Click Tự động Dựng)</span></div>
+        <input type="password" id="inpGeminiKey" placeholder="AIzaSy... (Lưu cục bộ trong Documents/CAedit_Data)" />
+      </div>
+
+      <div>
+        <div class="field-hdr"><span class="field-lbl">Model Gemini Đạo diễn</span></div>
+        <select id="selGeminiModel">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh, ổn định, tiết kiệm)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro (Suy luận kịch bản sâu hơn)</option>
+        </select>
+      </div>
+
+      <label class="check-inline">
+        <input type="checkbox" id="chkModalAutoExport" checked />
+        <span>Tự động xuất thẳng vào CapCut ngay sau khi Gemini dựng xong</span>
+      </label>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--border);">
+        <button class="btn btn-sm" onclick="openDataRoot()">Mở thư mục CAedit_Data</button>
+        <div class="inline-row">
+          <button class="btn btn-sm" onclick="closeSettings()">Hủy</button>
+          <button class="btn btn-cta" style="padding:7px 14px;font-size:12px;" onclick="saveSettings()">Lưu cài đặt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMMAND PALETTE MODAL (Construct & Knowns Ctrl+K) -->
+  <div class="modal-bg" id="cmdModal" onclick="if(event.target===this)closeCmdPalette()">
+    <div class="modal-card cmd-card">
+      <input type="text" id="cmdSearch" placeholder="Tìm lệnh nhanh (Chọn thư mục, Tự động dựng, Đổi theme, Mở CapCut...)" oninput="renderCmdItems()" />
+      <div class="cmd-list" id="cmdList"></div>
+    </div>
+  </div>
+
+  <!-- MISSING DELOG MODAL -->
+  <div class="modal-bg" id="delogModal">
+    <div class="modal-card">
+      <div class="panel-title" style="color:var(--amber);" id="delogModalTitle">Thiếu file màu DeLog (.cube)</div>
+      <div id="delogModalMsg" style="font-size:12.5px;color:var(--ink-2);line-height:1.55;">
+        Footage quay chuẩn LOG nhưng máy chưa có file LUT DeLog (.cube). Chọn file .cube để CAedit tự khôi phục màu chuẩn khi xuất CapCut.
+      </div>
+      <div class="inline-row" style="justify-content:flex-end;">
+        <button class="btn btn-sm" onclick="dismissDeLogModal()" id="btnDelogLater">Để sau</button>
+        <button class="btn btn-cta" style="padding:7px 14px;font-size:12px;" onclick="importDeLog(true)" id="btnDelogPick">Chọn file .cube</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACT SHEET LIGHTBOX -->
+  <div class="modal-bg" id="lightboxModal" onclick="closeLightbox()">
+    <img id="lightboxImg" class="lightbox-img" alt="Contact Sheet" />
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      lang: 'vi',
+      theme: 'dark',
+      mode: 'review',
+      target: 'auto_gemini',
+      agentTool: 'antigravity',
+      noScriptMode: false,
+      folder: '',
+      hasCache: false,
+      isRunning: false,
+      dataRoot: '',
+      capcutRoot: '',
+      geminiKeySet: false,
+      geminiKey: '',
+      geminiModel: 'gemini-2.5-flash',
+      autoExport: true,
+      detectedLogs: [],
+      missingLuts: [],
+      contactSheets: [],
+      packs: [],
+      drafts: [],
+      rawEditor: false,
+      validPlan: null,
+      lastPlanSeq: 0,
+      lastExportSeq: 0,
+      lastMp4Seq: 0,
+      lastMp4Path: '',
+      lastSheetsKey: '',
+      consoleOpen: false,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const hasApi = () => Boolean(window.pywebview && window.pywebview.api);
+
+    const I18N = {
+      vi: {
+        navStudio: 'Studio', navPacks: 'Bộ Chủ Đề', navDrafts: 'Dự án CapCut',
+        quickCmd: 'Lệnh nhanh', col1: 'Nguồn Footage & Kịch bản', col2: 'Đạo diễn AI & Xuất CapCut',
+        dataDir: 'Thư mục Data ↗', pickFolder: 'Chọn', pickHint: 'Chọn thư mục chứa video quay',
+        modeLbl: 'Chế độ dựng', food: 'Ẩm thực', packAuto: 'Bộ Chủ Đề: Để AI tự đề xuất theo footage',
+        viewPacks: 'Xem mẫu', briefLbl: 'Kịch bản / Ghi chú dựng (Brief)', importBrief: 'Nạp .TXT/.SRT',
+        clear: 'Xóa', analyze: 'Phân tích Footage cục bộ', reanalyze: 'Phân tích lại Footage',
+        runAuto: '▶ Tự động Dựng & Xuất CapCut', runAutoNoExp: '▶ Tự động Dựng Kịch bản (Gemini)',
+        copyAgent: 'Copy Lệnh AI Agent (Antigravity)', copyChat: 'Copy Prompt AI Chat (Gemini Web)',
+        agentHint: 'Dán lệnh vào Antigravity hoặc Claude: Agent tự đọc file phân tích, soi Contact Sheet, dựng timeline và xuất thẳng CapCut.',
+        chatHint: 'Dán Prompt vào Gemini / ChatGPT Web kèm ảnh Contact Sheet, sau đó dán JSON trả về vào khung bên dưới.',
+        exportBtn: 'Xuất Dự Án CapCut', openCapcut: 'Mở CapCut ↗',
+        emptyPlan: 'Chưa có kịch bản dựng (Timeline JSON)',
+        stAroll: 'Cảnh chính', stBroll: 'B-Roll phủ', stText: 'Chữ & Callout', stSfx: 'Âm thanh SFX',
+        draftsTitle: 'Dự án CapCut gần đây trên máy', openDraftBtn: 'Mở thư mục',
+      },
+      en: {
+        navStudio: 'Studio', navPacks: 'Theme Packs', navDrafts: 'CapCut Drafts',
+        quickCmd: 'Commands', col1: 'Footage & Script', col2: 'AI Director & CapCut Export',
+        dataDir: 'Data Folder ↗', pickFolder: 'Browse', pickHint: 'Select footage folder',
+        modeLbl: 'Edit Mode', food: 'Food', packAuto: 'Theme Pack: Auto-select by AI',
+        viewPacks: 'Browse', briefLbl: 'Script / Director Brief', importBrief: 'Import .TXT/.SRT',
+        clear: 'Clear', analyze: 'Analyze Footage Locally', reanalyze: 'Re-analyze Footage',
+        runAuto: '▶ Auto Direct & Export CapCut', runAutoNoExp: '▶ Auto Direct Plan (Gemini)',
+        copyAgent: 'Copy AI Agent Command (Antigravity)', copyChat: 'Copy AI Chat Prompt (Gemini Web)',
+        agentHint: 'Paste into Antigravity or Claude: Agent reads analysis, inspects Contact Sheets, builds timeline & exports to CapCut.',
+        chatHint: 'Paste Prompt + Contact Sheets into Gemini / ChatGPT Web, then paste the returned JSON below.',
+        exportBtn: 'Export CapCut Project', openCapcut: 'Open CapCut ↗',
+        emptyPlan: 'No Timeline Plan Loaded',
+        stAroll: 'Main A-Roll', stBroll: 'B-Roll Overlays', stText: 'Text Callouts', stSfx: 'SFX Events',
+        draftsTitle: 'Recent CapCut Projects on This Machine', openDraftBtn: 'Open Folder',
+      }
+    };
+
+    function tr(k) { return (I18N[state.lang] || I18N.vi)[k] || k; }
+
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    /* ---- Theme & Language ---- */
+    function applyTheme(t) {
+      state.theme = t === 'light' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      $('btnThemeToggle').textContent = state.theme === 'dark' ? '☀' : '☾';
+      try { localStorage.setItem('caedit_theme', state.theme); } catch (_) {}
+    }
+
+    async function toggleTheme() {
+      const next = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      if (hasApi()) await window.pywebview.api.save_settings({ theme: next });
+    }
+
+    function applyLanguage(lang) {
+      state.lang = lang === 'en' ? 'en' : 'vi';
+      $('btnLangToggle').textContent = state.lang.toUpperCase();
+      $('navStudio').textContent = tr('navStudio');
+      $('navPacks').textContent = tr('navPacks');
+      $('lblNavDrafts').textContent = tr('navDrafts');
+      $('lblQuickCmd').textContent = tr('quickCmd');
+      $('lblCol1').textContent = tr('col1');
+      $('lblCol2').textContent = tr('col2');
+      $('lblDataDir').textContent = tr('dataDir');
+      $('btnPickFolder').textContent = tr('pickFolder');
+      if (!state.folder) $('folderNameLbl').textContent = tr('pickHint');
+      $('lblMode').textContent = tr('modeLbl');
+      $('btnModeFood').textContent = tr('food');
+      $('optPackAuto').textContent = tr('packAuto');
+      $('btnManagePacks').textContent = tr('viewPacks');
+      $('lblBrief').textContent = tr('briefLbl');
+      $('btnImportBrief').textContent = tr('importBrief');
+      $('btnClearBrief').textContent = tr('clear');
+      $('btnExportCapcut').textContent = tr('exportBtn');
+      $('btnQuickLaunchCapCut').textContent = tr('openCapcut');
+      $('emptyPlanTitle').textContent = tr('emptyPlan');
+      $('lblStAroll').textContent = tr('stAroll');
+      $('lblStBroll').textContent = tr('stBroll');
+      $('lblStText').textContent = tr('stText');
+      $('lblStSfx').textContent = tr('stSfx');
+      $('lblDraftsTitle').textContent = tr('draftsTitle');
+      refreshButtons();
+      renderDrafts();
+    }
+
+    async function toggleLang() {
+      const next = state.lang === 'vi' ? 'en' : 'vi';
+      applyLanguage(next);
+      if (hasApi()) await window.pywebview.api.set_language(next);
+    }
+
+    /* ---- Navigation & Mode ---- */
+    function switchTab(id, btn) {
+      document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const panel = $('tab-' + id);
+      if (panel) panel.classList.add('active');
+      if (id === 'drafts') refreshDrafts();
+    }
+
+    function selectMode(m, btn) {
+      state.mode = m;
+      document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (state.folder) inspectFolder(state.folder);
+    }
+
+    function setTarget(t) {
+      state.target = t;
+      $('optAutoGemini').classList.toggle('active', t === 'auto_gemini');
+      $('optAgent').classList.toggle('active', t === 'ai_agent');
+      $('optChat').classList.toggle('active', t === 'ai_chat');
+
+      const isAuto = t === 'auto_gemini';
+      $('modeAutoGemini').style.display = isAuto ? 'flex' : 'none';
+      $('modeManualBox').style.display = isAuto ? 'none' : 'flex';
+      if (!isAuto) {
+        const isAgent = t === 'ai_agent';
+        $('agentToolSeg').style.display = isAgent ? 'grid' : 'none';
+        const toolLabel = state.agentTool === 'claude' ? 'Claude Code' : 'Antigravity';
+        $('btnCopyPrompt').textContent = isAgent ? `Copy Lệnh AI Agent (${toolLabel})` : tr('copyChat');
+        $('manualHintText').textContent = isAgent ? tr('agentHint') : tr('chatHint');
+        $('btnChatSheets').style.display = t === 'ai_chat' && state.contactSheets.length ? 'inline-flex' : 'none';
+      }
+      refreshButtons();
+    }
+
+    function refreshButtons() {
+      const readyFolder = Boolean(state.folder);
+      $('btnAnalyze').disabled = !readyFolder || state.isRunning;
+      $('btnAnalyze').textContent = state.hasCache ? tr('reanalyze') : tr('analyze');
+      $('btnStop').classList.toggle('show', state.isRunning);
+      $('btnRunAutoGemini').disabled = !readyFolder || state.isRunning;
+      $('btnRunAutoGemini').textContent = state.autoExport ? tr('runAuto') : tr('runAutoNoExp');
+      $('btnExportCapcut').disabled = !state.validPlan || state.isRunning;
+      if ($('btnExportMp4')) $('btnExportMp4').disabled = !state.validPlan || state.isRunning;
+      $('apiStatusDot').classList.toggle('ready', state.geminiKeySet);
+      $('geminiKeyHint').textContent = state.geminiKeySet
+        ? `Gemini API (${state.geminiModel}) đã sẵn sàng · 1-Click phân tích, soi Contact Sheet & dựng.`
+        : 'Chưa gắn Gemini API Key — bấm "API Key" bên phải để bật chế độ tự động 1-Click.';
+      $('statusPulse').classList.toggle('running', state.isRunning);
+    }
+
+    function toggleClearBrief() {
+      $('btnClearBrief').style.display = $('briefInput').value.trim() ? 'inline-block' : 'none';
+    }
+    function clearBrief() { $('briefInput').value = ''; toggleClearBrief(); }
+
+    function toggleConsole() {
+      state.consoleOpen = !state.consoleOpen;
+      $('consoleBox').classList.toggle('open', state.consoleOpen);
+      $('logToggleLbl').textContent = state.consoleOpen ? 'Log ▴' : 'Log ▾';
+    }
+
+    /* ---- Plan JSON Validation & Knowns-Style Review Card ---- */
+    function extractValidPlan(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return null;
+      let cand = s;
+      const m = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (m) cand = m[1].trim();
+      const first = cand.indexOf('{');
+      const last = cand.lastIndexOf('}');
+      if (first === -1 || last <= first) return null;
+      try {
+        const obj = JSON.parse(cand.slice(first, last + 1));
+        if (obj && typeof obj === 'object' && obj.timeline && typeof obj.timeline === 'object') return obj;
+      } catch (_) {}
+      return null;
+    }
+
+    function countPlanStats(obj) {
+      const tl = (obj && obj.timeline) || {};
+      const vids = Array.isArray(tl.video_segments) ? tl.video_segments : [];
+      const aroll = vids.filter((v) => (v.track || 'a_roll') === 'a_roll').length;
+      const broll = vids.filter((v) => v.track === 'b_roll').length;
+      const texts = Array.isArray(tl.text_segments) ? tl.text_segments.length : 0;
+      const sfx = Array.isArray(tl.sfx_events) ? tl.sfx_events.length : 0;
+      return { aroll, broll, texts, sfx };
+    }
+
+    function onJsonChanged() {
+      state.validPlan = extractValidPlan($('jsonInput').value);
+      renderRightCenter();
+      refreshButtons();
+    }
+
+    function showRawJsonEditor(flag) {
+      state.rawEditor = Boolean(flag);
+      renderRightCenter();
+    }
+
+    function renderRightCenter() {
+      const hasPlan = Boolean(state.validPlan);
+      if (state.rawEditor) {
+        $('pasteZone').style.display = 'none';
+        $('planPreview').classList.remove('show');
+        $('rawJsonWrap').classList.add('show');
+        $('btnBackSummary').style.display = hasPlan ? 'inline-flex' : 'none';
+      } else if (hasPlan) {
+        const st = countPlanStats(state.validPlan);
+        $('planProjName').textContent = state.validPlan.project_name || 'CAedit_Project';
+        $('planAspectBadge').textContent = state.validPlan.project_aspect_ratio || '9:16';
+        $('stAroll').textContent = st.aroll;
+        $('stBroll').textContent = st.broll;
+        $('stText').textContent = st.texts;
+        $('stSfx').textContent = st.sfx;
+        $('pasteZone').style.display = 'none';
+        $('rawJsonWrap').classList.remove('show');
+        $('planPreview').classList.add('show');
+      } else {
+        $('rawJsonWrap').classList.remove('show');
+        $('planPreview').classList.remove('show');
+        $('pasteZone').style.display = 'flex';
+      }
+    }
+
+    function clearPlanJson() {
+      $('jsonInput').value = '';
+      state.validPlan = null;
+      state.rawEditor = false;
+      renderRightCenter();
+      refreshButtons();
+    }
+
+    /* ---- DeLog & Contact Sheet Visual Gallery ---- */
+    function updateDeLogUI() {
+      const hasLog = state.detectedLogs.length > 0;
+      const hasMiss = state.missingLuts.length > 0;
+      $('delogMissingBanner').classList.toggle('show', hasMiss);
+      $('delogReadyBanner').classList.toggle('show', hasLog && !hasMiss);
+      if (hasMiss) {
+        $('delogMissingText').textContent = `Thiếu DeLog (.cube): ${state.missingLuts.join(', ')}`;
+      }
+      if (hasLog && !hasMiss) {
+        $('delogReadyText').textContent = `${state.detectedLogs.join(', ')} · DeLog LUT sẵn sàng`;
+      }
+    }
+
+    async function loadContactSheetThumbs() {
+      const key = state.contactSheets.join('|');
+      if (key === state.lastSheetsKey) return;
+      state.lastSheetsKey = key;
+      const strip = $('sheetsStrip');
+      const row = $('sheetsRow');
+      if (!state.contactSheets.length || !hasApi()) {
+        strip.classList.remove('show');
+        row.innerHTML = '';
+        return;
+      }
+      try {
+        const res = await window.pywebview.api.get_contact_sheet_previews();
+        const items = (res && res.items) || [];
+        if (!items.length) {
+          strip.classList.remove('show');
+          return;
+        }
+        row.innerHTML = '';
+        items.forEach((it) => {
+          const img = document.createElement('img');
+          img.className = 'sheet-thumb';
+          img.src = it.data_url;
+          img.title = `${it.name} (Bấm để phóng to)`;
+          img.onclick = () => openLightbox(it.data_url);
+          row.appendChild(img);
+        });
+        strip.classList.add('show');
+      } catch (_) {}
+    }
+
+    function openLightbox(src) {
+      if (!src) return;
+      $('lightboxImg').src = src;
+      $('lightboxModal').classList.add('open');
+    }
+    function closeLightbox() { $('lightboxModal').classList.remove('open'); }
+
+    /* ---- Theme Packs & Drafts Views ---- */
+    function renderPacks() {
+      const sel = $('packSelect');
+      const curVal = sel.value || 'auto';
+      sel.innerHTML = `<option value="auto" id="optPackAuto">${tr('packAuto')}</option><option value="none">Không dùng Bộ Chủ Đề (Tự do theo kịch bản)</option>`;
+      const grid = $('packsGrid');
+      grid.innerHTML = '';
+
+      state.packs.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.name} — ${p.subtitle || ''}`;
+        sel.appendChild(opt);
+
+        const pal = p.preview_palette || {};
+        const colors = [pal.primary, pal.accent, pal.secondary, pal.bg].filter(Boolean);
+        const roles = Object.keys(p.text_roles || {});
+        const card = document.createElement('div');
+        card.className = 'pack-card' + (curVal === p.id ? ' selected' : '');
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <div>
+              <div style="font-size:15px;font-weight:700;letter-spacing:-0.02em;">${escapeHtml(p.name)}</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(p.subtitle || '')}</div>
+            </div>
+            <div class="swatch-row">
+              ${colors.map((c) => `<span class="swatch" style="background:${escapeHtml(c)}"></span>`).join('')}
+            </div>
+          </div>
+          <div style="font-size:11.5px;color:var(--ink-2);line-height:1.5;">${escapeHtml(p.copywriting_vibe || '')}</div>
+          <div class="role-tags">${roles.slice(0, 10).map((r) => `<span class="role-tag">${escapeHtml(r)}</span>`).join('')}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:6px;">
+            <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--muted);">${roles.length} text roles · Oswald &amp; iCiel Panton</span>
+            <button class="btn btn-sm" onclick="choosePack('${escapeHtml(p.id)}')">Chọn dùng</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+      sel.value = curVal;
+    }
+
+    function choosePack(id) {
+      $('packSelect').value = id;
+      switchTab('studio', $('navStudio'));
+      toast(`Đã chọn Bộ Chủ Đề: ${id}`);
+    }
+
+    function renderDrafts() {
+      $('draftCountBadge').textContent = state.drafts.length;
+      const box = $('draftsList');
+      if (!state.drafts.length) {
+        box.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted);">Chưa tìm thấy dự án CapCut nào trong thư mục Drafts.</div>`;
+        return;
+      }
+      box.innerHTML = '';
+      state.drafts.forEach((d) => {
+        const row = document.createElement('div');
+        row.className = 'draft-row';
+        row.innerHTML = `
+          <div style="min-width:0;">
+            <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(d.name)}</div>
+            <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-top:2px;">${escapeHtml(d.modified || '')}</div>
+          </div>
+          <button class="btn btn-sm" onclick="openAnyPath(${JSON.stringify(d.path)})">${tr('openDraftBtn')}</button>
+        `;
+        box.appendChild(row);
+      });
+    }
+
+    /* ---- Bridge Actions ---- */
+    function updateTelemetry(t) {
+      if (!t) return;
+      $('tCpu').textContent = `${Math.round(t.cpu_percent || 0)}%`;
+      $('tGpu').textContent = t.gpu_short || t.gpu_name?.slice(0, 10) || '--';
+      $('tRam').textContent = `${Math.round(t.ram_percent || 0)}%`;
+      if (t.disk_free_gb != null) $('btnDisk').textContent = `${Math.round(t.disk_free_gb)} GB`;
+    }
+
+    function updateLogs(lines) {
+      if (!Array.isArray(lines) || !lines.length) return;
+      $('latestLogLine').textContent = lines[lines.length - 1];
+      const box = $('consoleBox');
+      const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+      box.textContent = lines.join('\n');
+      if (atBottom) box.scrollTop = box.scrollHeight;
+    }
+
+    async function applyFolderInfo(r) {
+      if (!r || !r.ok) return;
+      state.folder = r.path || '';
+      state.hasCache = Boolean(r.has_cache);
+      state.contactSheets = r.contact_sheets || [];
+      state.detectedLogs = r.detected_log_profiles || [];
+      state.missingLuts = r.missing_luts || [];
+      $('folderInput').value = state.folder;
+      const parts = state.folder.split(/[\\/]/).filter(Boolean);
+      $('folderNameLbl').textContent = parts[parts.length - 1] || state.folder;
+      $('folderMeta').textContent = `${r.clip_count || 0} clips · ${state.folder}`;
+      $('folderCard').classList.add('has-folder');
+      $('cachePill').classList.toggle('show', state.hasCache);
+      updateDeLogUI();
+      if (r.show_missing_delog_popup && state.missingLuts.length) {
+        $('delogModal').classList.add('open');
+      }
+      await loadContactSheetThumbs();
+      setTarget(state.target);
+      refreshButtons();
+    }
+
+    async function pickFolder() {
+      if (!hasApi()) return toast('Chạy ứng dụng CAedit Desktop để chọn thư mục.');
+      const r = await window.pywebview.api.pick_folder(state.mode);
+      if (r && r.ok) await applyFolderInfo(r);
+    }
+
+    async function inspectFolder(fp) {
+      if (!hasApi() || !fp) return;
+      const r = await window.pywebview.api.inspect_folder(fp, state.mode);
+      if (r && r.ok) await applyFolderInfo(r);
+    }
+
+    async function importBriefFile() {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.import_brief_file();
+      if (r && r.ok) {
+        $('briefInput').value = r.text || '';
+        toggleClearBrief();
+        toast(`Đã nạp kịch bản: ${r.filename}`);
+      }
+    }
+
+    async function startAnalysis() {
+      if (!hasApi() || !state.folder) return;
+      const r = await window.pywebview.api.start_analysis(
+        state.folder, state.mode, $('briefInput').value, $('packSelect').value
+      );
+      if (r && !r.ok) toast(r.error || 'Không thể chạy phân tích.');
+      else { state.isRunning = true; refreshButtons(); }
+    }
+
+    async function runGeminiDirect() {
+      if (!hasApi()) return;
+      if (!state.geminiKeySet) {
+        openSettings();
+        return toast('Hãy nhập Gemini API Key để bật 1-Click Tự động Dựng.');
+      }
+      if (!state.folder) return toast('Hãy chọn thư mục footage trước.');
+      const r = await window.pywebview.api.run_gemini_direct(
+        state.folder, state.mode, state.noScriptMode ? '' : $('briefInput').value, $('packSelect').value, state.autoExport, false, state.noScriptMode
+      );
+      if (r && !r.ok) toast(r.error || 'Không thể chạy Tự động AI.');
+      else { state.isRunning = true; refreshButtons(); }
+    }
+
+    async function stopActive() {
+      if (!hasApi()) return;
+      await window.pywebview.api.stop_active();
+      toast('Đã dừng tiến trình.');
+    }
+
+    async function copyPrompt() {
+      if (!hasApi()) return;
+      const tgt = state.target === 'ai_chat' ? 'ai_chat' : 'ai_agent';
+      const r = await window.pywebview.api.build_prompt(
+        tgt, state.folder, state.mode, state.noScriptMode ? '' : $('briefInput').value, $('packSelect').value, state.agentTool, state.noScriptMode
+      );
+      if (r && r.ok && r.prompt) {
+        await window.pywebview.api.write_clipboard(r.prompt);
+        toast(tgt === 'ai_agent' ? 'Đã copy Lệnh AI Agent!' : 'Đã copy Prompt AI Chat!');
+      } else {
+        toast('Không tạo được prompt.');
+      }
+    }
+
+    async function pasteFromClipboard() {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.read_clipboard();
+      if (!r || !r.text) return toast('Clipboard đang trống.');
+      $('jsonInput').value = r.text;
+      state.validPlan = extractValidPlan(r.text);
+      state.rawEditor = !state.validPlan;
+      renderRightCenter();
+      refreshButtons();
+      toast(state.validPlan ? 'Đã nạp kịch bản JSON hợp lệ!' : 'Nội dung chưa phải JSON timeline hợp lệ.');
+    }
+
+    async function exportCapCut() {
+      if (!hasApi() || !state.validPlan) return;
+      const r = await window.pywebview.api.export_capcut($('jsonInput').value, $('packSelect').value);
+      if (r && !r.ok) toast(r.error || 'Lỗi xuất CapCut.');
+      else { state.isRunning = true; refreshButtons(); }
+    }
+
+    function setAgentTool(tool) {
+      state.agentTool = tool === 'claude' ? 'claude' : 'antigravity';
+      $('btnAgentAntigravity').classList.toggle('active', state.agentTool === 'antigravity');
+      $('btnAgentClaude').classList.toggle('active', state.agentTool === 'claude');
+      setTarget(state.target);
+    }
+
+    function setNoScriptMode(flag) {
+      state.noScriptMode = Boolean(flag);
+      $('btnScriptModeOn').classList.toggle('active', !state.noScriptMode);
+      $('btnScriptModeOff').classList.toggle('active', state.noScriptMode);
+      $('briefInputWrap').style.display = state.noScriptMode ? 'none' : 'flex';
+      $('noScriptInfoBox').classList.toggle('show', state.noScriptMode);
+      if (state.noScriptMode && $('packSelect').value === 'none') {
+        $('packSelect').value = 'auto';
+      }
+    }
+
+    async function exportMp4VideoUse() {
+      if (!hasApi() || !state.validPlan) return;
+      const gradeMode = $('selVuGrade') ? $('selVuGrade').value : 'auto';
+      const capStyle = $('selVuCaptions') ? $('selVuCaptions').value : '2word_upper';
+      const r = await window.pywebview.api.export_mp4_videouse($('jsonInput').value, gradeMode, capStyle);
+      if (r && !r.ok) toast(r.error || 'Lỗi xuất MP4.');
+      else { state.isRunning = true; refreshButtons(); }
+    }
+
+    async function openLastMp4() {
+      if (!hasApi() || !state.lastMp4Path) return;
+      await window.pywebview.api.open_path(state.lastMp4Path);
+    }
+
+    async function openProjectMd() {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.open_project_md();
+      if (r && !r.ok) toast(r.error || 'Chưa có file project.md.');
+    }
+
+    async function launchCapCut() {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.launch_capcut();
+      toast(r && r.ok ? 'Đang mở CapCut Desktop...' : (r?.error || 'Hãy mở CapCut thủ công.'));
+    }
+
+    async function importDeLog(fromMissing) {
+      if (!hasApi()) return;
+      const prof = (fromMissing ? state.missingLuts[0] : state.detectedLogs[0]) || 'Sony S-Log3';
+      const r = await window.pywebview.api.import_lut_file(prof);
+      if (r && r.ok) {
+        state.missingLuts = r.missing_luts || [];
+        $('delogModal').classList.remove('open');
+        updateDeLogUI();
+        toast(`Đã cài DeLog LUT: ${r.filename}`);
+      }
+    }
+
+    async function dismissDeLogModal() {
+      $('delogModal').classList.remove('open');
+      if (hasApi()) await window.pywebview.api.dismiss_delog_popup();
+    }
+
+    async function revealContactSheets() { if (hasApi()) await window.pywebview.api.reveal_contact_sheets(); }
+    async function openDataRoot() { if (hasApi() && state.dataRoot) await window.pywebview.api.open_path(state.dataRoot); }
+    async function openCapCutRoot() { if (hasApi() && state.capcutRoot) await window.pywebview.api.open_path(state.capcutRoot); }
+    async function openAnyPath(p) { if (hasApi() && p) await window.pywebview.api.open_path(p); }
+
+    async function refreshDrafts() {
+      if (!hasApi()) return;
+      const list = await window.pywebview.api.refresh_drafts();
+      if (Array.isArray(list)) { state.drafts = list; renderDrafts(); }
+    }
+
+    /* ---- Settings Modal ---- */
+    function openSettings() {
+      $('inpGeminiKey').value = state.geminiKey || '';
+      $('selGeminiModel').value = state.geminiModel || 'gemini-2.5-flash';
+      $('chkModalAutoExport').checked = state.autoExport;
+      $('settingsModal').classList.add('open');
+    }
+    function closeSettings() { $('settingsModal').classList.remove('open'); }
+
+    async function onAutoExportToggle() {
+      state.autoExport = $('chkAutoExport').checked;
+      refreshButtons();
+      if (hasApi()) await window.pywebview.api.save_settings({ auto_export_capcut: state.autoExport });
+    }
+
+    async function saveSettings() {
+      const payload = {
+        gemini_api_key: $('inpGeminiKey').value.trim(),
+        gemini_model: $('selGeminiModel').value,
+        auto_export_capcut: $('chkModalAutoExport').checked,
+      };
+      if (hasApi()) {
+        const res = await window.pywebview.api.save_settings(payload);
+        if (res && res.ok) {
+          state.geminiKey = res.gemini_api_key || '';
+          state.geminiKeySet = Boolean(res.gemini_api_key_set);
+          state.geminiModel = res.gemini_model || 'gemini-2.5-flash';
+          state.autoExport = Boolean(res.auto_export_capcut);
+          $('chkAutoExport').checked = state.autoExport;
+        }
+      }
+      closeSettings();
+      refreshButtons();
+      toast('Đã lưu cài đặt!');
+    }
+
+    /* ---- Command Palette (Ctrl+K) ---- */
+    const COMMANDS = [
+      { label: 'Chọn thư mục footage video', hint: 'Step 01', run: () => pickFolder() },
+      { label: 'Tự động Dựng & Xuất CapCut (Gemini API)', hint: '1-Click', run: () => runGeminiDirect() },
+      { label: 'Phân tích Footage cục bộ', hint: 'Local AI', run: () => startAnalysis() },
+      { label: 'Nạp file kịch bản (.TXT / .SRT)', hint: 'Brief', run: () => importBriefFile() },
+      { label: 'Xuất Dự Án CapCut từ JSON hiện tại', hint: 'Export', run: () => exportCapCut() },
+      { label: 'Mở CapCut Desktop', hint: 'CapCut', run: () => launchCapCut() },
+      { label: 'Đổi giao diện Sáng / Tối', hint: 'Theme', run: () => toggleTheme() },
+      { label: 'Mở Cài đặt Gemini API Key', hint: 'Settings', run: () => openSettings() },
+      { label: 'Cài / Đổi file màu DeLog (.cube)', hint: 'DeLog', run: () => importDeLog(false) },
+      { label: 'Mở thư mục Documents/CAedit_Data', hint: 'Data', run: () => openDataRoot() },
+    ];
+
+    function openCmdPalette() {
+      $('cmdSearch').value = '';
+      renderCmdItems();
+      $('cmdModal').classList.add('open');
+      setTimeout(() => $('cmdSearch').focus(), 40);
+    }
+    function closeCmdPalette() { $('cmdModal').classList.remove('open'); }
+
+    function renderCmdItems() {
+      const q = $('cmdSearch').value.trim().toLowerCase();
+      const list = $('cmdList');
+      list.innerHTML = '';
+      COMMANDS.filter((c) => !q || c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q)).forEach((c) => {
+        const b = document.createElement('button');
+        b.className = 'cmd-item';
+        b.innerHTML = `<span>${escapeHtml(c.label)}</span><span class="kbd">${escapeHtml(c.hint)}</span>`;
+        b.onclick = () => { closeCmdPalette(); c.run(); };
+        list.appendChild(b);
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        $('cmdModal').classList.contains('open') ? closeCmdPalette() : openCmdPalette();
+      } else if (e.key === 'Escape') {
+        closeCmdPalette(); closeSettings(); closeLightbox();
+      }
+    });
+
+    /* ---- Live Status Polling ---- */
+    async function pollLoop() {
+      if (hasApi()) {
+        try {
+          const s = await window.pywebview.api.poll_status();
+          if (s) {
+            const wasRunning = state.isRunning;
+            state.isRunning = Boolean(s.is_running);
+            updateTelemetry(s.telemetry);
+            updateLogs(s.logs);
+
+            if (Array.isArray(s.detected_log_profiles)) state.detectedLogs = s.detected_log_profiles;
+            if (Array.isArray(s.missing_luts)) state.missingLuts = s.missing_luts;
+            if (Array.isArray(s.contact_sheets)) {
+              state.contactSheets = s.contact_sheets;
+              if (state.contactSheets.length) loadContactSheetThumbs();
+            }
+            updateDeLogUI();
+            if (s.show_missing_delog_popup && state.missingLuts.length) {
+              $('delogModal').classList.add('open');
+            }
+
+            // Knowns-style live thinking strip
+            const liveAgent = s.agent_live && s.agent_live.active;
+            const showStrip = state.isRunning || liveAgent;
+            $('liveStrip').classList.toggle('visible', Boolean(showStrip));
+            if (showStrip) {
+              $('livePhase').textContent = liveAgent ? (s.agent_live.title || 'AI Agent đang điều khiển...') : (s.current_phase || 'Đang xử lý...');
+              $('liveStage').textContent = liveAgent ? (s.agent_live.detail || '') : (s.current_stage || '');
+              const cur = Number(s.progress_current || 0);
+              const tot = Number(s.progress_total || 0);
+              const pct = tot > 0 ? Math.min(100, Math.round((cur / tot) * 100)) : 28;
+              $('liveBarFill').style.width = `${pct}%`;
+              $('liveRatio').textContent = tot > 0 ? `${cur}/${tot}` : '...';
+            }
+
+            // Deliver newly generated Gemini plan automatically into Plan Review Card!
+            if (s.generated_plan_seq && s.generated_plan_seq > state.lastPlanSeq && s.generated_plan_json) {
+              state.lastPlanSeq = s.generated_plan_seq;
+              $('jsonInput').value = s.generated_plan_json;
+              state.validPlan = extractValidPlan(s.generated_plan_json);
+              state.rawEditor = false;
+              renderRightCenter();
+            }
+
+            // When CapCut export succeeds, refresh Drafts + reveal quick Launch CapCut button!
+            if (s.export_seq && s.export_seq > state.lastExportSeq) {
+              state.lastExportSeq = s.export_seq;
+              $('btnOpenCapcutDone').style.display = 'inline-flex';
+              toast('Hoàn tất! Dự án đã có sẵn trong CapCut Desktop.');
+              refreshDrafts();
+            }
+            if (s.mp4_export_seq && s.mp4_export_seq > state.lastMp4Seq) {
+              state.lastMp4Seq = s.mp4_export_seq;
+              state.lastMp4Path = s.last_mp4_path || '';
+              if (state.lastMp4Path && $('btnOpenMp4Done')) $('btnOpenMp4Done').style.display = 'inline-flex';
+              toast('Hoàn tất! Đã xuất MP4 chuẩn video-use.');
+            }
+
+            if (wasRunning && !state.isRunning && state.folder) {
+              inspectFolder(state.folder);
+            }
+            refreshButtons();
+          }
+        } catch (_) {}
+      }
+      setTimeout(pollLoop, 1200);
+    }
+
+    /* ---- Bootstrap ---- */
+    async function initApp() {
+      const savedTheme = (() => { try { return localStorage.getItem('caedit_theme'); } catch (_) { return null; } })();
+      if (savedTheme) applyTheme(savedTheme);
+
+      if (hasApi()) {
+        try {
+          const st = await window.pywebview.api.get_initial_state();
+          if (st) {
+            if (st.version) $('verBadge').textContent = `v${st.version}`;
+            if (st.theme) applyTheme(st.theme);
+            state.dataRoot = st.data_root || '';
+            state.capcutRoot = st.capcut_drafts_root || '';
+            state.geminiKey = st.gemini_api_key || '';
+            state.geminiKeySet = Boolean(st.gemini_api_key_set);
+            state.geminiModel = st.gemini_model || 'gemini-2.5-flash';
+            state.autoExport = st.auto_export_capcut !== false;
+            $('chkAutoExport').checked = state.autoExport;
+            state.packs = st.theme_packs || [];
+            state.drafts = st.drafts || [];
+            applyLanguage(st.language || 'vi');
+            renderPacks();
+            renderDrafts();
+            updateTelemetry(st.telemetry);
+            updateLogs(st.logs);
+            setTarget(st.default_target || (state.geminiKeySet ? 'auto_gemini' : 'ai_agent'));
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      } else {
+        applyLanguage('vi');
+        setTarget('auto_gemini');
+      }
+      renderRightCenter();
+      refreshButtons();
+      pollLoop();
+    }
+
+    window.addEventListener('pywebviewready', initApp);
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => { if (!hasApi()) initApp(); }, 300);
+    });
+  </script>
+</body>
+</html>
