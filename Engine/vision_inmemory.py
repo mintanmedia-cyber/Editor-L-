@@ -413,6 +413,8 @@ class UsableSegment:
     action_peaks_ms: Optional[List[Dict[str, int]]] = None
     matched_topics: Optional[List[str]] = None
     camera_motion: Optional[Dict[str, object]] = None
+    fail_zones_ms: Optional[List[Dict[str, object]]] = None
+    clean_windows_ms: Optional[List[Dict[str, object]]] = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -439,12 +441,12 @@ def extract_frames_in_memory(
     dur_sec = max(0.8, duration_ms / 1000.0)
     frame_size = width * height * 3
 
-    if dur_sec <= 8.0:
-        step_sec = 1.0
-    elif dur_sec <= 25.0:
-        step_sec = 1.5
+    if dur_sec <= 12.0:
+        step_sec = 0.5
+    elif dur_sec <= 30.0:
+        step_sec = 0.85
     elif dur_sec <= 90.0:
-        step_sec = 2.5
+        step_sec = 2.0
     else:
         step_sec = 3.0
 
@@ -870,61 +872,226 @@ def _analyze_contact_sheet_vlm(
         return ("Long timelapse/static clip" if duration_ms >= 60_000 else "Visual B-Roll clip"), fallback_timeline, [], []
 
 
+def _analyze_broll_stability_and_windows(
+    frames: List[object],
+    timestamps_ms: List[int],
+    blur_scores: List[float],
+    shake_scores: List[float],
+    duration_ms: int,
+    window_target_ms: int = 3000,
+) -> Tuple[float, Dict[str, int], List[Dict[str, object]], List[Dict[str, object]], Optional[object]]:
+    """
+    Universal Anti-Fail B-Roll Analyzer (applies to ALL modes: Review, Vlog, Recap, Food, Salon, Free).
+    Scores EVERY continuous candidate window across the FULL clip duration so shaky/blurry early
+    attempts are rejected and smooth, sharp later takes inside the SAME clip are always selected!
+
+    Returns:
+        (overall_quality, best_window_ms, clean_windows_ms, fail_zones_ms, best_frame_hist)
+    """
+    if not frames or cv2 is None or np is None:
+        fallback_win = {"in_ms": 0, "out_ms": min(duration_ms, window_target_ms)}
+        return 60.0, fallback_win, [{**fallback_win, "score": 60.0}], [], None
+
+    n = len(frames)
+    # Fix frame 0 shake: frame 0 has no previous frame, so inherit frame 1's shake (never falsely 0.0!)
+    eff_shake = list(shake_scores)
+    if n >= 2:
+        eff_shake[0] = eff_shake[1]
+
+    # Measure camera jerk (sudden acceleration / bump / jerky start-stop) vs steady smooth pan
+    jerk_scores: List[float] = [0.0] * n
+    for i in range(1, n):
+        jerk_scores[i] = abs(eff_shake[i] - eff_shake[i - 1])
+    if n >= 2:
+        jerk_scores[0] = jerk_scores[1]
+
+    # Measure border-specific camera shake (isolates handheld camera shake from center subject movement)
+    border_shakes: List[float] = [eff_shake[0]]
+    prev_gray = cv2.cvtColor(frames[0], cv2.COLOR_RGB2GRAY).astype(np.float32)
+    h, w = prev_gray.shape
+    y1, y2 = int(h * 0.20), int(h * 0.80)
+    x1, x2 = int(w * 0.20), int(w * 0.80)
+    for i in range(1, n):
+        cur_gray = cv2.cvtColor(frames[i], cv2.COLOR_RGB2GRAY).astype(np.float32)
+        diff = np.abs(cur_gray - prev_gray) / 255.0
+        total_m = float(np.mean(diff))
+        center_m = float(np.mean(diff[y1:y2, x1:x2]))
+        border_m = max(0.0, (total_m - center_m * 0.36) / 0.64)
+        border_shakes.append(border_m)
+        prev_gray = cur_gray
+    if n >= 2:
+        border_shakes[0] = border_shakes[1]
+
+    med_blur = float(np.median(blur_scores)) if blur_scores else 80.0
+    blur_fail_thresh = max(18.0, min(55.0, med_blur * 0.36))
+    shake_fail_thresh = 0.135
+    jerk_fail_thresh = 0.072
+
+    frame_scores: List[float] = []
+    frame_failed: List[bool] = []
+    frame_reasons: List[str] = []
+
+    for i, fr in enumerate(frames):
+        sharp_norm = min(1.0, blur_scores[i] / max(140.0, med_blur * 1.15))
+        sharp_pts = sharp_norm * 35.0
+        # Stability + Anti-Jerk carry 45 pts total so smooth takes beat shaky starts decisively
+        shake_pen = min(1.0, max(eff_shake[i], border_shakes[i] * 1.15) / 0.17)
+        jerk_pen = min(1.0, jerk_scores[i] / 0.09)
+        smooth_pts = max(0.0, 30.0 * (1.0 - shake_pen)) + max(0.0, 15.0 * (1.0 - jerk_pen))
+
+        hsv = cv2.cvtColor(fr, cv2.COLOR_RGB2HSV)
+        val_mean = float(hsv[:, :, 2].mean())
+        sat_mean = float(hsv[:, :, 1].mean())
+        if 70.0 <= val_mean <= 205.0:
+            exp_pts = 12.0
+        else:
+            dist = min(abs(val_mean - 70.0), abs(val_mean - 205.0))
+            exp_pts = max(0.0, 12.0 - (dist / 65.0) * 12.0)
+        vib_pts = min(8.0, (sat_mean / 120.0) * 8.0)
+
+        is_fail = False
+        reasons: List[str] = []
+        if border_shakes[i] > shake_fail_thresh or eff_shake[i] > 0.16:
+            is_fail = True
+            reasons.append("shake")
+        if jerk_scores[i] > jerk_fail_thresh:
+            is_fail = True
+            reasons.append("jerk")
+        if blur_scores[i] < blur_fail_thresh:
+            is_fail = True
+            reasons.append("blur")
+        if val_mean < 24.0 or val_mean > 246.0:
+            is_fail = True
+            reasons.append("exposure")
+
+        sc = sharp_pts + smooth_pts + exp_pts + vib_pts
+        if is_fail:
+            sc *= 0.35
+        frame_scores.append(round(sc, 2))
+        frame_failed.append(is_fail)
+        frame_reasons.append("+".join(reasons))
+
+    # Build explicit fail_zones_ms so Timeline Compiler & AI Director NEVER pick failed/shaky parts
+    step_ms = int(round((timestamps_ms[1] - timestamps_ms[0]))) if n >= 2 else 500
+    fail_zones_ms: List[Dict[str, object]] = []
+    f_start = -1
+    f_reasons_set: set = set()
+    for i in range(n + 1):
+        bad = frame_failed[i] if i < n else False
+        if bad:
+            if f_start == -1:
+                f_start = i
+                f_reasons_set = set()
+            if frame_reasons[i]:
+                f_reasons_set.add(frame_reasons[i])
+        elif f_start != -1:
+            z_in = max(0, timestamps_ms[f_start] - step_ms // 2)
+            z_out = min(duration_ms, timestamps_ms[i - 1] + step_ms // 2)
+            if z_out - z_in >= 350:
+                fail_zones_ms.append({
+                    "in_ms": int(z_in),
+                    "out_ms": int(z_out),
+                    "reason": ",".join(sorted(f_reasons_set)) or "shake",
+                })
+            f_start = -1
+
+    # Sliding-window evaluation across the ENTIRE clip (evaluates continuous windows, NOT single frames!)
+    eff_win_ms = min(duration_ms, max(1600, window_target_ms))
+    candidates: List[Dict[str, object]] = []
+
+    for i in range(n):
+        w_in = timestamps_ms[i]
+        w_out = min(duration_ms, w_in + eff_win_ms)
+        if w_out - w_in < min(duration_ms, 1200):
+            continue
+        # Collect all sampled frames inside [w_in, w_out]
+        idxs = [k for k in range(n) if w_in <= timestamps_ms[k] <= w_out]
+        if not idxs:
+            idxs = [i]
+        w_scores = [frame_scores[k] for k in idxs]
+        w_fails = sum(1 for k in idxs if frame_failed[k])
+        fail_ratio = w_fails / max(1, len(idxs))
+
+        # Min + Mean ensures ONE jerky bump inside the window drags down that window's score
+        min_s = min(w_scores)
+        mean_s = sum(w_scores) / len(w_scores)
+        base_score = 0.50 * min_s + 0.50 * mean_s
+
+        # Heavy penalty for any failed frames inside the window
+        base_score -= fail_ratio * 38.0
+
+        # Penalize very start (< 600ms) & very end (last 400ms) camera raise/lower when clip is long enough
+        if duration_ms >= 4200:
+            if w_in < 550:
+                base_score -= 7.0
+            if duration_ms - w_out < 350:
+                base_score -= 5.0
+
+        # Late-take preference tie-breaker (+4.5 pts max): when a clip has a messy early take and a
+        # polished later retake, cleanly favor the later smooth take!
+        rel_pos = (w_in + w_out) / (2.0 * max(1, duration_ms))
+        if 0.25 <= rel_pos <= 0.90:
+            base_score += (rel_pos - 0.25) * 6.5
+
+        candidates.append({
+            "in_ms": int(w_in),
+            "out_ms": int(w_out),
+            "score": round(max(0.0, base_score), 1),
+            "fail_ratio": round(fail_ratio, 2),
+            "center_idx": idxs[len(idxs) // 2],
+        })
+
+    if not candidates:
+        b_in = max(0, min(duration_ms - 1200, duration_ms // 4)) if duration_ms > 2000 else 0
+        b_out = min(duration_ms, b_in + eff_win_ms)
+        best_win = {"in_ms": int(b_in), "out_ms": int(b_out)}
+        best_idx = n // 2
+        clean_windows = [{**best_win, "score": round(float(np.mean(frame_scores)), 1)}]
+    else:
+        candidates.sort(key=lambda c: float(c["score"]), reverse=True)
+        # Pick up to 3 non-overlapping highest-scoring clean windows across the clip
+        clean_windows = []
+        for cand in candidates:
+            if len(clean_windows) >= 3:
+                break
+            c_in, c_out = int(cand["in_ms"]), int(cand["out_ms"])
+            if any(not (c_out <= ex["in_ms"] + 500 or c_in >= ex["out_ms"] - 500) for ex in clean_windows):
+                continue
+            clean_windows.append({"in_ms": c_in, "out_ms": c_out, "score": cand["score"]})
+
+        top = candidates[0]
+        # Expand best window gently across contiguous clean frames (up to ~4.8s) so AI has breathing room
+        best_in, best_out = int(top["in_ms"]), int(top["out_ms"])
+        # Extend right while subsequent frames are clean & smooth
+        for k in range(n):
+            if timestamps_ms[k] > best_out and timestamps_ms[k] - best_in <= 4800:
+                if not frame_failed[k] and frame_scores[k] >= 62.0:
+                    best_out = min(duration_ms, timestamps_ms[k] + step_ms // 2)
+                else:
+                    break
+        best_win = {"in_ms": int(best_in), "out_ms": int(best_out)}
+        best_idx = int(top["center_idx"])
+
+    overall_quality = round(float(np.percentile(frame_scores, 80)), 1)
+    best_hsv = cv2.cvtColor(frames[best_idx], cv2.COLOR_RGB2HSV)
+    hist = cv2.calcHist([best_hsv], [0, 1], None, [24, 12], [0, 180, 0, 256])
+    cv2.normalize(hist, hist, 0, 1, cv2.NORM_MINMAX)
+    return overall_quality, best_win, clean_windows, fail_zones_ms, hist
+
+
 def _compute_quality_and_best_window(
     frames: List[object],
     timestamps_ms: List[int],
     blur_scores: List[float],
     shake_scores: List[float],
     duration_ms: int,
-    window_target_ms: int = 2200,
+    window_target_ms: int = 3000,
 ) -> Tuple[float, Dict[str, int], Optional[object]]:
-    """
-    Score visual aesthetic quality (0..100: sharpness, smoothness, balanced exposure, food color vibrancy),
-    find the sharpest/steadiest ~2.2s window inside the clip (skipping camera raise/lower at head/tail),
-    and compute a normalized HSV histogram for duplicate-angle culling.
-    """
-    if not frames or cv2 is None or np is None:
-        return 60.0, {"in_ms": 0, "out_ms": min(duration_ms, window_target_ms)}, None
-
-    n = len(frames)
-    # Sharpness (0..45 pts), Smoothness (0..25 pts), Exposure (0..15 pts), Color Vibrancy (0..15 pts)
-    frame_scores: List[float] = []
-    for i, fr in enumerate(frames):
-        sharp_pts = min(45.0, (blur_scores[i] / 220.0) * 45.0)
-        smooth_pts = max(0.0, 25.0 * (1.0 - min(1.0, shake_scores[i] / 0.22)))
-        hsv = cv2.cvtColor(fr, cv2.COLOR_RGB2HSV)
-        val_mean = float(hsv[:, :, 2].mean())
-        sat_mean = float(hsv[:, :, 1].mean())
-        # Ideal brightness around 90..190; penalize very dark (<45) or blown out (>235)
-        if 80.0 <= val_mean <= 195.0:
-            exp_pts = 15.0
-        else:
-            dist = min(abs(val_mean - 80.0), abs(val_mean - 195.0))
-            exp_pts = max(0.0, 15.0 - (dist / 70.0) * 15.0)
-        vib_pts = min(15.0, (sat_mean / 120.0) * 15.0)
-        frame_scores.append(sharp_pts + smooth_pts + exp_pts + vib_pts)
-
-    # Pick best center frame (prefer middle 15%..85% of clip to avoid shaky head/tail)
-    lo = 1 if n >= 5 else 0
-    hi = n - 1 if n >= 5 else n
-    best_idx = max(range(lo, hi), key=lambda idx: frame_scores[idx])
-    best_center_ms = timestamps_ms[best_idx]
-    half_win = window_target_ms // 2
-    b_in = max(0, best_center_ms - half_win)
-    b_out = min(duration_ms, b_in + window_target_ms)
-    if b_out - b_in < min(duration_ms, 1200):
-        b_in = max(0, duration_ms - min(duration_ms, window_target_ms))
-        b_out = duration_ms
-
-    overall_quality = round(float(np.percentile(frame_scores, 75)), 1)
-
-    # Normalized 2D Hue-Saturation histogram of best frame for duplicate-angle detection
-    best_hsv = cv2.cvtColor(frames[best_idx], cv2.COLOR_RGB2HSV)
-    hist = cv2.calcHist([best_hsv], [0, 1], None, [24, 12], [0, 180, 0, 256])
-    cv2.normalize(hist, hist, 0, 1, cv2.NORM_MINMAX)
-
-    return overall_quality, {"in_ms": int(b_in), "out_ms": int(b_out)}, hist
-
+    """Backward-compatible wrapper returning (overall_quality, best_window_ms, hist)."""
+    q, best_win, _clean_wins, _fails, hist = _analyze_broll_stability_and_windows(
+        frames, timestamps_ms, blur_scores, shake_scores, duration_ms, window_target_ms=window_target_ms
+    )
+    return q, best_win, hist
 
 def quick_score_clip_in_memory(
     video_path: str,
@@ -1302,22 +1469,17 @@ def prepare_clip_vision_in_memory(
             shake_scores.append(diff)
         prev_gray = gray
 
-    blur_threshold = max(25.0, float(np.percentile(blur_scores, 20)))
-    shake_threshold = 0.24
+    if len(shake_scores) >= 2:
+        shake_scores[0] = shake_scores[1]
 
-    usable_indices = [
-        i for i in range(len(frames))
-        if blur_scores[i] >= blur_threshold and shake_scores[i] <= shake_threshold
-    ]
+    quality_score, best_window_ms, clean_windows_ms, fail_zones_ms, hist = _analyze_broll_stability_and_windows(
+        frames, timestamps_ms, blur_scores, shake_scores, duration_ms, window_target_ms=3000
+    )
 
-    if usable_indices:
-        in_ms = timestamps_ms[usable_indices[0]]
-        last_idx = usable_indices[-1]
-        out_ms = duration_ms if last_idx == len(frames) - 1 else min(duration_ms, timestamps_ms[last_idx] + 1000)
-        out_ms = min(duration_ms, max(in_ms + 500, out_ms))
-    else:
-        in_ms = 0
-        out_ms = duration_ms
+    # Use the verified cleanest, smoothest window as primary usable_segment (never swallow shaky early fails!)
+    in_ms = int(best_window_ms.get("in_ms", 0))
+    out_ms = int(best_window_ms.get("out_ms", duration_ms))
+    out_ms = min(duration_ms, max(in_ms + 500, out_ms))
 
     avg_blur = round(float(np.mean(blur_scores)), 2)
     avg_shake = round(float(np.mean(shake_scores)), 4)
@@ -1329,12 +1491,11 @@ def prepare_clip_vision_in_memory(
     else:
         energy = "medium"
 
-    mid_idx = len(frames) // 2
+    # Evaluate text safe-zone on the CLEANEST frame inside best_window_ms (not an arbitrary shaky frame)
+    best_mid_t = (in_ms + out_ms) // 2
+    mid_idx = min(range(len(timestamps_ms)), key=lambda k: abs(timestamps_ms[k] - best_mid_t))
     mid_frame = frames[mid_idx]
     safe_zone = analyze_text_safe_zone(mid_frame, orig_width=orig_width, orig_height=orig_height, ane_data=None)
-    quality_score, best_window_ms, hist = _compute_quality_and_best_window(
-        frames, timestamps_ms, blur_scores, shake_scores, duration_ms
-    )
     action_peaks = _detect_action_peaks(frames, timestamps_ms, blur_scores, duration_ms, max_peaks=3)
     cam_motion = _detect_camera_motion(frames)
     tags = _tag_frames_with_vision(mid_frame, is_log_footage, energy)
@@ -1374,6 +1535,8 @@ def prepare_clip_vision_in_memory(
         action_peaks_ms=action_peaks,
         matched_topics=[],
         camera_motion=cam_motion,
+        fail_zones_ms=fail_zones_ms,
+        clean_windows_ms=clean_windows_ms,
     )
     return {
         "usable": usable_obj,

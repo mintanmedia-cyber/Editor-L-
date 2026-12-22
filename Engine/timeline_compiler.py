@@ -556,6 +556,58 @@ def compile_timeline(
     # STAGE 3A: PLACE B-ROLL DETERMINISTICALLY
     # -----------------------------------------------------------------------
     brolls = [s for s in video_segments if s.get("track", "a_roll") == "b_roll"]
+    _used_clean_win_idx: Dict[str, int] = {}
+
+    def _snap_broll_away_from_fail(fp_key: str, req_in: int, req_out: int, full_dur: int) -> Tuple[int, int]:
+        cl = analysis_by_path.get(fp_key)
+        if not isinstance(cl, dict):
+            return req_in, req_out
+        us = cl.get("usable_segment")
+        if not isinstance(us, dict):
+            return req_in, req_out
+        fail_zones = us.get("fail_zones_ms") or []
+        clean_wins = us.get("clean_windows_ms") or []
+        bw = us.get("best_window_ms") or {}
+        if not clean_wins and isinstance(bw, dict) and int(bw.get("out_ms", 0)) > int(bw.get("in_ms", 0)):
+            clean_wins = [bw]
+        if not clean_wins:
+            return req_in, req_out
+
+        # Check whether requested [req_in, req_out] hits ANY shaky/blurry fail zone (>250ms overlap)
+        overlaps_fail = False
+        for fz in fail_zones:
+            f0, f1 = int(fz.get("in_ms", 0)), int(fz.get("out_ms", 0))
+            ov = min(req_out, f1) - max(req_in, f0)
+            if ov >= 250:
+                overlaps_fail = True
+                break
+
+        best0 = int(clean_wins[0].get("in_ms", 0))
+        # Also catch classic AI bias: blindly cutting from 0..1200ms when the verified cleanest smooth take is later in the clip!
+        naive_early_cut = (req_in <= 1200 and best0 >= 1500 and full_dur >= 4000)
+
+        if not overlaps_fail and not naive_early_cut:
+            return req_in, req_out
+
+        w_idx = _used_clean_win_idx.get(fp_key, 0) % len(clean_wins)
+        _used_clean_win_idx[fp_key] = w_idx + 1
+        chosen = clean_wins[w_idx]
+        c_in = max(0, int(chosen.get("in_ms", 0)))
+        c_out = min(full_dur, int(chosen.get("out_ms", full_dur))) if full_dur > 0 else int(chosen.get("out_ms", c_in + 3000))
+        want_d = max(1200, req_out - req_in)
+        # Keep duration cleanly inside [c_in, min(full_dur, c_in + want_d)] without re-entering any fail zone!
+        snapped_out = min(full_dur if full_dur > 0 else c_out, max(c_out, c_in + want_d))
+        for fz in fail_zones:
+            f0 = int(fz.get("in_ms", 0))
+            if c_in < f0 < snapped_out and (f0 - c_in) >= 1200:
+                snapped_out = f0
+        if snapped_out - c_in < 600:
+            snapped_out = max(c_in + 1200, c_out)
+            if full_dur > 0:
+                snapped_out = min(full_dur, snapped_out)
+        _log("B-Roll Guard", f"Auto-snapped '{Path(fp_key).name}' from shaky/early {req_in/1000:.1f}-{req_out/1000:.1f}s -> clean smooth {c_in/1000:.1f}-{snapped_out/1000:.1f}s")
+        return c_in, snapped_out
+
     for bseg in brolls:
         if bseg.get("manual_locked"):
             continue
@@ -572,6 +624,7 @@ def compile_timeline(
         b_out = max(b_in + 600, int(bseg.get("out_ms", b_in + 3500)))
         if full_ms > 0:
             b_out = min(full_ms, b_out)
+        b_in, b_out = _snap_broll_away_from_fail(fp, b_in, b_out, full_ms)
         orig_tl_dur = max(800, int(round((b_out - b_in) / b_spd)))
         avail_src = max(600, (full_ms - b_in) if full_ms > b_in else (b_out - b_in))
         orig_st = max(0, int(bseg.get("timeline_start_ms", 0)))

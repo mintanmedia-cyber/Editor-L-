@@ -70,7 +70,7 @@ def _slugify(text: str) -> str:
 # 1. BUILT-IN STARTER THEME PACKS (5 PRODUCTION-READY COHESIVE KITS)
 # ---------------------------------------------------------------------------
 
-STARTER_PACK_SCHEMA_VERSION = 4
+STARTER_PACK_SCHEMA_VERSION = 5
 
 LEGACY_BUILTIN_PACK_IDS = {
     "cinema_essay",
@@ -973,6 +973,132 @@ STARTER_PACKS: List[Dict[str, Any]] = [
             },
         },
     },
+    {
+        "id": "salon",
+        "name": "Làm đẹp & Salon (Tóc / Nail / Spa)",
+        "subtitle": "Quay trong tiệm salon · Chữ thanh lịch dễ hiểu cho khách (Trước/Sau, Quy trình từng bước, Chăm sóc, Đặt lịch)",
+        "builtin": True,
+        "enabled": True,
+        "target_modes": ["salon"],
+        "mood_tags": ["salon", "beauty", "hair", "spa", "nail", "clean", "warm", "trustworthy", "customer_friendly"],
+        "topic_keywords": [
+            "salon", "tóc", "cắt tóc", "uốn", "nhuộm", "duỗi", "tẩy tóc", "layer", "balayage",
+            "highlight", "phục hồi", "keratin", "gội đầu", "dưỡng sinh", "hấp dầu", "chẻ ngọn",
+            "nail", "móng", "nối mi", "spa", "chăm sóc da", "làm đẹp", "trước sau", "before", "after",
+            "đặt lịch", "tư vấn", "kiểu tóc", "sóng lơi", "khách", "tiệm"
+        ],
+        "preview_palette": {"bg": "#1A1418", "primary": "#FFFDF9", "accent": "#FDE68A", "secondary": "#F9A8D4"},
+        "copywriting_vibe": (
+            "Video tiệm salon / làm đẹp hướng đến khách hàng dễ hiểu & tin tưởng: chia rõ mạch "
+            "Tình trạng ban đầu (TRƯỚC) -> Tư vấn & Quy trình làm từng bước -> Kết quả hoàn thiện (SAU) -> Lưu ý chăm sóc & Đặt lịch. "
+            "Dùng chữ sạch không đóng khung (iCiel Panton & Oswald), tông trắng ngọc trai + vàng champagne + hồng phấn nhẹ, "
+            "TUYỆT ĐỐI không đặt chữ che mặt khách hoặc che dáng tóc/độ bóng tóc. Dùng âm thanh dịu tai (ding, swish, pop nhẹ)."
+        ),
+        "transitions": {
+            "chapter": ["mix", "film_blur", "glide_fade"],
+            "broll": ["mix", "film_blur"],
+            "preferred_vfx": [],
+        },
+        "sound_profile": {
+            "style": "soft_salon",
+            "sfx_cooldown_ms": 1800,
+            "max_volume": 0.34,
+            "transition_sfx": "swish",
+        },
+        "text_roles": {
+            "hook_title": {
+                "render_mode": "native_style", "font_name": "iCiel Panton Black",
+                "text_color": "#FFFDF9", "accent_color": "#FDE68A", "font_size": 15.0,
+                "letter_spacing": 0.02, "uppercase": True, "has_shadow": True, "stroke_width": 0.05,
+                "bg_pill": False, "y_land": 0.56, "y_port": 0.52, "anim_in": "fade_smooth", "anim_out": "fade_out",
+                "sfx_type": "swish", "sfx_vol": 0.28, "min_dur_ms": 1800,
+            },
+            "chapter_title": {
+                "render_mode": "native_style", "font_name": "Oswald-Bold",
+                "text_color": "#FDE68A", "accent_color": "#FFFFFF", "font_size": 14.0,
+                "letter_spacing": 0.04, "uppercase": True, "has_shadow": True, "stroke_width": 0.05,
+                "bg_pill": False, "y_land": 0.62, "y_port": 0.56, "anim_in": "slide_up", "anim_out": "fade_out",
+                "sfx_type": "ding", "sfx_vol": 0.25, "min_dur_ms": 1600,
+            },
+            "popup_callout": {
+                "render_mode": "native_style", "font_name": "iCiel Panton Black",
+                "text_color": "#FEF3C7", "accent_color": "#F9A8D4", "font_size": 13.0,
+                "letter_spacing": 0.01, "uppercase": False, "has_shadow": True, "stroke_width": 0.045,
+                "bg_pill": False, "y_land": -0.50, "y_port": -0.35, "anim_in": "bounce_in", "anim_out": "fade_out",
+                "sfx_type": "pop", "sfx_vol": 0.26, "min_dur_ms": 1400,
+            },
+            "spec_callout": {
+                "render_mode": "native_style", "font_name": "Oswald-SemiBold",
+                "text_color": "#FFFDF9", "accent_color": "#FDE68A", "font_size": 12.5,
+                "letter_spacing": 0.03, "uppercase": False, "has_shadow": True, "stroke_width": 0.045,
+                "bg_pill": False, "y_land": -0.58, "y_port": -0.44, "anim_in": "wipe_lr", "anim_out": "fade_out",
+                "sfx_type": "ui_hint", "sfx_vol": 0.22, "min_dur_ms": 1500,
+            },
+            "stat_metric": {
+                "render_mode": "native_style", "font_name": "Oswald-Bold",
+                "text_color": "#FDE68A", "accent_color": "#FFFFFF", "font_size": 15.5,
+                "letter_spacing": 0.03, "uppercase": True, "has_shadow": True, "stroke_width": 0.05,
+                "bg_pill": False, "y_land": 0.54, "y_port": 0.48, "anim_in": "mini_zoom", "anim_out": "fade_out",
+                "sfx_type": "ding", "sfx_vol": 0.26, "min_dur_ms": 1400,
+            },
+            "pro_point": {
+                "render_mode": "native_style", "font_name": "iCiel Panton Black",
+                "text_color": "#A7F3D0", "accent_color": "#34D399", "font_size": 13.0,
+                "letter_spacing": 0.01, "uppercase": False, "has_shadow": True, "stroke_width": 0.045,
+                "bg_pill": False, "y_land": -0.54, "y_port": -0.40, "anim_in": "bounce_in", "anim_out": "fade_out",
+                "sfx_type": "ding", "sfx_vol": 0.26, "min_dur_ms": 1500,
+            },
+            "con_warning": {
+                "render_mode": "native_style", "font_name": "iCiel Panton Black",
+                "text_color": "#FBCFE8", "accent_color": "#F472B6", "font_size": 13.0,
+                "letter_spacing": 0.01, "uppercase": False, "has_shadow": True, "stroke_width": 0.045,
+                "bg_pill": False, "y_land": -0.54, "y_port": -0.40, "anim_in": "fade_smooth", "anim_out": "fade_out",
+                "sfx_type": "ui_hint", "sfx_vol": 0.24, "min_dur_ms": 1600,
+            },
+            "compare_label": {
+                "render_mode": "native_style", "font_name": "Oswald-Bold",
+                "text_color": "#FDE68A", "accent_color": "#FFFFFF", "font_size": 14.5,
+                "letter_spacing": 0.06, "uppercase": True, "has_shadow": True, "stroke_width": 0.055,
+                "bg_pill": False, "y_land": 0.66, "y_port": 0.60, "anim_in": "fade_smooth", "anim_out": "fade_out",
+                "sfx_type": "swish", "sfx_vol": 0.24, "min_dur_ms": 1600,
+            },
+            "quote_highlight": {
+                "render_mode": "native_style", "font_name": "iCiel Panton Black Italic",
+                "text_color": "#FFFDF9", "accent_color": "#F9A8D4", "font_size": 13.0,
+                "letter_spacing": 0.01, "uppercase": False, "has_shadow": True, "stroke_width": 0.045,
+                "bg_pill": False, "y_land": -0.52, "y_port": -0.38, "anim_in": "fade_smooth", "anim_out": "fade_out",
+                "sfx_type": "none", "sfx_vol": 0.0, "min_dur_ms": 1600,
+            },
+            "price_highlight": {
+                "render_mode": "native_style", "font_name": "Oswald-Bold",
+                "text_color": "#FDE047", "accent_color": "#F59E0B", "font_size": 16.0,
+                "letter_spacing": 0.03, "uppercase": True, "has_shadow": True, "stroke_width": 0.055,
+                "bg_pill": False, "y_land": -0.46, "y_port": -0.32, "anim_in": "zoom_pop", "anim_out": "fade_out",
+                "sfx_type": "ding", "sfx_vol": 0.28, "min_dur_ms": 1700,
+            },
+            "lower_third": {
+                "render_mode": "native_style", "font_name": "iCiel Panton Light",
+                "text_color": "#F8FAFC", "accent_color": "#FDE68A", "font_size": 10.5,
+                "letter_spacing": 0.02, "uppercase": False, "has_shadow": True, "stroke_width": 0.035,
+                "bg_pill": False, "y_land": -0.76, "y_port": -0.56, "anim_in": "fade_smooth", "anim_out": "fade_out",
+                "sfx_type": "none", "sfx_vol": 0.0, "min_dur_ms": 1800,
+            },
+            "emphasis_caption": {
+                "render_mode": "native_style", "font_name": "iCiel Panton Black",
+                "text_color": "#FFFFFF", "accent_color": "#FDE68A", "font_size": 12.5,
+                "letter_spacing": 0.01, "uppercase": False, "has_shadow": True, "stroke_width": 0.045,
+                "bg_pill": False, "y_land": -0.72, "y_port": -0.52, "anim_in": "fade_smooth", "anim_out": "fade_out",
+                "sfx_type": "none", "sfx_vol": 0.0, "min_dur_ms": 1300,
+            },
+            "cta_badge": {
+                "render_mode": "native_style", "font_name": "iCiel Panton Black",
+                "text_color": "#F9A8D4", "accent_color": "#FFFDF9", "font_size": 13.5,
+                "letter_spacing": 0.02, "uppercase": True, "has_shadow": True, "stroke_width": 0.05,
+                "bg_pill": False, "y_land": -0.66, "y_port": -0.48, "anim_in": "bounce_in", "anim_out": "fade_out",
+                "sfx_type": "pop", "sfx_vol": 0.26, "min_dur_ms": 1800,
+            },
+        },
+    },
 ]
 
 
@@ -1596,3 +1722,86 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+CURATED_CAPCUT_VN_FONTS: List[Dict[str, str]] = [
+    {"id": "auto", "label": "Tự động đa dạng font CapCut (Theo Bộ Chủ Đề)"},
+    {"id": "iCiel Panton Black", "label": "iCiel Panton Black (Tròn hiện đại, rất nét tiếng Việt)"},
+    {"id": "Oswald-Bold", "label": "Oswald Bold (Cao gọn, tiêu đề & số liệu nổi bật)"},
+    {"id": "Montserrat-Bold", "label": "Montserrat Bold (Sang trọng, hợp Salon & Review)"},
+    {"id": "Be Vietnam Pro", "label": "Be Vietnam Pro (Chuẩn tiếng Việt hiện đại)"},
+    {"id": "Quicksand-Bold", "label": "Quicksand Bold (Mềm mại, dễ thương, hợp Làm đẹp/Vlog)"},
+    {"id": "Playfair Display", "label": "Playfair Display (Có chân thanh lịch, sang trọng cho Salon)"},
+    {"id": "Anton", "label": "Anton (Đậm dày mạnh mẽ, hợp Hook & Recap)"},
+    {"id": "Barlow Condensed", "label": "Barlow Condensed (Gọn sắc nét, hợp bảng giá & thông số)"},
+    {"id": "Roboto-Bold", "label": "Roboto Bold (Sạch dễ đọc mọi kích thước)"},
+    {"id": "Inter-Bold", "label": "Inter Bold (Tối giản phong cách Apple)"},
+    {"id": "Plus Jakarta Sans", "label": "Plus Jakarta Sans (Mềm mại, hiện đại)"},
+    {"id": "SVN-Gilroy", "label": "SVN-Gilroy (Font Việt hóa phổ biến trên CapCut)"},
+    {"id": "HFWaydek-Vietnamese", "label": "HFWaydek Vietnamese (Font CapCut Việt hóa)"},
+]
+
+
+def list_available_capcut_fonts() -> List[Dict[str, str]]:
+    """Return curated Vietnamese-friendly CapCut fonts PLUS live scanned fonts from CapCut Cache & ressdk_db."""
+    out: List[Dict[str, str]] = list(CURATED_CAPCUT_VN_FONTS)
+    seen = {re.sub(r"[^a-z0-9]+", "", x["id"].lower()) for x in out}
+
+    # 1. Local cached CapCut fonts
+    try:
+        cached = _scan_cached_capcut_fonts()
+        for _k, (_fp, _eid, title) in cached.items():
+            clean = str(title or "").strip()
+            nk = re.sub(r"[^a-z0-9]+", "", clean.lower())
+            if clean and nk and nk not in seen and len(clean) <= 44:
+                seen.add(nk)
+                out.append({"id": clean, "label": f"{clean} (CapCut trên máy)"})
+    except Exception:
+        pass
+
+    # 2. Scan CapCut ressdk_db for additional downloadable CapCut fonts (capped at 35 extra so dropdown stays clean)
+    added_db = 0
+    try:
+        db_glob = str(get_capcut_cache_root() / "ressdk_db" / "**" / "*.db")
+        for dbf in glob.glob(db_glob, recursive=True):
+            if added_db >= 35:
+                break
+            try:
+                conn = sqlite3.connect(f"file:{dbf}?mode=ro", uri=True)
+                cols = [c[1] for c in conn.execute("PRAGMA table_info(http_cache)").fetchall()]
+                if "response_body" not in cols:
+                    conn.close()
+                    continue
+                rows = conn.execute(
+                    "SELECT response_body FROM http_cache WHERE response_body LIKE '%\"effect_type\":10%' LIMIT 40"
+                ).fetchall()
+                conn.close()
+            except Exception:
+                continue
+            for (raw,) in rows:
+                if added_db >= 35:
+                    break
+                if isinstance(raw, (bytes, bytearray)):
+                    raw = raw.decode("utf-8", errors="ignore")
+                try:
+                    data = json.loads(raw)
+                except Exception:
+                    continue
+                stack: List[Any] = [data]
+                while stack and added_db < 35:
+                    n = stack.pop()
+                    if isinstance(n, dict):
+                        if n.get("effect_type") == 10 and n.get("effect_id") and n.get("item_urls"):
+                            title = str(n.get("title") or n.get("name") or "").strip()
+                            nk = re.sub(r"[^a-z0-9]+", "", title.lower())
+                            if title and nk and nk not in seen and len(title) <= 44:
+                                seen.add(nk)
+                                out.append({"id": title, "label": f"{title} (CapCut Cloud)"})
+                                added_db += 1
+                        else:
+                            stack.extend(n.values())
+                    elif isinstance(n, list):
+                        stack.extend(n)
+    except Exception:
+        pass
+    return out

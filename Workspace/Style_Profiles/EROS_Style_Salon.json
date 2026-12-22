@@ -1,0 +1,33 @@
+{
+  "profile_name": "EROS_Style_Salon",
+  "mode": "salon",
+  "description": "Beauty Salon, Hair Styling, Nail & Spa — Clear customer-friendly step-by-step flow (Before -> Process -> Hair/Skin Care Tips -> After Reveal -> Booking CTA), flattering skin & hair color preservation, soft gentle SFX.",
+  "pacing": {
+    "avg_cut_seconds": 4.0,
+    "min_cut_seconds": 1.6,
+    "max_cut_seconds": 7.0,
+    "hook_duration_seconds": 3.5,
+    "jump_cut_punch_in_scale": 1.05
+  },
+  "broll": {
+    "default_density": 0.55,
+    "prefer_usable_segments": true,
+    "roll_buckets": {
+      "a_roll": "Stylist / Consultant explaining hair condition, process steps, and home care clearly for customers.",
+      "b_roll": "Close-up of hair texture, coloring/curling process, Before & After reveal, smooth hair comb-through (mute noisy hairdryer unless gentle ASMR)."
+    }
+  },
+  "typography": {
+    "signature_font": "iCiel Panton Black",
+    "secondary_font": "Oswald-Bold",
+    "preferred_archetype": "spec_callout",
+    "keyword_density_per_minute": "6-10 clear customer-friendly labels (TRƯỚC / SAU, BƯỚC 1-2-3, tên kiểu tóc/dịch vụ, lưu ý chăm sóc, giá combo, đặt lịch)",
+    "style_note": "Clean pearl-white and warm champagne tones with thin dark outline (bg_pill: false) — never cover the customer's face, hairstyle silhouette, or hair shine."
+  },
+  "audio": {
+    "bgm_ducking_db": -16.0,
+    "bgm_normal_db": -4.0,
+    "duck_ramp_ms": 260,
+    "sfx_policy": "Soft, pleasant SFX only ('ding', 'swish', gentle 'pop'); avoid harsh glitches or loud alarms."
+  }
+}

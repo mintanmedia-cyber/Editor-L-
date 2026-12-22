@@ -462,18 +462,19 @@ def run_pipeline(
                 if not beat_grid and item.get("beat_grid"):
                     beat_grid = item["beat_grid"]  # type: ignore
 
-        # Non-destructive quality & duplicate-angle scoring on all video clips (instant in RAM)
-        if video_items and mode == "food_silent":
+        # Universal quality & duplicate-angle scoring on B-Roll/visual clips across ALL modes (not just food_silent!)
+        score_targets = video_items if mode == "food_silent" else [it for it in video_items if it["roll_type"] != "a_roll"]
+        if score_targets:
             score_inputs = [
                 {
                     "quality_score": it["prep"]["quality_score"],  # type: ignore
                     "hist": it["prep"]["hist"],  # type: ignore
                     "too_short": it["prep"]["too_short"],  # type: ignore
                 }
-                for it in video_items
+                for it in score_targets
             ]
             labels, scoring_summary = score_and_tag_all_clips(score_inputs)
-            for it, lb in zip(video_items, labels):
+            for it, lb in zip(score_targets, labels):
                 it["prep"]["usable"].recommended_use = lb  # type: ignore
             log(
                 "Score",
@@ -798,7 +799,7 @@ def run_pipeline(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Capcut AutoEdit by EROS - Local AI Pipeline")
     parser.add_argument("--source", required=True, help="Source footage directory")
-    parser.add_argument("--mode", choices=["review", "recap", "vlog", "food_silent"], default="review")
+    parser.add_argument("--mode", choices=["review", "recap", "vlog", "food_silent", "salon"], default="review")
     parser.add_argument("--density", type=float, default=0.65)
     parser.add_argument("--style", required=True, help="Path to Style Profile JSON")
     parser.add_argument("--out", required=True, help="Output context JSON path")

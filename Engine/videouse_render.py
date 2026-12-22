@@ -164,12 +164,19 @@ def render_plan_to_mp4(
 
     aspect = str(plan.get("project_aspect_ratio") or "9:16").strip()
     if aspect == "16:9":
-        w, h, margin_v = 1920, 1080, 38
+        w, h, margin_v, sub_size = 1920, 1080, 34, 17
     elif aspect == "1:1":
-        w, h, margin_v = 1080, 1080, 50
+        w, h, margin_v, sub_size = 1080, 1080, 48, 17
     else:
-        # Platform safe-zone rule from video-use: MarginV=90 clears bottom ~30% TikTok/Reels/Shorts UI
-        w, h, margin_v = 1080, 1920, 90
+        # Platform safe-zone rule: MarginV=90 clears bottom ~30% TikTok/Reels/Shorts UI
+        w, h, margin_v, sub_size = 1080, 1920, 90, 18
+
+    # Explicit 16:9 or 9:16 subtitle override chosen by user
+    is_2word = caption_style in ("2word_upper", "2word_auto", "2word_169", "2word_916")
+    if caption_style in ("2word_169", "clean_169"):
+        margin_v, sub_size = 34, 17
+    elif caption_style in ("2word_916", "clean_916"):
+        margin_v, sub_size = 90, 18
 
     ffmpeg = find_ffmpeg()
     output_mp4.parent.mkdir(parents=True, exist_ok=True)
@@ -291,7 +298,7 @@ def render_plan_to_mp4(
             if st_s >= out_cursor_s:
                 continue
             dur_s = min(dur_s, max(0.3, out_cursor_s - st_s))
-            if caption_style == "2word_upper":
+            if is_2word:
                 srt_entries.extend(_chunk_2word_upper(txt, st_s, dur_s))
             else:
                 srt_entries.append((st_s, st_s + dur_s, txt))
@@ -307,11 +314,26 @@ def render_plan_to_mp4(
                 srt_lines.extend([str(i), f"{_fmt_srt_time(t0)} --> {_fmt_srt_time(t1)}", txt, ""])
             srt_path.write_text("\r\n".join(srt_lines), encoding="utf-8")
 
-            force_style = (
-                f"FontName=Arial,FontSize=18,Bold=1,"
-                f"PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BackColour=&H00000000,"
-                f"BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV={margin_v}"
-            )
+            _c_mode = str(os.environ.get("EDITORLO_TEXT_CONTRAST") or "high_box").strip().lower()
+            if _c_mode == "high_box":
+                # BorderStyle=3 renders a clean semi-opaque dark box behind subtitles so text NEVER blends into background
+                force_style = (
+                    f"FontName=Arial,FontSize={sub_size},Bold=1,"
+                    f"PrimaryColour=&H00FFFFFF,OutlineColour=&H40000000,BackColour=&H40000000,"
+                    f"BorderStyle=3,Outline=4,Shadow=0,Alignment=2,MarginV={margin_v}"
+                )
+            elif _c_mode == "strong_outline":
+                force_style = (
+                    f"FontName=Arial,FontSize={sub_size},Bold=1,"
+                    f"PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BackColour=&H80000000,"
+                    f"BorderStyle=1,Outline=3,Shadow=2,Alignment=2,MarginV={margin_v}"
+                )
+            else:
+                force_style = (
+                    f"FontName=Arial,FontSize={sub_size},Bold=1,"
+                    f"PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BackColour=&H00000000,"
+                    f"BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV={margin_v}"
+                )
             esc_srt = _escape_ffmpeg_sub_path(srt_path)
             subprocess.run(
                 [
@@ -346,8 +368,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Editor Lo v2.0 Direct MP4 Renderer (video-use 6 Hard Rules)")
     parser.add_argument("--plan", required=True, help="Path to CAedit director_plan_*.json")
     parser.add_argument("--out", required=True, help="Output final.mp4 path")
-    parser.add_argument("--grade", default="auto", choices=["auto", "subtle", "neutral_punch", "warm_cinematic", "none"])
-    parser.add_argument("--captions", default="2word_upper", choices=["2word_upper", "clean_sentence", "none"])
+    parser.add_argument("--grade", default="auto", choices=["auto", "salon_glow", "subtle", "neutral_punch", "warm_cinematic", "none"])
+    parser.add_argument("--captions", default="2word_auto", choices=["2word_auto", "2word_upper", "2word_169", "2word_916", "clean_sentence", "clean_169", "clean_916", "none"])
     parser.add_argument("--fps", type=int, default=30)
     args = parser.parse_args()
 

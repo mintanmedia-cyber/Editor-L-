@@ -1846,11 +1846,13 @@ def build_capcut_project(
             if pack_native_style is not None:
                 if pack_native_style.get("uppercase"):
                     txt_str = txt_str.upper()
-                req_fname = str(pack_native_style.get("font_name") or "Montserrat-Bold")
+                _font_ovr = str(os.environ.get("EDITORLO_FONT_OVERRIDE") or "").strip()
+                req_fname = _font_ovr if (_font_ovr and _font_ovr.lower() != "auto") else str(tspec.get("font_name") or pack_native_style.get("font_name") or "Montserrat-Bold")
                 pulled_font = resolve_or_pull_font(req_fname, log_fn=log)
                 if pulled_font is not None:
                     resolved_font_path, resolved_font_id, resolved_font_title = pulled_font
-                has_bg_pill = bool(pack_native_style.get("bg_pill"))
+                _contrast_mode = str(os.environ.get("EDITORLO_TEXT_CONTRAST") or "high_box").strip().lower()
+                has_bg_pill = True if _contrast_mode == "high_box" else (False if _contrast_mode == "strong_outline" else bool(pack_native_style.get("bg_pill")))
                 if tspec.get("font_size") is None and pack_native_style.get("font_size"):
                     font_size = max(9.5, min(20.0, float(pack_native_style["font_size"])))
             elif isinstance(curated_style_mat, dict):
@@ -1974,26 +1976,39 @@ def build_capcut_project(
                     else:
                         # Native macOS/Windows System Font (verified CapCut schema: font_resource_id="", fonts=[])
                         tmat["fonts"] = []
-                if pack_native_style.get("bg_pill"):
-                    bg_hex = str(pack_native_style.get("bg_color") or "#0E1014CC")
+                _contrast_mode = str(os.environ.get("EDITORLO_TEXT_CONTRAST") or "high_box").strip().lower()
+                _use_box = True if _contrast_mode == "high_box" else (False if _contrast_mode == "strong_outline" else bool(pack_native_style.get("bg_pill")))
+                if _use_box:
+                    bg_hex = str(pack_native_style.get("bg_color") or "#0A0D14E0")
                     if len(bg_hex.lstrip("#")) == 6:
-                        bg_hex = bg_hex + "CC"
+                        bg_hex = bg_hex + "E0"
                     tmat["check_flag"] = 63
                     tmat["background_color"] = bg_hex
-                    tmat["background_alpha"] = float(pack_native_style.get("bg_alpha", 0.82) or 0.82)
+                    tmat["background_alpha"] = 0.86 if _contrast_mode == "high_box" else float(pack_native_style.get("bg_alpha", 0.82) or 0.82)
                     tmat["background_style"] = 2
-                    tmat["background_round_radius"] = 0.20
-                    tmat["background_height"] = 0.14
-                    tmat["background_width"] = 0.18
-                    tmat["has_shadow"] = False
-                    styles[0].pop("shadows", None)
+                    tmat["background_round_radius"] = 0.22
+                    tmat["background_height"] = 0.16
+                    tmat["background_width"] = 0.22
+                    tmat["has_shadow"] = True
+                    styles[0]["strokes"] = [{
+                        "width": 0.065,
+                        "mode": 0,
+                        "content": {"solid": {"color": [0.0, 0.0, 0.0]}, "render_type": "solid"},
+                    }]
+                    styles[0]["shadows"] = [{
+                        "content": {"solid": {"color": [0.0, 0.0, 0.0]}},
+                        "alpha": 0.78,
+                        "angle": -45.0,
+                        "distance": 4.0,
+                        "feather": 0.25,
+                    }]
                 else:
                     tmat["check_flag"] = 47
                     tmat["background_color"] = ""
                     tmat["background_style"] = 0
-                    if pack_native_style.get("has_shadow", True):
+                    if _contrast_mode == "strong_outline" or pack_native_style.get("has_shadow", True):
                         tmat["has_shadow"] = True
-                        sw_val = float(pack_native_style.get("stroke_width", 0.045) or 0.045)
+                        sw_val = 0.115 if _contrast_mode == "strong_outline" else max(0.065, float(pack_native_style.get("stroke_width", 0.065) or 0.065))
                         styles[0]["strokes"] = [{
                             "width": sw_val,
                             "mode": 0,
@@ -2001,10 +2016,10 @@ def build_capcut_project(
                         }]
                         styles[0]["shadows"] = [{
                             "content": {"solid": {"color": [0.0, 0.0, 0.0]}},
-                            "alpha": 0.62,
+                            "alpha": 0.92 if _contrast_mode == "strong_outline" else 0.78,
                             "angle": -45.0,
-                            "distance": 4.0,
-                            "feather": 0.35,
+                            "distance": 6.0 if _contrast_mode == "strong_outline" else 4.5,
+                            "feather": 0.22 if _contrast_mode == "strong_outline" else 0.30,
                         }]
                     else:
                         tmat["has_shadow"] = False
@@ -2389,8 +2404,29 @@ def build_capcut_project(
     )
     log("QC", qc_line)
 
-    # Build 3-Layer Sound Design (preserving 100% of Early-Bound SFX at their exact owner timestamps!)
-    coupled_sfx_events = apply_3layer_sound_design(video_segments, text_segments_spec, coupled_sfx_events, mode=detected_mode)
+    # Respect Editor Lo v2.2 SFX Policy: "none" (editor adds manually in CapCut) or "custom" (only user-specified SFX)
+    _sfx_mode = str(os.environ.get("EDITORLO_SFX_MODE") or "auto").strip().lower()
+    _custom_sfx_raw = str(os.environ.get("EDITORLO_CUSTOM_SFX") or "").strip()
+    if _sfx_mode == "none":
+        coupled_sfx_events = []
+        log("SFX", "Chế độ KHÔNG chèn SFX tự động (để editor tự chọn tiếng trong CapCut).")
+    else:
+        coupled_sfx_events = apply_3layer_sound_design(video_segments, text_segments_spec, coupled_sfx_events, mode=detected_mode)
+        if _sfx_mode == "custom" and _custom_sfx_raw:
+            allowed_list = [x.strip() for x in re.split(r"[,;\n]+", _custom_sfx_raw) if x.strip()]
+            allowed_low = [x.lower() for x in allowed_list]
+            if allowed_list:
+                remapped = []
+                for idx_ev, ev in enumerate(coupled_sfx_events):
+                    st = str(ev.get("sfx_type") or "").strip().lower()
+                    if any(a in st or st in a for a in allowed_low):
+                        remapped.append(ev)
+                    else:
+                        ev_copy = dict(ev)
+                        ev_copy["sfx_type"] = allowed_list[idx_ev % len(allowed_list)]
+                        remapped.append(ev_copy)
+                coupled_sfx_events = remapped
+                log("SFX", f"Đã áp dụng danh sách SFX mong muốn: {', '.join(allowed_list)}")
     audio_segments_spec = list(timeline.get("audio_segments", []))
     if (coupled_sfx_events or audio_segments_spec) and proto_audio_track is not None and proto_audio_seg is not None:
         audio_tracks_list: List[Dict[str, Any]] = []

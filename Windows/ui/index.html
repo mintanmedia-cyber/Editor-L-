@@ -459,7 +459,7 @@
     /* ---- Mode Segmented Row & Theme Pack Select ---- */
     .seg-modes {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 3px;
       padding: 3px;
       background: var(--surface-2);
@@ -1000,6 +1000,11 @@
     .noscript-pill.show { display: block; }
     .vu-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,0.02); margin-bottom: 6px; }
     .vu-bar select { width: auto; flex: 1; min-width: 110px; font-size: 11.5px; padding: 5px 7px; }
+
+    .v22-box { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,0.02); }
+    .v22-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .ref-pill { display: none; font-size: 11.5px; line-height: 1.45; padding: 7px 9px; border-radius: 8px; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.30); color: var(--ink); }
+    .ref-pill.show { display: block; }
   </style>
 </head>
 <body>
@@ -1010,7 +1015,7 @@
         <span class="status-pulse" id="statusPulse"></span>
         <div class="brand-mark">EL</div>
         <span class="brand-name">Editor Lỏ</span>
-        <span class="brand-ver" id="verBadge">v2.0.0</span>
+        <span class="brand-ver" id="verBadge">v2.3.0</span>
       </div>
 
       <nav class="seg-nav">
@@ -1092,6 +1097,7 @@
                   <button class="mode-btn" data-mode="recap" onclick="selectMode('recap', this)">Recap</button>
                   <button class="mode-btn" data-mode="vlog" onclick="selectMode('vlog', this)">Vlog</button>
                   <button class="mode-btn" data-mode="food_silent" id="btnModeFood" onclick="selectMode('food_silent', this)">Ẩm thực</button>
+                  <button class="mode-btn" data-mode="salon" id="btnModeSalon" onclick="selectMode('salon', this)">Salon</button>
                 </div>
               </div>
 
@@ -1126,6 +1132,47 @@
                 </div>
               </div>
 
+              <!-- v2.2: Anti-Fade Text Style + Expanded CapCut Fonts + Custom/No SFX -->
+              <div class="v22-box">
+                <div class="field-hdr" style="margin-bottom:0;">
+                  <span class="field-lbl">Chữ chống chìm, Font CapCut &amp; Âm thanh (SFX)</span>
+                  <button class="link-btn" type="button" id="btnScanFonts" onclick="scanCapCutFonts()">↻ Quét font CapCut</button>
+                </div>
+                <div class="v22-grid">
+                  <select id="selTextContrast" onchange="saveStylePrefs()" title="Kiểu hiển thị chống chìm chữ vào nền">
+                    <option value="high_box">Chữ: Nền mờ chống chìm (Khuyên dùng)</option>
+                    <option value="strong_outline">Chữ: Viền đen dày + Bóng sâu</option>
+                    <option value="clean">Chữ: Mỏng nhẹ (Bản cũ)</option>
+                  </select>
+                  <select id="selFontOverride" onchange="saveStylePrefs()" title="Chọn font CapCut đa dạng">
+                    <option value="auto">Font: Tự động đa dạng CapCut</option>
+                  </select>
+                </div>
+                <select id="selSfxMode" onchange="onSfxModeChange()" title="Chính sách hiệu ứng âm thanh SFX">
+                  <option value="auto">SFX: Tự động theo Bộ Chủ Đề</option>
+                  <option value="none">SFX: Không chèn (Để editor tự điền trong CapCut)</option>
+                  <option value="custom">SFX: Chỉ dùng các tiếng tôi nhập bên dưới</option>
+                </select>
+                <input type="text" id="inpCustomSfx" style="display:none;" oninput="saveStylePrefs()" placeholder="Nhập tên SFX mong muốn (vd: pop, ding, swish, Magic reveal)..." />
+              </div>
+
+              <!-- v2.2: Reference Video (YouTube Link / Local Video) to Learn Rhythm & Smoothness -->
+              <div class="v22-box">
+                <div class="field-hdr" style="margin-bottom:0;">
+                  <span class="field-lbl">Video tham khảo (Học nhịp cắt &amp; độ mượt)</span>
+                  <div style="display:flex;gap:6px;">
+                    <button class="link-btn" type="button" id="btnPickRefFile" onclick="pickRefVideoFile()">Chọn file mẫu</button>
+                    <button class="link-btn danger" type="button" id="btnClearRef" onclick="clearRefVideo()" style="display:none;">Xóa</button>
+                  </div>
+                </div>
+                <div class="inline-row">
+                  <input type="text" id="inpRefUrl" placeholder="Dán link YouTube (Shorts/Video) hoặc chọn file .mp4..." />
+                  <button class="btn btn-sm" type="button" id="btnAnalyzeRef" onclick="analyzeRefVideo()">Học nhịp</button>
+                </div>
+                <input type="text" id="inpRefNote" placeholder="Ghi chú thêm (vd: học nhịp mở đầu nhanh 3s rồi chuyển cảnh mượt)..." />
+                <div class="ref-pill" id="refSummaryPill"></div>
+              </div>
+
               <!-- Smart DeLog Banners (Visible automatically for LOG footage) -->
               <div id="delogMissingBanner" class="delog-card warn">
                 <span id="delogMissingText">Phát hiện video LOG · Thiếu file .cube</span>
@@ -1142,7 +1189,7 @@
                   <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
                   <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
                 </div>
-                <div class="console" id="consoleBox">Editor Lỏ v2.0 (RealCore CAedit + video-use) sẵn sàng...</div>
+                <div class="console" id="consoleBox">Editor Lỏ v2.3 (RealCore CAedit + video-use) sẵn sàng...</div>
               </div>
             </div>
 
@@ -1177,8 +1224,8 @@
             </div>
 
             <div class="panel-scroll">
-              <!-- Cosmos-Style Contact Sheet Strip -->
-              <div class="sheets-strip" id="sheetsStrip">
+              <!-- Contact Sheet Strip (hidden to keep workspace clean; AI still uses frames automatically in background) -->
+              <div class="sheets-strip" id="sheetsStrip" style="display:none !important;">
                 <div class="field-hdr" style="margin-bottom:0;">
                   <span class="field-lbl" id="lblSheets">Contact Sheets đã phân tích</span>
                   <button class="link-btn" onclick="revealContactSheets()" id="btnRevealSheets">Mở thư mục ảnh ↗</button>
@@ -1190,7 +1237,7 @@
               <div id="modeAutoGemini" class="auto-gemini-box">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                   <div style="font-size:12px;color:var(--muted);" id="geminiKeyHint">
-                    Chạy trọn gói: Phân tích → Gửi Contact Sheet &amp; kịch bản tới Gemini → Xuất CapCut.
+                    Chạy trọn gói: Phân tích video → Gửi Gemini dựng kịch bản → Tự cắt sẵn trong CapCut.
                   </div>
                   <button class="btn btn-sm" onclick="openSettings()" id="btnConfigKey">API Key</button>
                 </div>
@@ -1216,7 +1263,7 @@
                   Dán lệnh vào Antigravity hoặc Claude: Agent tự đọc file phân tích, soi Contact Sheet, dựng timeline và xuất thẳng CapCut.
                 </div>
                 <button class="btn btn-sm" id="btnChatSheets" onclick="revealContactSheets()" style="display:none;">
-                  Mở ảnh Contact Sheet (để kéo vào Gemini / ChatGPT Web)
+                  Mở ảnh khung hình (tùy chọn gửi thêm cho AI Chat)
                 </button>
               </div>
 
@@ -1270,19 +1317,23 @@
             <!-- Right Bottom Export Bar: CapCut Desktop (Real Sample_Draft) + video-use MP4 (6 Hard Rules) -->
             <div style="padding:8px 14px 12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
               <div class="vu-bar">
-                <select id="selVuGrade" title="Cân màu video-use (khi xuất MP4)">
-                  <option value="auto">Màu MP4: Auto Toán học (±8%)</option>
-                  <option value="subtle">Subtle (Sạch nhẹ)</option>
-                  <option value="neutral_punch">Neutral Punch</option>
-                  <option value="warm_cinematic">Warm Cinematic</option>
-                  <option value="none">Giữ màu gốc</option>
+                <select id="selVuGrade" title="Chỉnh màu tự động khi xuất MP4">
+                  <option value="auto">Màu MP4: Tự cân sáng &amp; màu đẹp</option>
+                  <option value="salon_glow">Màu Salon: Sáng trong, chuẩn tóc &amp; da</option>
+                  <option value="subtle">Màu: Sáng nhẹ tự nhiên</option>
+                  <option value="neutral_punch">Màu: Rõ nét, trong trẻo</option>
+                  <option value="warm_cinematic">Màu: Ấm áp điện ảnh</option>
+                  <option value="none">Giữ nguyên màu gốc</option>
                 </select>
-                <select id="selVuCaptions" title="Kiểu phụ đề đốt vào MP4">
-                  <option value="2word_upper">Sub MP4: 2 từ IN HOA (Safe 9:16)</option>
-                  <option value="clean_sentence">Sub MP4: Câu sạch</option>
-                  <option value="none">Không đốt phụ đề</option>
+                <select id="selVuCaptions" title="Kiểu phụ đề cho cả 16:9 ngang & 9:16 dọc">
+                  <option value="2word_auto">Chữ 2 từ IN HOA (Tự căn 9:16 &amp; 16:9)</option>
+                  <option value="2word_169">Chữ 2 từ IN HOA — 16:9 Ngang (YouTube)</option>
+                  <option value="2word_916">Chữ 2 từ IN HOA — 9:16 Dọc (TikTok/Reels)</option>
+                  <option value="clean_169">Phụ đề câu đầy đủ — 16:9 Ngang (YouTube)</option>
+                  <option value="clean_916">Phụ đề câu đầy đủ — 9:16 Dọc (TikTok/Reels)</option>
+                  <option value="none">Không gắn phụ đề (Video sạch)</option>
                 </select>
-                <button class="btn btn-sm" id="btnOpenProjectMd" onclick="openProjectMd()" title="Mở bộ nhớ phiên project.md">project.md</button>
+                <button class="btn btn-sm" id="btnOpenProjectMd" onclick="openProjectMd()" title="Mở ghi chú phiên làm việc">Ghi chú</button>
               </div>
               <div style="display:flex;gap:6px;align-items:center;">
                 <button class="btn btn-emerald grow" id="btnExportCapcut" onclick="exportCapCut()" disabled>Xuất Dự Án CapCut</button>
@@ -1321,7 +1372,7 @@
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this)closeSettings()">
     <div class="modal-card">
       <div class="panel-head">
-        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ v2.0</div>
+        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ v2.3</div>
         <button class="icon-btn" onclick="closeSettings()">✕</button>
       </div>
 
@@ -1331,11 +1382,22 @@
       </div>
 
       <div>
-        <div class="field-hdr"><span class="field-lbl">Model Gemini Đạo diễn</span></div>
-        <select id="selGeminiModel">
-          <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh, ổn định, tiết kiệm)</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro (Suy luận kịch bản sâu hơn)</option>
+        <div class="field-hdr">
+          <span class="field-lbl">Model Gemini Đạo diễn (Mới nhất)</span>
+          <button class="link-btn" type="button" id="btnFetchModels" onclick="fetchLatestGeminiModels()">↻ Tải model mới từ API</button>
+        </div>
+        <select id="selGeminiModel" onchange="onModelSelectChange()">
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini 4 · Free &amp; Paid · Suy luận đạo diễn mạnh)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (Gemini 3.8 Flash · Free &amp; Paid · Nhanh, ổn định)</option>
+          <option value="gemini-4-neon">gemini-4-neon (Gemini 4 Neon · Paid · Đa phương thức cao cấp)</option>
+          <option value="gemini-4-argon">gemini-4-argon (Gemini 4 Argon · Paid)</option>
+          <option value="gemini-4-carbon">gemini-4-carbon (Gemini 4 Carbon · Paid)</option>
+          <option value="gemini-helium">gemini-helium (Gemini Helium · Suy luận nhanh)</option>
+          <option value="gemini-3.6-flash">gemini-3.6-flash (Gemini 3.6 Flash · Free &amp; Paid · Phân tích hình tốt)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Gemini 3.5 Flash-Lite · Siêu nhanh, tiết kiệm)</option>
+          <option value="__custom__">Tự nhập mã Model ID mới khác...</option>
         </select>
+        <input type="text" id="inpCustomGeminiModel" style="display:none;margin-top:6px;" placeholder="Nhập chính xác Model ID (vd: gemini-4-hydrogen, gemini-3.8-flash...)" />
       </div>
 
       <label class="check-inline">
@@ -1397,7 +1459,7 @@
       capcutRoot: '',
       geminiKeySet: false,
       geminiKey: '',
-      geminiModel: 'gemini-2.5-flash',
+      geminiModel: 'gemini-4-hydrogen',
       autoExport: true,
       detectedLogs: [],
       missingLuts: [],
@@ -1412,6 +1474,11 @@
       lastMp4Path: '',
       lastSheetsKey: '',
       consoleOpen: false,
+      sfxMode: 'auto',
+      customSfx: '',
+      textContrast: 'high_box',
+      fontOverride: 'auto',
+      refBlueprint: null,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -1565,7 +1632,7 @@
       if ($('btnExportMp4')) $('btnExportMp4').disabled = !state.validPlan || state.isRunning;
       $('apiStatusDot').classList.toggle('ready', state.geminiKeySet);
       $('geminiKeyHint').textContent = state.geminiKeySet
-        ? `Gemini API (${state.geminiModel}) đã sẵn sàng · 1-Click phân tích, soi Contact Sheet & dựng.`
+        ? `Gemini (${state.geminiModel}) sẵn sàng · 1 chạm phân tích, dựng & đưa thẳng vào CapCut.`
         : 'Chưa gắn Gemini API Key — bấm "API Key" bên phải để bật chế độ tự động 1-Click.';
       $('statusPulse').classList.toggle('running', state.isRunning);
     }
@@ -1918,7 +1985,7 @@
     async function exportMp4VideoUse() {
       if (!hasApi() || !state.validPlan) return;
       const gradeMode = $('selVuGrade') ? $('selVuGrade').value : 'auto';
-      const capStyle = $('selVuCaptions') ? $('selVuCaptions').value : '2word_upper';
+      const capStyle = $('selVuCaptions') ? $('selVuCaptions').value : '2word_auto';
       const r = await window.pywebview.api.export_mp4_videouse($('jsonInput').value, gradeMode, capStyle);
       if (r && !r.ok) toast(r.error || 'Lỗi xuất MP4.');
       else { state.isRunning = true; refreshButtons(); }
@@ -1970,9 +2037,64 @@
     }
 
     /* ---- Settings Modal ---- */
+    function setModelControlValue(modelId) {
+      const m = (modelId || 'gemini-4-hydrogen').trim();
+      const sel = $('selGeminiModel');
+      const customInp = $('inpCustomGeminiModel');
+      const exists = Array.from(sel.options).some((o) => o.value === m && m !== '__custom__');
+      if (exists) {
+        sel.value = m;
+        customInp.style.display = 'none';
+        customInp.value = '';
+      } else {
+        sel.value = '__custom__';
+        customInp.style.display = 'block';
+        customInp.value = m;
+      }
+    }
+
+    function onModelSelectChange() {
+      const isCustom = $('selGeminiModel').value === '__custom__';
+      $('inpCustomGeminiModel').style.display = isCustom ? 'block' : 'none';
+      if (isCustom) $('inpCustomGeminiModel').focus();
+    }
+
+    async function fetchLatestGeminiModels() {
+      if (!hasApi()) return;
+      const key = $('inpGeminiKey').value.trim() || state.geminiKey || '';
+      if (!key) return toast('Hãy dán Gemini API Key ở ô trên trước.');
+      const btn = $('btnFetchModels');
+      const oldTxt = btn.textContent;
+      btn.textContent = 'Đang tải...';
+      try {
+        const res = await window.pywebview.api.fetch_gemini_models(key);
+        if (!res || !res.ok || !Array.isArray(res.models) || !res.models.length) {
+          toast((res && res.error) || 'Không tải được danh sách model từ API.');
+          return;
+        }
+        const sel = $('selGeminiModel');
+        const cur = sel.value === '__custom__' ? $('inpCustomGeminiModel').value.trim() : sel.value;
+        sel.innerHTML = '';
+        res.models.forEach((m) => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.label || m.id;
+          sel.appendChild(opt);
+        });
+        const customOpt = document.createElement('option');
+        customOpt.value = '__custom__';
+        customOpt.textContent = 'Tự nhập mã Model ID mới khác...';
+        sel.appendChild(customOpt);
+        setModelControlValue(cur || res.models[0].id);
+        toast(`Đã cập nhật ${res.models.length} model mới nhất từ Google AI!`);
+      } finally {
+        btn.textContent = oldTxt;
+      }
+    }
+
     function openSettings() {
       $('inpGeminiKey').value = state.geminiKey || '';
-      $('selGeminiModel').value = state.geminiModel || 'gemini-2.5-flash';
+      setModelControlValue(state.geminiModel || 'gemini-4-hydrogen');
       $('chkModalAutoExport').checked = state.autoExport;
       $('settingsModal').classList.add('open');
     }
@@ -1985,9 +2107,12 @@
     }
 
     async function saveSettings() {
+      const chosenModel = $('selGeminiModel').value === '__custom__'
+        ? ($('inpCustomGeminiModel').value.trim() || 'gemini-4-hydrogen')
+        : $('selGeminiModel').value;
       const payload = {
         gemini_api_key: $('inpGeminiKey').value.trim(),
-        gemini_model: $('selGeminiModel').value,
+        gemini_model: chosenModel,
         auto_export_capcut: $('chkModalAutoExport').checked,
       };
       if (hasApi()) {
@@ -1995,7 +2120,7 @@
         if (res && res.ok) {
           state.geminiKey = res.gemini_api_key || '';
           state.geminiKeySet = Boolean(res.gemini_api_key_set);
-          state.geminiModel = res.gemini_model || 'gemini-2.5-flash';
+          state.geminiModel = res.gemini_model || 'gemini-4-hydrogen';
           state.autoExport = Boolean(res.auto_export_capcut);
           $('chkAutoExport').checked = state.autoExport;
         }
@@ -2118,6 +2243,118 @@
       setTimeout(pollLoop, 1200);
     }
 
+
+    function renderFontOptions(fonts, selectedId) {
+      const sel = $('selFontOverride');
+      if (!sel || !Array.isArray(fonts) || !fonts.length) return;
+      sel.innerHTML = '';
+      fonts.forEach((f) => {
+        const opt = document.createElement('option');
+        opt.value = f.id;
+        opt.textContent = f.label || f.id;
+        sel.appendChild(opt);
+      });
+      sel.value = selectedId || 'auto';
+      if (sel.value !== (selectedId || 'auto')) sel.value = 'auto';
+    }
+
+    async function scanCapCutFonts() {
+      if (!hasApi()) return;
+      const btn = $('btnScanFonts');
+      const old = btn.textContent;
+      btn.textContent = 'Đang quét...';
+      try {
+        const r = await window.pywebview.api.list_capcut_fonts();
+        if (r && r.ok && Array.isArray(r.fonts)) {
+          renderFontOptions(r.fonts, state.fontOverride);
+          toast(`Đã nạp ${r.fonts.length} font CapCut (gồm font Việt hóa & font trên máy)!`);
+        }
+      } finally {
+        btn.textContent = old;
+      }
+    }
+
+    function onSfxModeChange() {
+      state.sfxMode = $('selSfxMode').value;
+      $('inpCustomSfx').style.display = state.sfxMode === 'custom' ? 'block' : 'none';
+      saveStylePrefs();
+    }
+
+    async function saveStylePrefs() {
+      state.textContrast = $('selTextContrast').value;
+      state.fontOverride = $('selFontOverride').value;
+      state.sfxMode = $('selSfxMode').value;
+      state.customSfx = $('inpCustomSfx').value.trim();
+      if (hasApi()) {
+        await window.pywebview.api.save_settings({
+          text_contrast: state.textContrast,
+          font_override: state.fontOverride,
+          sfx_mode: state.sfxMode,
+          custom_sfx: state.customSfx,
+        });
+      }
+    }
+
+    function renderRefBlueprint(bp) {
+      state.refBlueprint = bp || null;
+      const pill = $('refSummaryPill');
+      const clr = $('btnClearRef');
+      if (!bp || !bp.source) {
+        pill.classList.remove('show');
+        pill.innerHTML = '';
+        clr.style.display = 'none';
+        return;
+      }
+      clr.style.display = 'inline-block';
+      $('inpRefUrl').value = bp.source || '';
+      if (bp.user_note) $('inpRefNote').value = bp.user_note;
+      const title = escapeHtml(bp.title || bp.source);
+      const pace = bp.measured_pacing
+        ? `Nhịp đo thực tế: <strong>${bp.avg_shot_sec}s/cảnh</strong> (~${bp.cuts_per_min} cắt/phút) · ${escapeHtml(bp.pacing_label || '')}`
+        : escapeHtml(bp.pacing_label || 'Đã lưu tham khảo cho Đạo diễn AI');
+      pill.innerHTML = `<strong>Đã học mẫu:</strong> ${title}${bp.channel ? ' (' + escapeHtml(bp.channel) + ')' : ''}<br/>${pace}`;
+      pill.classList.add('show');
+    }
+
+    async function pickRefVideoFile() {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.pick_reference_video();
+      if (r && r.ok && r.path) {
+        $('inpRefUrl').value = r.path;
+        await analyzeRefVideo();
+      }
+    }
+
+    async function analyzeRefVideo() {
+      if (!hasApi()) return;
+      const src = $('inpRefUrl').value.trim();
+      if (!src) return toast('Hãy dán link YouTube hoặc chọn file video mẫu trước.');
+      const btn = $('btnAnalyzeRef');
+      const old = btn.textContent;
+      btn.textContent = 'Đang đọc...';
+      btn.disabled = true;
+      try {
+        const r = await window.pywebview.api.analyze_reference_video(src, $('inpRefNote').value.trim());
+        if (r && r.ok && r.blueprint) {
+          renderRefBlueprint(r.blueprint);
+          toast(r.blueprint.measured_pacing ? `Đã đo xong nhịp cắt (${r.blueprint.avg_shot_sec}s/cảnh)!` : 'Đã lưu video tham khảo cho Đạo diễn AI!');
+        } else {
+          toast((r && r.error) || 'Không phân tích được video tham khảo.');
+        }
+      } finally {
+        btn.textContent = old;
+        btn.disabled = false;
+      }
+    }
+
+    async function clearRefVideo() {
+      $('inpRefUrl').value = '';
+      $('inpRefNote').value = '';
+      renderRefBlueprint(null);
+      if (hasApi()) await window.pywebview.api.clear_reference_video();
+      toast('Đã xóa video tham khảo.');
+    }
+
     /* ---- Bootstrap ---- */
     async function initApp() {
       const savedTheme = (() => { try { return localStorage.getItem('caedit_theme'); } catch (_) { return null; } })();
@@ -2133,9 +2370,19 @@
             state.capcutRoot = st.capcut_drafts_root || '';
             state.geminiKey = st.gemini_api_key || '';
             state.geminiKeySet = Boolean(st.gemini_api_key_set);
-            state.geminiModel = st.gemini_model || 'gemini-2.5-flash';
+            state.geminiModel = st.gemini_model || 'gemini-4-hydrogen';
             state.autoExport = st.auto_export_capcut !== false;
             $('chkAutoExport').checked = state.autoExport;
+            state.sfxMode = st.sfx_mode || 'auto';
+            state.customSfx = st.custom_sfx || '';
+            state.textContrast = st.text_contrast || 'high_box';
+            state.fontOverride = st.font_override || 'auto';
+            $('selSfxMode').value = state.sfxMode;
+            $('inpCustomSfx').value = state.customSfx;
+            $('inpCustomSfx').style.display = state.sfxMode === 'custom' ? 'block' : 'none';
+            $('selTextContrast').value = state.textContrast;
+            if (Array.isArray(st.capcut_fonts)) renderFontOptions(st.capcut_fonts, state.fontOverride);
+            if (st.ref_blueprint) renderRefBlueprint(st.ref_blueprint);
             state.packs = st.theme_packs || [];
             state.drafts = st.drafts || [];
             applyLanguage(st.language || 'vi');

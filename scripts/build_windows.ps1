@@ -1,7 +1,7 @@
 # Build All-in-One Windows 1-Click Installer (x64 or Native ARM64)
 # Bundles: CAedit.exe (with CAedit.ico) + Embedded Python + AI libs + FFmpeg + llama-server.exe + Oswald & iCiel Panton + WebView2/VC++ bootstrappers
 param(
-    [string]$Version = "2.0.0",
+    [string]$Version = "2.3.0",
     [ValidateSet("x64", "arm64")]
     [string]$Arch = "x64",
     [string]$PrebuiltGuiDir = ""
@@ -179,7 +179,7 @@ if ($IsArm64) {
 if ($LASTEXITCODE -ne 0) { throw "Bundled Python AI Engine QC failed!" }
 & $PortPy "$DistApp\Engine\agent_toolkit.py" inspect-catalog | Select-Object -First 12
 if ($LASTEXITCODE -ne 0) { throw "agent_toolkit inspect-catalog QC failed!" }
-& $PortPy -c "import videouse_grade, videouse_render; print('[OK] video-use FFmpeg renderer & math auto-grade verified!')"
+& $PortPy -c "import videouse_grade, videouse_render, ref_video_analyzer; print('[OK] video-use FFmpeg renderer & math auto-grade verified!')"
 if ($LASTEXITCODE -ne 0) { throw "videouse engine QC failed!" }
 $LlamaHelp = & "$LlamaDir\llama-server.exe" --help 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "Bundled llama-server.exe ($Arch) failed to run (exit $LASTEXITCODE)!" }

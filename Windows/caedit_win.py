@@ -30,7 +30,7 @@ import traceback
 from typing import Any, Dict, List, Optional
 import webbrowser
 
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.3.0"
 IS_WIN = sys.platform == "win32"
 
 
@@ -62,13 +62,15 @@ from platform_compat import (  # noqa: E402
     get_theme_packs_dir_shared,
     is_arm64_host,
 )
-from theme_packs import load_all_theme_packs  # noqa: E402
+from theme_packs import list_available_capcut_fonts, load_all_theme_packs  # noqa: E402
+from ref_video_analyzer import analyze_reference, format_reference_prompt_block  # noqa: E402
 
 MODE_LABELS = {
     "review": "Review",
     "vlog": "Vlog",
     "recap": "Recap",
     "food_silent": "Ẩm thực",
+    "salon": "Làm đẹp / Salon",
 }
 
 STYLE_FILE_MAP = {
@@ -76,6 +78,7 @@ STYLE_FILE_MAP = {
     "vlog": "EROS_Style_Vlog.json",
     "recap": "EROS_Style_Recap.json",
     "food_silent": "EROS_Style_Food_Silent.json",
+    "salon": "EROS_Style_Salon.json",
 }
 
 
@@ -221,7 +224,12 @@ def _build_compact_director_context(adata: Dict[str, Any]) -> str:
         bw = usable.get("best_window_ms") or {}
         bw0 = float(bw.get("in_ms") or 0) / 1000.0
         bw1 = float(bw.get("out_ms") or dur_ms) / 1000.0
-        broll_lines.append(f"FILE: {fpath} ({dur_ms/1000.0:.1f}s | {rec} q={score} | best {bw0:.1f}-{bw1:.1f}s)")
+        fz_list = usable.get("fail_zones_ms") or []
+        fz_note = ""
+        if fz_list:
+            fz_spans = ", ".join(f"{float(f.get('in_ms',0))/1000.0:.1f}-{float(f.get('out_ms',0))/1000.0:.1f}s({f.get('reason','fail')})" for f in fz_list[:4])
+            fz_note = f" | AVOID_FAIL: {fz_spans}"
+        broll_lines.append(f"FILE: {fpath} ({dur_ms/1000.0:.1f}s | {rec} q={score} | BEST_SMOOTH {bw0:.1f}-{bw1:.1f}s{fz_note})")
         at = usable.get("action_timeline") or []
         if at:
             spans: List[List[Any]] = []
@@ -434,8 +442,16 @@ class CAeditBridge:
         self.language: str = self._load_initial_language()
         self.theme: str = str(prefs.get("theme") or "dark") if str(prefs.get("theme") or "") in ("dark", "light") else "dark"
         self.gemini_api_key: str = str(prefs.get("gemini_api_key") or "").strip()
-        self.gemini_model: str = str(prefs.get("gemini_model") or "gemini-2.5-flash").strip()
+        _saved_model = str(prefs.get("gemini_model") or "gemini-4-hydrogen").strip()
+        if _saved_model in ("", "gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-2.0-flash-001"):
+            _saved_model = "gemini-3.8-flash" if "flash" in _saved_model else "gemini-4-hydrogen"
+        self.gemini_model: str = _saved_model
         self.auto_export_capcut: bool = bool(prefs.get("auto_export_capcut", True))
+        self.sfx_mode: str = str(prefs.get("sfx_mode") or "auto").strip()
+        self.custom_sfx: str = str(prefs.get("custom_sfx") or "").strip()
+        self.text_contrast: str = str(prefs.get("text_contrast") or "high_box").strip()
+        self.font_override: str = str(prefs.get("font_override") or "auto").strip()
+        self.ref_blueprint: Optional[Dict[str, Any]] = prefs.get("ref_blueprint") if isinstance(prefs.get("ref_blueprint"), dict) else None
         self.logs: List[str] = []
         self.active_proc: Optional[subprocess.Popen[str]] = None
         self.is_running: bool = False
@@ -503,6 +519,11 @@ class CAeditBridge:
             "gemini_api_key_set": bool(self.gemini_api_key),
             "gemini_model": self.gemini_model,
             "auto_export_capcut": self.auto_export_capcut,
+            "sfx_mode": self.sfx_mode,
+            "custom_sfx": self.custom_sfx,
+            "text_contrast": self.text_contrast,
+            "font_override": self.font_override,
+            "ref_blueprint": self.ref_blueprint,
         }
 
     def save_settings(self, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -523,6 +544,22 @@ class CAeditBridge:
         if "auto_export_capcut" in payload:
             self.auto_export_capcut = bool(payload["auto_export_capcut"])
             updates["auto_export_capcut"] = self.auto_export_capcut
+        if "sfx_mode" in payload:
+            sm = str(payload["sfx_mode"] or "auto").strip().lower()
+            if sm in ("auto", "custom", "none"):
+                self.sfx_mode = sm
+                updates["sfx_mode"] = sm
+        if "custom_sfx" in payload:
+            self.custom_sfx = str(payload["custom_sfx"] or "").strip()
+            updates["custom_sfx"] = self.custom_sfx
+        if "text_contrast" in payload:
+            tc = str(payload["text_contrast"] or "high_box").strip().lower()
+            if tc in ("high_box", "strong_outline", "clean"):
+                self.text_contrast = tc
+                updates["text_contrast"] = tc
+        if "font_override" in payload:
+            self.font_override = str(payload["font_override"] or "auto").strip()
+            updates["font_override"] = self.font_override
         self._save_prefs(updates)
         return {"ok": True, **self.get_settings()}
 
@@ -606,6 +643,10 @@ class CAeditBridge:
         env["CAEDIT_THEME_PACKS_DIR"] = str(get_theme_packs_dir_shared())
         env["CAEDIT_STYLE_PROFILES_DIR"] = str(get_style_profiles_dir())
         env["CAEDIT_THEME_PACK_ID"] = "auto" if theme_pack_id == "none" else theme_pack_id
+        env["EDITORLO_SFX_MODE"] = self.sfx_mode
+        env["EDITORLO_CUSTOM_SFX"] = self.custom_sfx
+        env["EDITORLO_TEXT_CONTRAST"] = self.text_contrast
+        env["EDITORLO_FONT_OVERRIDE"] = self.font_override
         # Put bundled ffmpeg on PATH first
         ffmpeg_dir = APP_ROOT / "bin"
         if ffmpeg_dir.is_dir():
@@ -677,6 +718,12 @@ class CAeditBridge:
             "version": APP_VERSION,
             "language": self.language,
             "theme": self.theme,
+            "sfx_mode": self.sfx_mode,
+            "custom_sfx": self.custom_sfx,
+            "text_contrast": self.text_contrast,
+            "font_override": self.font_override,
+            "capcut_fonts": list_available_capcut_fonts(),
+            "ref_blueprint": self.ref_blueprint,
             "gemini_api_key": self.gemini_api_key,
             "gemini_api_key_set": bool(self.gemini_api_key),
             "gemini_model": self.gemini_model,
@@ -997,10 +1044,28 @@ class CAeditBridge:
         else:
             brief_text = brief.strip() or "(Không có ghi chú thêm — dựng theo mạch nội dung tự nhiên)"
 
+        font_rule_text = (
+            f"Ưu tiên dùng font CapCut `{self.font_override}` cho toàn bộ chữ."
+            if (self.font_override and self.font_override != "auto")
+            else "Được dùng đa dạng toàn bộ font CapCut hỗ trợ tiếng Việt (`iCiel Panton`, `Oswald`, `Montserrat`, `Be Vietnam Pro`, `Quicksand`, `Playfair Display`, `Anton`, `Barlow Condensed`, `SVN-Gilroy`, `Inter`...)."
+        )
+        contrast_rule_text = (
+            "BẮT BUỘC đặt nền hộp mờ tối (`bg_pill: true`) + viền đen để chữ nổi rõ 100%, tuyệt đối không bị chìm vào background."
+            if self.text_contrast == "high_box"
+            else ("Dùng viền đen dày + bóng đổ sâu (không hộp) để chữ tách khỏi nền sáng rõ ràng." if self.text_contrast == "strong_outline" else "Dùng chữ sạch viền mảnh + bóng nhẹ.")
+        )
+        if self.sfx_mode == "none":
+            sfx_rule_text = "KHÔNG chèn bất kỳ sfx_events nào (`sfx_events: []`, `sfx_type: null`) — để editor tự điền âm thanh theo ý trong CapCut."
+        elif self.sfx_mode == "custom" and self.custom_sfx:
+            sfx_rule_text = f"CHỈ sử dụng các hiệu ứng âm thanh trong danh sách mong muốn của editor: `{self.custom_sfx}`."
+        else:
+            sfx_rule_text = "Tự động chọn SFX dịu tai, hợp Bộ Chủ Đề (tránh chèn quá dày)."
+        ref_block_text = format_reference_prompt_block(self.ref_blueprint)
+
         if target == "ai_agent":
             agent_label = "Claude Code" if str(agent_tool).lower() == "claude" else "Antigravity"
             if theme_pack_id == "auto":
-                pack_note = "Chủ kênh để `Tự động` — AI Agent toàn quyền xem footage và chọn 1 trong 4 Bộ Chủ Đề (`review`, `vlog`, `recap`, `am_thuc`)."
+                pack_note = "Chủ kênh để `Tự động` — AI Agent toàn quyền xem footage và chọn 1 trong 4 Bộ Chủ Đề (`review`, `vlog`, `recap`, `am_thuc`, `salon`)."
             elif theme_pack_id == "none":
                 pack_note = "Chủ kênh chọn `Tự do (Không dùng Bộ Chủ Đề)` — dựng gọn sạch theo kịch bản/nội dung, không ép style khung màu cố định."
             else:
@@ -1025,18 +1090,20 @@ Hãy đóng vai **Đạo diễn & Tổng biên tập dựng phim chuyên nghiệ
 
 ## 2. BỘ CHỦ ĐỀ & QUY CHUẨN CHỮ / ÂM THANH
 - **`theme_pack_id`**: `{theme_pack_id}` — {pack_note}
-- **Phông chữ duy nhất**: CHỈ dùng **`iCiel Panton`** (`Black`, `Black Italic`, `Light`) và **`Oswald`** (`Oswald-Bold`, `Oswald-SemiBold`). Hạn chế tối đa text đóng khung (`bg_pill: false`) để tối ưu tiếng Việt.
+- **Phông chữ CapCut mở rộng**: {font_rule_text}
+- **Chống chìm chữ vào nền**: {contrast_rule_text}
+- **Chính sách Âm thanh (SFX)**: {sfx_rule_text}
 - **Đa dạng text cho Review (13 role)**: phối linh hoạt `hook_title`, `chapter_title`, `popup_callout` (kèm âm `pop`), `spec_callout` (`cutlin`), `stat_metric` (`ding`), `pro_point` (`ding`), `con_warning` (âm `wrong`/`wrong_soft` dịu tai), `compare_label`, `quote_highlight`, `price_highlight`, `lower_third` (im lặng), `cta_badge`.
 
-## 3. QUY TRÌNH THỰC THI
+{ref_block_text}## 3. QUY TRÌNH THỰC THI
 0. Đọc Skill Đạo diễn tại `{skill_doc}` và chạy `"{py_exe}" "{ENGINE_DIR / 'agent_toolkit.py'}" inspect-catalog`.
 1. Đọc toàn bộ `{analysis_path}` + mở xem ảnh Contact Sheet. Dùng `extract-frame` cho các góc quan trọng cần đặt chữ gọn sạch.
-2. Lập kịch bản `{plan_path}` chuẩn xác (không cụt giữa câu, giữ cảnh hành động sau câu dẫn, không đặt transition ẩn dưới B-Roll, đóng chữ đúng nhịp bằng `end_keyword`).
+2. Lập kịch bản `{plan_path}` chuẩn xác cho MỌI chế độ: không cụt giữa câu, BẮT BUỘC chọn đoạn `BEST_SMOOTH` mượt nét trong mỗi clip B-Roll (tuyệt đối tránh vùng `AVOID_FAIL` giật/mờ ở đầu clip, ưu tiên đoạn hoàn hảo phía sau), không đặt transition ẩn dưới B-Roll, đóng chữ đúng nhịp bằng `end_keyword`.
 3. Xuất sang CapCut bằng:
    `"{py_exe}" "{ENGINE_DIR / 'capcut_engine.py'}" --plan "{plan_path}" --template "{self.data_root / 'CapCut_Templates' / 'Sample_Draft'}" --output-root "{capcut_root}" --live`
 4. Chạy hậu kiểm `qc-draft` đảm bảo `qc_passed: true` và cập nhật bộ nhớ phiên tại `{cache_dir / 'project.md'}`.
 5. (Tùy chọn xuất thêm MP4 trực tiếp chuẩn video-use 6 Hard Rules — 30ms audio fade, cân màu ±8%, nối lossless -c copy, phụ đề đốt LAST):
-   `"{py_exe}" "{ENGINE_DIR / 'videouse_render.py'}" --plan "{plan_path}" --out "{mp4_out_path}" --grade auto --captions 2word_upper`
+   `"{py_exe}" "{ENGINE_DIR / 'videouse_render.py'}" --plan "{plan_path}" --out "{mp4_out_path}" --grade auto --captions 2word_auto`
 6. Báo cáo ngắn gọn kết quả bằng tiếng Việt!
 """
             return {"ok": True, "prompt": prompt}
@@ -1046,6 +1113,7 @@ Hãy đóng vai **Đạo diễn & Tổng biên tập dựng phim chuyên nghiệ
             "vlog": "vlog",
             "recap": "recap",
             "food_silent": "am_thuc",
+            "salon": "salon",
         }
         resolved_pack = mode_to_pack.get(mode, "review") if theme_pack_id in ("auto", "none") else theme_pack_id
         aspect_ratio = "9:16"
@@ -1088,12 +1156,12 @@ VISUAL CONTACT SHEET & CAPCUT COORDINATES (CRITICAL FOR TEXT PLACEMENT):
 
 RULES (MANDATORY):
 1. Pure CapCut native effects ONLY (NO HyperFrames / motion_overlays).
-2. Fonts ONLY: `iCiel Panton` (`Black`, `Black Italic`, `Light`) and `Oswald` (`Oswald-Bold`, `Oswald-SemiBold`). Avoid boxed/pill backgrounds (`bg_pill: false`) for clean Vietnamese display.
+2. Fonts & Readability: {font_rule_text} {contrast_rule_text}
 3. CLEAN ROUGH CUT: Cut out genuine false starts, aborted intro takes, countdowns (`1 2 3`, `lại`, `quên lại`), stutters, and dead pauses; keep full spoken sentences & action demos through the closing outro. Use `start_phrase` / `end_phrase` (2-4 exact words) when trimming inside a long cue.
 4. MANDATORY RICH EDIT:
-   - `video_segments`: include BOTH Main A-Roll (`"track": "a_roll"`) AND B-Roll overlays (`"track": "b_roll"`, 2.5-4.5s, `mute: true` unless genuine ASMR) covering key talking points. Do NOT place visible transitions on A-Roll cuts hidden underneath B-Roll.
+   - `video_segments`: include BOTH Main A-Roll (`"track": "a_roll"`) AND B-Roll overlays (`"track": "b_roll"`, 2.5-4.5s, `mute: true` unless genuine ASMR). UNIVERSAL B-ROLL ANTI-FAIL RULE (ALL MODES): NEVER pick shaky/blurry `AVOID_FAIL` timestamps or naively start at `0.0s`; ALWAYS cut from the verified `BEST_SMOOTH` clean window (especially smooth later takes inside the same clip!). Do NOT place visible transitions on A-Roll cuts hidden underneath B-Roll.
    - `text_segments`: include {min_texts}-{max_texts} crisp 2-5 word callouts evenly across the video (`hook_title`, `chapter_title`, `popup_callout` + `pop`, `spec_callout` + `cutlin`, `stat_metric` + `ding`, `pro_point` + `ding`, `con_warning` + `wrong_soft`, `compare_label`, `quote_highlight`, `price_highlight`, `lower_third` silent, `emphasis_caption`, `cta_badge`), ALWAYS with `sync_keyword` + `end_keyword` and shot-matched `(x_pos, y_pos)`.
-   - `sfx_events`: include {min_texts}-{max_texts} subtle SFX (`pop`, `ding`, `cutlin`, `swish`, `camera_shutter`, `ui_hint`, `wrong_soft`) synced to text/transitions.
+   - `sfx_events`: {sfx_rule_text}
 5. `srt_from` / `srt_to` MUST be 1-based integer `#cue` IDs from A-ROLL SPEECH TIMELINE (NEVER milliseconds). Copy the EXACT `file_path` strings shown below.
 
 OUTPUT REQUIREMENT: Return ONLY a single valid JSON object (no commentary) matching this EXACT schema:
@@ -1172,6 +1240,7 @@ OUTPUT REQUIREMENT: Return ONLY a single valid JSON object (no commentary) match
   }}
 }}
 
+{ref_block_text}
 LOCAL AI CONTEXT DATA:
 {compact_ctx}
 """
@@ -1364,7 +1433,7 @@ LOCAL AI CONTEXT DATA:
 
     def _call_gemini_api(self, prompt_text: str, sheet_paths: List[str]) -> str:
         api_key = self.gemini_api_key.strip()
-        model = self.gemini_model.strip() or "gemini-2.5-flash"
+        model = self.gemini_model.strip() or "gemini-4-hydrogen"
         if not api_key:
             raise RuntimeError("Chưa nhập Gemini API Key trong Cài đặt.")
 
@@ -1395,11 +1464,11 @@ LOCAL AI CONTEXT DATA:
         self._append_log(f"[GEMINI] Đang gửi yêu cầu tới {model} (đính kèm {attached} ảnh Contact Sheet)...")
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        # Note: Gemini 3.6+ and Gemini 4 deprecate temperature/top_p/top_k; omit them to avoid HTTP 400
         body = json.dumps({
             "contents": [{"parts": parts}],
             "generationConfig": {
                 "responseMimeType": "application/json",
-                "temperature": 0.3,
             },
         }).encode("utf-8")
 
@@ -1410,7 +1479,7 @@ LOCAL AI CONTEXT DATA:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=180) as resp:
+            with urllib.request.urlopen(req, timeout=300) as resp:
                 resp_data = json.loads(resp.read().decode("utf-8", errors="replace"))
         except urllib.error.HTTPError as he:
             err_body = ""
@@ -1431,6 +1500,64 @@ LOCAL AI CONTEXT DATA:
         if not out_text:
             raise RuntimeError("Phản hồi Gemini rỗng.")
         return out_text
+
+    def fetch_gemini_models(self, override_key: str = "") -> Dict[str, Any]:
+        """Fetch live generateContent-capable Gemini models directly from Google AI Studio API."""
+        api_key = (override_key or self.gemini_api_key or "").strip()
+        if not api_key:
+            return {"ok": False, "error": "Hãy dán Gemini API Key trước khi tải danh sách model."}
+        url = f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}&pageSize=200"
+        req = urllib.request.Request(url, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+        except urllib.error.HTTPError as he:
+            err_body = ""
+            try:
+                err_body = he.read().decode("utf-8", errors="replace")[:240]
+            except Exception:
+                pass
+            return {"ok": False, "error": f"API HTTP {he.code}: {err_body}"}
+        except Exception as exc:
+            return {"ok": False, "error": f"Lỗi kết nối Google AI: {exc}"}
+
+        models_out: List[Dict[str, str]] = []
+        for m in data.get("models") or []:
+            methods = m.get("supportedGenerationMethods") or []
+            if "generateContent" not in methods:
+                continue
+            raw_name = str(m.get("name") or "")
+            mid = raw_name.replace("models/", "").strip()
+            low = mid.lower()
+            if not mid or not low.startswith("gemini"):
+                continue
+            # Filter out audio/tts/image-only/embedding/legacy 1.x/2.0 models
+            if any(skip in low for skip in ("embedding", "aqa", "tts", "imagen", "veo", "lyria", "image", "audio", "robotics", "gemini-1.", "gemini-2.0")):
+                continue
+            disp = str(m.get("displayName") or mid).strip()
+            models_out.append({"id": mid, "label": f"{mid} ({disp})" if disp != mid else mid})
+
+        # Sort newest generations (Gemini 4 -> 3.8 -> 3.6 -> 3.5 -> 3.1 -> 3) to top
+        def _rank(item: Dict[str, str]) -> tuple:
+            mid = item["id"].lower()
+            if "gemini-4" in mid or "helium" in mid:
+                tier = 0
+            elif "gemini-3.8" in mid:
+                tier = 1
+            elif "gemini-3.6" in mid:
+                tier = 2
+            elif "gemini-3.5" in mid:
+                tier = 3
+            elif "gemini-3.1" in mid:
+                tier = 4
+            elif "gemini-3" in mid:
+                tier = 5
+            else:
+                tier = 9
+            return (tier, mid)
+
+        models_out.sort(key=_rank)
+        return {"ok": True, "models": models_out}
 
     def run_gemini_direct(
         self,
@@ -1583,7 +1710,7 @@ LOCAL AI CONTEXT DATA:
         capcut_draft_name: Optional[str] = None,
         output_mp4: Optional[Path] = None,
         grade_mode: str = "auto",
-        caption_style: str = "2word_upper",
+        caption_style: str = "2word_auto",
     ) -> None:
         from videouse_render import write_project_md  # type: ignore
         base = self.current_folder / "Analysis_Cache" if self.current_folder else (self.data_root / "Cache")
@@ -1597,6 +1724,47 @@ LOCAL AI CONTEXT DATA:
             caption_style=caption_style,
         )
         self.last_project_md = str(out_md)
+
+    def list_capcut_fonts(self) -> Dict[str, Any]:
+        try:
+            fonts = list_available_capcut_fonts()
+            return {"ok": True, "fonts": fonts}
+        except Exception as exc:
+            return {"ok": False, "fonts": [], "error": str(exc)}
+
+    def pick_reference_video(self) -> Dict[str, Any]:
+        if self._window is None:
+            return {"ok": False, "error": "Cửa sổ chưa sẵn sàng."}
+        try:
+            import webview  # type: ignore
+            res = self._window.create_file_dialog(
+                webview.OPEN_DIALOG,
+                allow_multiple=False,
+                file_types=("Video Files (*.mp4;*.mov;*.mkv;*.webm)", "All files (*.*)"),
+            )
+            if not res or len(res) == 0:
+                return {"ok": False, "cancelled": True}
+            return {"ok": True, "path": str(res[0])}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def analyze_reference_video(self, source_input: str, note: str = "") -> Dict[str, Any]:
+        cache_dir = (self.current_folder / "Analysis_Cache") if (self.current_folder and self.current_folder.is_dir()) else (self.data_root / "Cache")
+        res = analyze_reference(source_input, note=note, cache_dir=cache_dir)
+        if res.get("ok") and res.get("blueprint"):
+            self.ref_blueprint = res["blueprint"]
+            self._save_prefs({"ref_blueprint": self.ref_blueprint})
+            bp = self.ref_blueprint
+            self._append_log(
+                f"[REF] Đã học nhịp video tham khảo: {bp.get('title') or bp.get('source')} · "
+                + (f"{bp.get('avg_shot_sec')}s/cảnh ({bp.get('cuts_per_min')} cắt/phút)" if bp.get("measured_pacing") else bp.get("pacing_label", ""))
+            )
+        return res
+
+    def clear_reference_video(self) -> Dict[str, Any]:
+        self.ref_blueprint = None
+        self._save_prefs({"ref_blueprint": None})
+        return {"ok": True}
 
     def open_project_md(self) -> Dict[str, Any]:
         candidates = []
@@ -1613,7 +1781,7 @@ LOCAL AI CONTEXT DATA:
         self,
         raw_json: str,
         grade_mode: str = "auto",
-        caption_style: str = "2word_upper",
+        caption_style: str = "2word_auto",
     ) -> Dict[str, Any]:
         if self.is_running:
             return {"ok": False, "error": "Đang có tiến trình chạy."}
@@ -1641,7 +1809,7 @@ LOCAL AI CONTEXT DATA:
         self.progress_current = 0
         self.progress_total = 0
         self.current_phase = "Đang xuất MP4 (video-use 6 Hard Rules)..."
-        self.current_stage = f"Cân màu {grade_mode} · 30ms fade · Phụ đề {caption_style}"
+        self.current_stage = f"Màu {grade_mode} · 30ms fade · Phụ đề {caption_style}"
         self._append_log(f"[VIDEO-USE] Bắt đầu render MP4 -> {out_mp4.name}")
 
         def _worker() -> None:
