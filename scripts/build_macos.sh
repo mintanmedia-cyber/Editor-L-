@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="${1:-2.8.0}"
+VERSION="${1:-2.9.0}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
@@ -28,6 +28,7 @@ pyinstaller   --noconfirm   --clean   --windowed   --name "EditorLo"   --icon "m
   --hidden-import "ota_updater" \
   --hidden-import "smart_workflow" \
   --hidden-import "editorial_judge" \
+  --hidden-import "sfx_engine" \
   --hidden-import "caedit_win"   --hidden-import "psutil"   --hidden-import "webview"   --add-data "Windows/ui:Windows/ui"   Windows/editorlo_launcher.py
 
 APP_BUNDLE="dist/EditorLo.app"

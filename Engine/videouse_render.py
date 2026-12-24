@@ -318,6 +318,40 @@ def render_plan_to_mp4(
             creationflags=_win_flags(),
         )
 
+        # v2.9 Peak-Aligned Smart SFX Stem Mixing (only activates if user has Personal SFX or SFX_Packs & SFX != off)
+        _sfx_mode_env = str(os.environ.get("EDITORLO_SFX_MODE", "auto")).strip().lower()
+        _sfx_peak_env = str(os.environ.get("EDITORLO_SFX_PEAK_ALIGN", "1")).strip().lower() not in ("0", "false", "no")
+        _sfx_list = list(tl.get("sfx_events") or [])
+        if _sfx_list and _sfx_mode_env != "off":
+            try:
+                from sfx_engine import mix_plan_sfx_to_wav
+                sfx_wav = work_dir / "SFX.wav"
+                mix_r = mix_plan_sfx_to_wav(
+                    _sfx_list,
+                    total_duration_ms=int(round(out_cursor_s * 1000.0)),
+                    out_wav_path=sfx_wav,
+                    prefer_peak_align=_sfx_peak_env,
+                )
+                if mix_r.get("ok") and mix_r.get("placed", 0) > 0 and sfx_wav.is_file():
+                    mixed_mp4 = work_dir / "base_sfx.mp4"
+                    log("SFX", f"Đang trộn {mix_r['placed']} hiệu ứng SFX canh đỉnh sóng âm (soft limiter)...")
+                    subprocess.run(
+                        [
+                            ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+                            "-i", str(base_mp4), "-i", str(sfx_wav),
+                            "-map", "0:v:0",
+                            "-filter_complex", "[0:a:0]aresample=48000[a0];[1:a:0]aresample=48000,aformat=channel_layouts=stereo[a1];[a0][a1]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.93:latency=1:level=0[amix]",
+                            "-map", "[amix]",
+                            "-c:v", "copy", "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "224k",
+                            "-movflags", "+faststart", str(mixed_mp4),
+                        ],
+                        check=True,
+                        creationflags=_win_flags(),
+                    )
+                    base_mp4 = mixed_mp4
+            except Exception as _sfx_exc:
+                log("SFX", f"Bỏ qua trộn SFX MP4 ({_sfx_exc})")
+
         # Build aligned master SRT from text_segments (output timeline offsets)
         srt_entries: List[Tuple[float, float, str]] = []
         for ts in tsegs:

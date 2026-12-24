@@ -1055,7 +1055,7 @@
         <span class="status-pulse" id="statusPulse"></span>
         <div class="brand-mark">EL</div>
         <span class="brand-name">Editor Lỏ</span>
-        <span class="brand-ver" id="verBadge">v2.8.0</span>
+        <span class="brand-ver" id="verBadge">v2.9.0</span>
       </div>
 
       <nav class="seg-nav">
@@ -1255,7 +1255,7 @@
                   <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
                   <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
                 </div>
-                <div class="console" id="consoleBox">Editor Lỏ v2.8 (RealCore CAedit + video-use) sẵn sàng...</div>
+                <div class="console" id="consoleBox">Editor Lỏ v2.9 (RealCore CAedit + video-use) sẵn sàng...</div>
               </div>
             </div>
 
@@ -1584,6 +1584,24 @@
               </div>
               <div class="pro-out" id="proOutXml"></div>
             </div>
+
+            <!-- 9. Smart Peak-Aligned SFX Library & External Packs (v2.9) -->
+            <div class="pro-card" style="grid-column: 1 / -1;">
+              <div class="pro-card-title">9. Kho SFX cá nhân, Gói mở rộng (.zip) &amp; Canh đỉnh sóng âm (Peak-Aligned)</div>
+              <div class="pro-card-desc">Tự cắt tách âm thanh rời theo khoảng lặng (&ge;360ms), chống trùng SHA-256, tự phân loại motion &amp; canh chính xác đỉnh sóng âm (<em>whoosh / impact / click</em> khớp điểm chạm hình). Bạn cũng có thể thả gói <code>.zip</code> SFX rời vào thư mục <strong>SFX_Packs</strong> để app tự nhận mà không dính bản quyền vào repo.</div>
+              <label class="check-inline">
+                <input type="checkbox" id="chkSfxPeakAlign" checked onchange="saveSfxPeakPref()" />
+                <span>Canh mốc SFX theo đỉnh sóng âm (<strong>Peak-Aligned Anchor</strong> — tiếng gió/vuốt tự lấy đà trước điểm cắt)</span>
+              </label>
+              <div class="inline-row" style="flex-wrap:wrap;gap:6px;">
+                <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proImportSfxFolder()">Nhập thư mục SFX</button>
+                <button class="btn btn-sm" type="button" onclick="proImportSfxFile()">Nhập 1 file âm thanh</button>
+                <button class="btn btn-sm" type="button" onclick="proOpenSfxPacks()">Mở thư mục SFX_Packs (.zip)</button>
+                <button class="btn btn-sm" type="button" onclick="refreshSfxSummary(true)">Làm mới kho</button>
+                <span style="font-size:11.5px;color:var(--muted);" id="lblSfxLibStats">Đang kiểm tra kho SFX...</span>
+              </div>
+              <div class="pro-out" id="proOutSfxLib"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -1667,7 +1685,7 @@
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this)closeSettings()">
     <div class="modal-card">
       <div class="panel-head">
-        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ v2.8</div>
+        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ v2.9</div>
         <button class="icon-btn" onclick="closeSettings()">✕</button>
       </div>
 
@@ -1799,6 +1817,7 @@
       whisperSize: 'auto',
       voiceClean: false,
       judge2Pass: false,
+      sfxPeakAlign: true,
       whisperDict: '',
       lastYtPath: '',
       lastXmlPath: '',
@@ -2717,6 +2736,7 @@
       }
       const m = await window.pywebview.api.pro_get_edit_memory(state.mode);
       if (m && $('lblEditMemory')) $('lblEditMemory').textContent = m.has_memory ? m.text : 'Chưa có mẫu học';
+      refreshSfxSummary(false);
     }
 
     async function saveProVoicePrefs() {
@@ -3257,6 +3277,60 @@
       if (hasApi() && t) { await window.pywebview.api.write_clipboard(t); toast('Đã copy Skydive Playbook!'); }
     }
 
+
+    async function saveSfxPeakPref() {
+      state.sfxPeakAlign = $('chkSfxPeakAlign').checked;
+      if (hasApi()) await window.pywebview.api.save_settings({ sfx_peak_align: state.sfxPeakAlign });
+      toast(state.sfxPeakAlign ? 'Đã bật Canh đỉnh sóng âm (Peak-Aligned SFX)!' : 'Đã tắt canh đỉnh SFX (đặt theo đầu file).');
+    }
+
+    async function refreshSfxSummary(forceReload = false) {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.pro_sfx_summary(Boolean(forceReload));
+      if (r && r.ok && $('lblSfxLibStats')) {
+        $('lblSfxLibStats').textContent = `Kho riêng: ${r.personal_ready} sẵn sàng (${r.personal_review} chờ duyệt) · Gói .zip: ${r.packs_count} gói (${r.packs_sounds} âm)`;
+      }
+    }
+
+    async function proImportSfxFolder() {
+      if (!hasApi()) return;
+      const box = $('proOutSfxLib');
+      box.textContent = 'Đang quét, tách khoảng lặng & phân tích đỉnh sóng âm...';
+      box.classList.add('show');
+      const r = await window.pywebview.api.pro_sfx_import_folder();
+      if (!r || r.cancelled) { box.classList.remove('show'); return; }
+      if (r.ok) {
+        box.textContent = `Hoàn tất! Đọc ${r.files} file -> +${r.added} mẫu mới (${r.ready} sẵn sàng, ${r.review} cần duyệt, ${r.duplicates} trùng, bỏ ${r.long_skipped} đoạn >8s).\nLưu tại: ${r.library_dir}`;
+        refreshSfxSummary(true);
+        toast(`Đã nhập +${r.added} mẫu SFX vào kho cá nhân!`);
+      } else {
+        box.textContent = 'Lỗi: ' + (r.error || 'Không nhập được kho SFX.');
+      }
+    }
+
+    async function proImportSfxFile() {
+      if (!hasApi()) return;
+      const box = $('proOutSfxLib');
+      box.textContent = 'Đang tách âm thanh & đo đỉnh peak...';
+      box.classList.add('show');
+      const r = await window.pywebview.api.pro_sfx_import_file();
+      if (!r || r.cancelled) { box.classList.remove('show'); return; }
+      if (r.ok) {
+        box.textContent = `Hoàn tất! +${r.added} mẫu mới (${r.ready} sẵn sàng, ${r.review} cần duyệt).`;
+        refreshSfxSummary(true);
+        toast(`Đã nhập +${r.added} mẫu SFX!`);
+      } else {
+        box.textContent = 'Lỗi: ' + (r.error || 'Không nhập được file SFX.');
+      }
+    }
+
+    async function proOpenSfxPacks() {
+      if (hasApi()) {
+        await window.pywebview.api.pro_sfx_open_packs_dir();
+        toast('Thả gói .zip SFX (ví dụ Auto-SFX-AMANFX-01.zip) vào thư mục vừa mở rồi bấm Làm mới kho!');
+      }
+    }
+
     /* ---- Bootstrap ---- */
     async function initApp() {
       const savedTheme = (() => { try { return localStorage.getItem('caedit_theme'); } catch (_) { return null; } })();
@@ -3289,6 +3363,8 @@
             state.whisperSize = st.whisper_size || 'auto';
             state.voiceClean = Boolean(st.voice_clean);
             state.judge2Pass = Boolean(st.judge_2pass);
+            state.sfxPeakAlign = st.sfx_peak_align !== false;
+            if ($('chkSfxPeakAlign')) $('chkSfxPeakAlign').checked = state.sfxPeakAlign;
             if ($('chkChainJudge')) $('chkChainJudge').checked = state.judge2Pass;
             state.whisperDict = st.whisper_dict || '';
             if ($('chkProVoiceClean')) $('chkProVoiceClean').checked = state.voiceClean;

@@ -30,7 +30,7 @@ import traceback
 from typing import Any, Dict, List, Optional
 import webbrowser
 
-APP_VERSION = "2.8.0"
+APP_VERSION = "2.9.0"
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 
@@ -95,6 +95,7 @@ from smart_workflow import (  # noqa: E402
     tidy_plan_segments,
 )
 from editorial_judge import build_judge_review_prompt  # noqa: E402
+from sfx_engine import get_sfx_library_summary, get_sfx_packs_dir, import_sfx_source  # noqa: E402
 from ota_updater import (  # noqa: E402
     apply_ota_update,
     auto_detect_git_remote,
@@ -518,6 +519,7 @@ class CAeditBridge:
         self.whisper_size: str = str(prefs.get("whisper_size") or "auto").strip()
         self.voice_clean: bool = bool(prefs.get("voice_clean", False))
         self.judge_2pass: bool = bool(prefs.get("judge_2pass", False))
+        self.sfx_peak_align: bool = bool(prefs.get("sfx_peak_align", True))
         self.whisper_dict: str = str(prefs.get("whisper_dict") or "").strip()
         _detected_repo = auto_detect_git_remote([INSTALL_ROOT, APP_ROOT])
         self.ota_repo: str = str(prefs.get("ota_repo") or _detected_repo or "").strip()
@@ -609,6 +611,7 @@ class CAeditBridge:
             "whisper_size": self.whisper_size,
             "voice_clean": self.voice_clean,
             "judge_2pass": self.judge_2pass,
+            "sfx_peak_align": self.sfx_peak_align,
             "whisper_dict": self.whisper_dict,
             "ota_repo": self.ota_repo,
             "ota_branch": self.ota_branch,
@@ -663,6 +666,9 @@ class CAeditBridge:
         if "judge_2pass" in payload:
             self.judge_2pass = bool(payload["judge_2pass"])
             updates["judge_2pass"] = self.judge_2pass
+        if "sfx_peak_align" in payload:
+            self.sfx_peak_align = bool(payload["sfx_peak_align"])
+            updates["sfx_peak_align"] = self.sfx_peak_align
         if "whisper_dict" in payload:
             self.whisper_dict = str(payload["whisper_dict"] or "").strip()
             updates["whisper_dict"] = self.whisper_dict
@@ -773,6 +779,7 @@ class CAeditBridge:
         env["EDITORLO_WHISPER_SIZE"] = self.whisper_size
         env["EDITORLO_SKIP_LOCAL_VLM"] = "1" if self.fast_scan else "0"
         env["EDITORLO_VOICE_CLEAN"] = "1" if self.voice_clean else "0"
+        env["EDITORLO_SFX_PEAK_ALIGN"] = "1" if self.sfx_peak_align else "0"
         env["EDITORLO_WHISPER_DICT"] = self.whisper_dict
         # Put bundled ffmpeg (from INSTALL_ROOT or APP_ROOT) & macOS Homebrew on PATH first
         extra_bins: List[str] = []
@@ -862,6 +869,7 @@ class CAeditBridge:
             "whisper_size": self.whisper_size,
             "voice_clean": self.voice_clean,
             "judge_2pass": self.judge_2pass,
+            "sfx_peak_align": self.sfx_peak_align,
             "whisper_dict": self.whisper_dict,
             "ota_repo": self.ota_repo,
             "ota_branch": self.ota_branch,
@@ -2539,6 +2547,34 @@ LOCAL AI CONTEXT DATA:
 
         threading.Thread(target=_chain_worker, daemon=True).start()
         return {"ok": True, "steps": step_count}
+
+    def pro_sfx_summary(self, force_reload: bool = False) -> Dict[str, Any]:
+        return get_sfx_library_summary(force_reload=bool(force_reload))
+
+    def pro_sfx_import_folder(self) -> Dict[str, Any]:
+        p = self.pick_any_folder()
+        if not p.get("ok") or not p.get("path"):
+            return p
+        res = import_sfx_source(p["path"])
+        if res.get("ok"):
+            self._append_log(
+                f"[SFX] Nhập kho cá nhân xong: +{res['added']} mẫu mới ({res['ready']} sẵn sàng, {res['review']} cần duyệt, {res['duplicates']} trùng, bỏ qua {res['long_skipped']} file >8s)."
+            )
+        return res
+
+    def pro_sfx_import_file(self) -> Dict[str, Any]:
+        p = self.pick_any_file("audio")
+        if not p.get("ok") or not p.get("path"):
+            return p
+        res = import_sfx_source(p["path"])
+        if res.get("ok"):
+            self._append_log(f"[SFX] Nhập file SFX xong: +{res['added']} mẫu ({res['ready']} sẵn sàng).")
+        return res
+
+    def pro_sfx_open_packs_dir(self) -> Dict[str, Any]:
+        d = get_sfx_packs_dir()
+        d.mkdir(parents=True, exist_ok=True)
+        return self.open_path(str(d))
 
     def open_project_md(self) -> Dict[str, Any]:
         candidates = []

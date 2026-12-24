@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 echo "============================================================"
-echo "  Editor Lo v2.8 — macOS RealCore (Apple Silicon & Intel)"
+echo "  Editor Lo v2.9 — macOS RealCore (Apple Silicon & Intel)"
 echo "============================================================"
 
 # 1. Install bundled Vietnamese fonts (iCiel Panton & Oswald) into ~/Library/Fonts
@@ -48,5 +48,5 @@ if [ ! -d ".venv" ]; then
   ./.venv/bin/python -m pip install -r macOS/requirements_macos.txt
 fi
 
-echo "[Launch] Dang mo Editor Lo v2.8 macOS..."
+echo "[Launch] Dang mo Editor Lo v2.9 macOS..."
 exec ./.venv/bin/python Windows/editorlo_launcher.py
