@@ -2496,12 +2496,6 @@ def build_capcut_project(
         sfx_dict = sfx_lib_data.get("sfx", {})
         seen_sfx_keys = set()
         skipped_missing_sfx = 0
-        _sfx_peak_on = str(os.environ.get("EDITORLO_SFX_PEAK_ALIGN", "1")).strip().lower() not in ("0", "false", "no")
-        _sfx_used_counts: Dict[str, int] = {}
-        try:
-            import sfx_engine as _sfx_eng
-        except Exception:
-            _sfx_eng = None
         for ev in coupled_sfx_events:
             alias = str(ev.get("sfx_type", "")).lower().strip()
             raw_t = ev.get("start_ms")
@@ -2525,35 +2519,7 @@ def build_capcut_project(
                         break
             known_sfx_eid = ""
             resolved_sfx_path: Optional[str] = None
-            _smart_sfx_meta: Optional[Dict[str, Any]] = None
-            if _sfx_eng is not None:
-                try:
-                    _smart_sfx_meta = _sfx_eng.resolve_sfx_for_event(
-                        ev,
-                        used_counts=_sfx_used_counts,
-                        timeline_duration_ms=max(10000, int(total_tl_us // 1000) if "total_tl_us" in locals() else 600000),
-                        prefer_peak_align=_sfx_peak_on,
-                    )
-                except Exception:
-                    _smart_sfx_meta = None
-            if _smart_sfx_meta and Path(_smart_sfx_meta["file_path"]).is_file():
-                _sp = _smart_sfx_meta["file_path"]
-                base_mat = copy.deepcopy(next(iter(sfx_dict.values()))["material"]) if sfx_dict else {
-                    "id": "", "type": "sound", "name": _smart_sfx_meta["name"],
-                    "duration": int(_smart_sfx_meta["duration_ms"] * 1000),
-                    "path": _sp, "app_id": 1775, "source_platform": 0, "check_flag": 1,
-                    "effect_id": "", "resource_id": "", "music_id": "", "category_id": "7313824503480503042",
-                }
-                base_mat["name"] = _smart_sfx_meta["name"]
-                base_mat["path"] = _sp
-                base_mat["duration"] = int(_smart_sfx_meta["duration_ms"] * 1000)
-                base_mat["effect_id"] = ""
-                base_mat["resource_id"] = ""
-                base_mat["music_id"] = ""
-                entry = {"material": base_mat, "duration_ms": _smart_sfx_meta["duration_ms"], "default_volume": _smart_sfx_meta["volume"]}
-                resolved_sfx_path = _sp
-
-            if not resolved_sfx_path and entry and isinstance(entry.get("material"), dict):
+            if entry and isinstance(entry.get("material"), dict):
                 known_sfx_eid = str(entry["material"].get("effect_id") or "").strip()
                 resolved_sfx_path = _resolve_local_sfx_file(entry["material"], alias, real_name)
 
@@ -2600,13 +2566,8 @@ def build_capcut_project(
             draft_info["materials"]["audios"].append(amat)
 
             dur_us = int(amat.get("duration", entry.get("duration_ms", 1500) * 1000))
-            # Peak-Aligned Anchor when resolved from Personal SFX / External Pack; else keep existing geometric alignment
-            src_trim_us = 0
-            if _smart_sfx_meta is not None:
-                start_us = max(0, int(_smart_sfx_meta["aligned_start_ms"]) * 1000)
-                src_trim_us = max(0, int(_smart_sfx_meta.get("trim_in_ms", 0)) * 1000)
-                dur_us = max(80000, int(_smart_sfx_meta["duration_ms"]) * 1000)
-            elif ev.get("_center_on_cut"):
+            # Center transition SFX geometrically on t_cut (half before cut, half after cut); keep text SFX at exact start_ms
+            if ev.get("_center_on_cut"):
                 start_us = max(0, t_start_ms * 1000 - dur_us // 2)
             else:
                 start_us = max(0, t_start_ms * 1000)
@@ -2615,7 +2576,7 @@ def build_capcut_project(
             aseg = copy.deepcopy(proto_audio_seg)
             aseg["id"] = _new_uuid()
             aseg["material_id"] = amat_id
-            aseg["source_timerange"] = {"start": src_trim_us, "duration": dur_us}
+            aseg["source_timerange"] = {"start": 0, "duration": dur_us}
             aseg["target_timerange"] = {"start": start_us, "duration": dur_us}
             aseg["volume"] = vol
             aseg["last_nonzero_volume"] = max(0.1, vol)

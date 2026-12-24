@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CAedit Studio — AI Auto-Editor for CapCut Desktop</title>
+  <title>Editor Lỏ FCP v2.9 — AI Auto-Editor for Final Cut Pro (macOS)</title>
   <style>
     /* =====================================================================
        CAedit Studio Editorial Design System
@@ -880,7 +880,7 @@
       color: var(--muted);
     }
 
-    /* ---- Tab 3: CapCut Drafts List ---- */
+    /* ---- Tab 3: Final Cut Pro Drafts List ---- */
     .draft-list {
       display: flex;
       flex-direction: column;
@@ -1055,14 +1055,14 @@
         <span class="status-pulse" id="statusPulse"></span>
         <div class="brand-mark">EL</div>
         <span class="brand-name">Editor Lỏ</span>
-        <span class="brand-ver" id="verBadge">v2.9.0</span>
+        <span class="brand-ver" id="verBadge">v2.9 FCP</span>
       </div>
 
       <nav class="seg-nav">
         <button class="seg-btn active" id="navStudio" onclick="switchTab('studio', this)">Studio</button>
         <button class="seg-btn" id="navPacks" onclick="switchTab('packs', this)">Bộ Chủ Đề</button>
         <button class="seg-btn" id="navDrafts" onclick="switchTab('drafts', this)">
-          <span id="lblNavDrafts">Dự án CapCut</span>
+          <span id="lblNavDrafts">Dự án Final Cut</span>
           <span class="draft-count-badge" id="draftCountBadge">0</span>
         </button>
         <button class="seg-btn" id="navPro" onclick="switchTab('pro', this)">Công cụ Pro</button>
@@ -1185,11 +1185,11 @@
                 </div>
               </div>
 
-              <!-- v2.2: Anti-Fade Text Style + Expanded CapCut Fonts + Custom/No SFX -->
+              <!-- v2.2: Anti-Fade Text Style + Expanded Final Cut Pro Fonts + Custom/No SFX -->
               <div class="v22-box">
                 <div class="field-hdr" style="margin-bottom:0;">
-                  <span class="field-lbl">Chữ chống chìm, Font CapCut &amp; Âm thanh (SFX)</span>
-                  <button class="link-btn" type="button" id="btnScanFonts" onclick="scanCapCutFonts()">↻ Quét font CapCut</button>
+                  <span class="field-lbl">Chữ chống chìm, Font macOS / FCP &amp; Âm thanh (SFX)</span>
+                  <button class="link-btn" type="button" id="btnScanFonts" onclick="scanFinal Cut ProFonts()">↻ Quét font macOS / FCP</button>
                 </div>
                 <div class="v22-grid">
                   <select id="selTextContrast" onchange="saveStylePrefs()" title="Kiểu hiển thị chống chìm chữ vào nền">
@@ -1197,13 +1197,13 @@
                     <option value="strong_outline">Chữ: Viền đen dày + Bóng sâu</option>
                     <option value="clean">Chữ: Mỏng nhẹ (Bản cũ)</option>
                   </select>
-                  <select id="selFontOverride" onchange="saveStylePrefs()" title="Chọn font CapCut đa dạng">
-                    <option value="auto">Font: Tự động đa dạng CapCut</option>
+                  <select id="selFontOverride" onchange="saveStylePrefs()" title="Chọn font Final Cut Pro đa dạng">
+                    <option value="auto">Font: Tự động đa dạng Final Cut Pro</option>
                   </select>
                 </div>
                 <select id="selSfxMode" onchange="onSfxModeChange()" title="Chính sách hiệu ứng âm thanh SFX">
                   <option value="auto">SFX: Tự động theo Bộ Chủ Đề</option>
-                  <option value="none">SFX: Không chèn (Để editor tự điền trong CapCut)</option>
+                  <option value="none">SFX: Không chèn (Để editor tự điền trong Final Cut Pro)</option>
                   <option value="custom">SFX: Chỉ dùng các tiếng tôi nhập bên dưới</option>
                 </select>
                 <input type="text" id="inpCustomSfx" style="display:none;" oninput="saveStylePrefs()" placeholder="Nhập tên SFX mong muốn (vd: pop, ding, swish, Magic reveal)..." />
@@ -1255,7 +1255,7 @@
                   <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
                   <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
                 </div>
-                <div class="console" id="consoleBox">Editor Lỏ v2.9 (RealCore CAedit + video-use) sẵn sàng...</div>
+                <div class="console" id="consoleBox">Editor Lỏ FCP v2.9 (RealCore CAedit + video-use) sẵn sàng...</div>
               </div>
             </div>
 
@@ -1269,8 +1269,8 @@
           <!-- RIGHT COLUMN: AI DIRECTOR, VISUAL SHEETS & CAPCUT EXPORT -->
           <div class="panel">
             <div class="panel-head">
-              <div class="panel-title"><span class="step-badge">02</span><span id="lblCol2">Đạo diễn AI &amp; Xuất CapCut</span></div>
-              <button class="link-btn" onclick="launchCapCut()" id="btnQuickLaunchCapCut">Mở CapCut ↗</button>
+              <div class="panel-title"><span class="step-badge">02</span><span id="lblCol2">Đạo diễn AI &amp; Xuất Final Cut Pro</span></div>
+              <button class="link-btn" onclick="launchFinal Cut Pro()" id="btnQuickLaunchFinal Cut Pro">Mở Final Cut Pro ↗</button>
             </div>
 
             <!-- 3-Way Segmented Director Mode -->
@@ -1303,18 +1303,18 @@
               <div id="modeAutoGemini" class="auto-gemini-box">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                   <div style="font-size:12px;color:var(--muted);" id="geminiKeyHint">
-                    Chạy trọn gói: Phân tích video → Gửi Gemini dựng kịch bản → Tự cắt sẵn trong CapCut.
+                    Chạy trọn gói: Phân tích video → Gửi Gemini dựng kịch bản → Tự cắt sẵn trong Final Cut Pro.
                   </div>
                   <button class="btn btn-sm" onclick="openSettings()" id="btnConfigKey">API Key</button>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                   <label class="check-inline">
                     <input type="checkbox" id="chkAutoExport" checked onchange="onAutoExportToggle()" />
-                    <span id="lblAutoExport">Tự động xuất thẳng vào CapCut ngay khi dựng xong</span>
+                    <span id="lblAutoExport">Tự động xuất thẳng vào Final Cut Pro ngay khi dựng xong</span>
                   </label>
                 </div>
                 <button class="btn btn-cta" id="btnRunAutoGemini" onclick="runGeminiDirect()" disabled>
-                  ▶ Tự động Dựng &amp; Xuất CapCut
+                  ▶ Tự động Dựng &amp; Xuất Final Cut Pro
                 </button>
               </div>
 
@@ -1326,7 +1326,7 @@
                 </div>
                 <button class="btn btn-cta" id="btnCopyPrompt" onclick="copyPrompt()">Copy Lệnh AI Agent (Antigravity)</button>
                 <div class="hint-box" id="manualHintText">
-                  Dán lệnh vào Antigravity hoặc Claude: Agent tự đọc file phân tích, soi Contact Sheet, dựng timeline và xuất thẳng CapCut.
+                  Dán lệnh vào Antigravity hoặc Claude: Agent tự đọc file phân tích, soi Contact Sheet, dựng timeline và xuất thẳng Final Cut Pro.
                 </div>
                 <button class="btn btn-sm" id="btnChatSheets" onclick="revealContactSheets()" style="display:none;">
                   Mở ảnh khung hình (tùy chọn gửi thêm cho AI Chat)
@@ -1337,7 +1337,7 @@
               <div id="pasteZone" class="empty-plan">
                 <div style="font-size:13px;font-weight:600;" id="emptyPlanTitle">Chưa có kịch bản dựng (Timeline JSON)</div>
                 <div style="font-size:11.5px;color:var(--muted);max-width:320px;" id="pasteHint">
-                  Bấm "Tự động Dựng" phía trên, hoặc dán JSON kịch bản từ AI vào đây để rà soát trước khi xuất CapCut.
+                  Bấm "Tự động Dựng" phía trên, hoặc dán JSON kịch bản từ AI vào đây để rà soát trước khi xuất Final Cut Pro.
                 </div>
                 <div style="display:flex;gap:8px;margin-top:4px;">
                   <button class="btn btn-sm" id="btnPasteClip" onclick="pasteFromClipboard()">Dán từ Clipboard</button>
@@ -1384,7 +1384,7 @@
               </div>
             </div>
 
-            <!-- Right Bottom Export Bar: CapCut Desktop (Real Sample_Draft) + video-use MP4 (6 Hard Rules) -->
+            <!-- Right Bottom Export Bar: Final Cut Pro (Real Sample_Draft) + video-use MP4 (6 Hard Rules) -->
             <div style="padding:8px 14px 12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
               <div class="vu-bar">
                 <select id="selVuGrade" title="Chỉnh màu tự động khi xuất MP4">
@@ -1406,9 +1406,9 @@
                 <button class="btn btn-sm" id="btnOpenProjectMd" onclick="openProjectMd()" title="Mở ghi chú phiên làm việc">Ghi chú</button>
               </div>
               <div style="display:flex;gap:6px;align-items:center;">
-                <button class="btn btn-emerald grow" id="btnExportCapcut" onclick="exportCapCut()" disabled>Xuất Dự Án CapCut</button>
+                <button class="btn btn-emerald grow" id="btnExportCapcut" onclick="exportFinal Cut Pro()" disabled>Xuất Final Cut (.fcpxml)</button>
                 <button class="btn" id="btnExportMp4" onclick="exportMp4VideoUse()" disabled title="Xuất MP4 chuẩn video-use (30ms fade, nối lossless, phụ đề đốt cuối)">Xuất MP4</button>
-                <button class="btn" id="btnOpenCapcutDone" onclick="launchCapCut()" style="display:none;">Mở CapCut ↗</button>
+                <button class="btn" id="btnOpenCapcutDone" onclick="launchFinal Cut Pro()" style="display:none;">Mở Final Cut Pro ↗</button>
                 <button class="btn" id="btnOpenMp4Done" onclick="openLastMp4()" style="display:none;">Mở MP4 ↗</button>
               </div>
             </div>
@@ -1425,11 +1425,11 @@
       <section id="tab-drafts" class="tab-panel">
         <div class="panel" style="flex:1;">
           <div class="panel-head">
-            <div class="panel-title" id="lblDraftsTitle">Dự án CapCut gần đây trên máy</div>
+            <div class="panel-title" id="lblDraftsTitle">Dự án Final Cut Pro (.fcpxml) gần đây</div>
             <div class="inline-row">
               <button class="btn btn-sm" onclick="refreshDrafts()" id="btnRefreshDrafts">Làm mới</button>
-              <button class="btn btn-sm" onclick="openCapCutRoot()" id="btnOpenCapcutDir">Mở thư mục Drafts</button>
-              <button class="btn btn-sm btn-cta" style="padding:5px 11px;font-size:11.5px;" onclick="launchCapCut()" id="btnLaunchFromDrafts">Mở CapCut</button>
+              <button class="btn btn-sm" onclick="openFinal Cut ProRoot()" id="btnOpenCapcutDir">Mở thư mục FCPXML</button>
+              <button class="btn btn-sm btn-cta" style="padding:5px 11px;font-size:11.5px;" onclick="launchFinal Cut Pro()" id="btnLaunchFromDrafts">Mở Final Cut Pro</button>
             </div>
           </div>
           <div class="draft-list" id="draftsList"></div>
@@ -1450,7 +1450,7 @@
               <div class="inline-row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
                 <div>
                   <div class="pro-card-title">⚡ Chạy chuỗi 1 chạm (Auto Chain — Tối ưu cho người dùng &amp; Skydive)</div>
-                  <div class="pro-card-desc">Gom toàn bộ quy trình vào đúng 1 nút bấm. Khi chạy xong, nhãn trạng thái góc trên đổi xanh <strong>HOÀN TẤT</strong> để bạn hoặc Skydive bàn giao ngay sang CapCut / DaVinci Resolve.</div>
+                  <div class="pro-card-desc">Gom toàn bộ quy trình vào đúng 1 nút bấm. Khi chạy xong, nhãn trạng thái góc trên đổi xanh <strong>HOÀN TẤT</strong> để bạn hoặc Skydive bàn giao ngay sang Final Cut Pro / DaVinci Resolve.</div>
                 </div>
                 <div class="inline-row">
                   <button class="btn btn-sm" type="button" id="btnOpenPlaybook" onclick="openPlaybookModal()">Xem Skydive Playbook</button>
@@ -1461,7 +1461,7 @@
                 <label class="check-inline"><input type="checkbox" id="chkChainAi" checked /><span>1. Phân tích &amp; Tự động dựng AI (Gemini)</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainJudge" /><span>1b. Soi chéo Judge (Vòng 2 · B-Roll &amp; biểu cảm)</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainTidy" checked /><span>2. Dọn gọn Storyboard (Tidy up — bỏ trùng/lỗi)</span></label>
-                <label class="check-inline"><input type="checkbox" id="chkChainCapcut" checked /><span>3. Xuất Dự Án CapCut Desktop</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainCapcut" checked /><span>3. Xuất Final Cut (.fcpxml) Desktop</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainMp4" /><span>4. Xuất MP4 kèm lọc ồn &amp; -14 LUFS</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainHl" checked /><span>5. Tách 2–3 Highlight dọc 9:16</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainYt" checked /><span>6. Xuất Gói đăng YouTube (.txt)</span></label>
@@ -1486,7 +1486,7 @@
             <div class="pro-card">
               <div class="pro-card-title">2. Từ điển riêng cho Whisper &amp; AI</div>
               <div class="pro-card-desc">Ghi các tên sản phẩm, mã máy hoặc thuật ngữ hay bị nghe nhầm (cách nhau bởi dấu phẩy). Tự lưu cố định &amp; nạp vào cả Whisper lẫn Đạo diễn AI.</div>
-              <textarea id="inpWhisperDict" style="min-height:66px;font-size:12px;" placeholder="Ví dụ: Sony ZV-1, S-Log3, gimbal, balayage, keratin, CapCut Pro..."></textarea>
+              <textarea id="inpWhisperDict" style="min-height:66px;font-size:12px;" placeholder="Ví dụ: Sony ZV-1, S-Log3, gimbal, balayage, keratin, Final Cut Pro Pro..."></textarea>
               <div class="inline-row" style="justify-content:space-between;">
                 <span style="font-size:11px;color:var(--muted);" id="lblDictStatus">Chưa lưu từ điển</span>
                 <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="saveWhisperDict()">Lưu từ điển</button>
@@ -1516,13 +1516,13 @@
             </div>
 
             <div class="pro-card">
-              <div class="pro-card-title">4. Học ngược từ dự án CapCut bạn tự sửa tay</div>
-              <div class="pro-card-desc">Chọn 1 dự án CapCut bạn đã chỉnh theo gu (cắt ngắn hơn, đổi cỡ chữ/vị trí Y, chỉnh âm lượng) để AI tự nhớ cho các lần dựng sau.</div>
+              <div class="pro-card-title">4. Học ngược từ file .fcpxml Final Cut bạn tự sửa tay</div>
+              <div class="pro-card-desc">Trong Final Cut Pro chọn File → Export XML... (.fcpxml) sau khi tự sửa xong, rồi nạp vào đây để AI học gu cắt dựng của bạn.</div>
               <div class="inline-row">
                 <select id="selLearnDraft" style="flex:1;">
-                  <option value="">-- Chọn dự án CapCut trên máy --</option>
+                  <option value="">-- Chọn dự án .fcpxml gần đây --</option>
                 </select>
-                <button class="btn btn-sm" type="button" onclick="proPickLearnDraftFolder()">Thư mục khác</button>
+                <button class="btn btn-sm" type="button" onclick="proPickLearnDraftFolder()">Chọn file .fcpxml</button>
               </div>
               <div class="inline-row">
                 <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proRunLearnDraft()">Học thói quen dựng</button>
@@ -1585,10 +1585,10 @@
               <div class="pro-out" id="proOutXml"></div>
             </div>
 
-            <!-- 9. Smart Peak-Aligned SFX Library & External Packs (v2.9) -->
+            <!-- 9. Smart Peak-Aligned SFX Library & External Packs -> Final Cut Lane -2 (v2.9) -->
             <div class="pro-card" style="grid-column: 1 / -1;">
-              <div class="pro-card-title">9. Kho SFX cá nhân, Gói mở rộng (.zip) &amp; Canh đỉnh sóng âm (Peak-Aligned)</div>
-              <div class="pro-card-desc">Tự cắt tách âm thanh rời theo khoảng lặng (&ge;360ms), chống trùng SHA-256, tự phân loại motion &amp; canh chính xác đỉnh sóng âm (<em>whoosh / impact / click</em> khớp điểm chạm hình). Bạn cũng có thể thả gói <code>.zip</code> SFX rời vào thư mục <strong>SFX_Packs</strong> để app tự nhận mà không dính bản quyền vào repo.</div>
+              <div class="pro-card-title">9. Kho SFX cá nhân, Gói mở rộng (.zip) &amp; Canh đỉnh sóng âm (Final Cut Lane -2)</div>
+              <div class="pro-card-desc">Tự tách tiếng rời theo khoảng lặng (&ge;360ms), chống trùng SHA-256, đo đỉnh peak và <strong>gắn file WAV thật trực tiếp lên Lane -2 (audioRole=effects) trong Final Cut Pro</strong> (cùng trộn SFX khi Xuất MP4). Thả gói <code>.zip</code> SFX rời vào thư mục <strong>SFX_Packs</strong> để dùng ngay.</div>
               <label class="check-inline">
                 <input type="checkbox" id="chkSfxPeakAlign" checked onchange="saveSfxPeakPref()" />
                 <span>Canh mốc SFX theo đỉnh sóng âm (<strong>Peak-Aligned Anchor</strong> — tiếng gió/vuốt tự lấy đà trước điểm cắt)</span>
@@ -1685,7 +1685,7 @@
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this)closeSettings()">
     <div class="modal-card">
       <div class="panel-head">
-        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ v2.9</div>
+        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ FCP v2.9</div>
         <button class="icon-btn" onclick="closeSettings()">✕</button>
       </div>
 
@@ -1715,7 +1715,7 @@
 
       <label class="check-inline">
         <input type="checkbox" id="chkModalAutoExport" checked />
-        <span>Tự động xuất thẳng vào CapCut ngay sau khi Gemini dựng xong</span>
+        <span>Tự động xuất thẳng file Final Cut Pro (.fcpxml) sau khi Gemini dựng xong</span>
       </label>
 
       <label class="check-inline">
@@ -1725,7 +1725,7 @@
 
       <label class="check-inline">
         <input type="checkbox" id="chkJudge2Pass" />
-        <span>Soi chéo Judge (Vòng 2 — tự kiểm duyệt lại B-Roll, biểu cảm &amp; nhịp cắt trước khi xuất CapCut; tắt cho clip ngắn để nhanh hơn)</span>
+        <span>Soi chéo Judge (Vòng 2 — tự kiểm duyệt lại B-Roll, biểu cảm &amp; nhịp cắt trước khi xuất Final Cut Pro; tắt cho clip ngắn để nhanh hơn)</span>
       </label>
 
       <div>
@@ -1752,7 +1752,7 @@
   <!-- COMMAND PALETTE MODAL (Construct & Knowns Ctrl+K) -->
   <div class="modal-bg" id="cmdModal" onclick="if(event.target===this)closeCmdPalette()">
     <div class="modal-card cmd-card">
-      <input type="text" id="cmdSearch" placeholder="Tìm lệnh nhanh (Chọn thư mục, Tự động dựng, Đổi theme, Mở CapCut...)" oninput="renderCmdItems()" />
+      <input type="text" id="cmdSearch" placeholder="Tìm lệnh nhanh (Chọn thư mục, Tự động dựng, Đổi theme, Mở Final Cut Pro...)" oninput="renderCmdItems()" />
       <div class="cmd-list" id="cmdList"></div>
     </div>
   </div>
@@ -1762,7 +1762,7 @@
     <div class="modal-card">
       <div class="panel-title" style="color:var(--amber);" id="delogModalTitle">Thiếu file màu DeLog (.cube)</div>
       <div id="delogModalMsg" style="font-size:12.5px;color:var(--ink-2);line-height:1.55;">
-        Footage quay chuẩn LOG nhưng máy chưa có file LUT DeLog (.cube). Chọn file .cube để CAedit tự khôi phục màu chuẩn khi xuất CapCut.
+        Footage quay chuẩn LOG nhưng máy chưa có file LUT DeLog (.cube). Chọn file .cube để CAedit tự khôi phục màu chuẩn khi xuất Final Cut Pro.
       </div>
       <div class="inline-row" style="justify-content:flex-end;">
         <button class="btn btn-sm" onclick="dismissDeLogModal()" id="btnDelogLater">Để sau</button>
@@ -1835,36 +1835,36 @@
 
     const I18N = {
       vi: {
-        navStudio: 'Studio', navPacks: 'Bộ Chủ Đề', navDrafts: 'Dự án CapCut',
-        quickCmd: 'Lệnh nhanh', col1: 'Nguồn Footage & Kịch bản', col2: 'Đạo diễn AI & Xuất CapCut',
+        navStudio: 'Studio', navPacks: 'Bộ Chủ Đề', navDrafts: 'Dự án Final Cut',
+        quickCmd: 'Lệnh nhanh', col1: 'Nguồn Footage & Kịch bản', col2: 'Đạo diễn AI & Xuất Final Cut Pro',
         dataDir: 'Thư mục Data ↗', pickFolder: 'Chọn', pickHint: 'Chọn thư mục chứa video quay',
         modeLbl: 'Chế độ dựng', food: 'Ẩm thực', packAuto: 'Bộ Chủ Đề: Để AI tự đề xuất theo footage',
         viewPacks: 'Xem mẫu', briefLbl: 'Kịch bản / Ghi chú dựng (Brief)', importBrief: 'Nạp .TXT/.SRT',
         clear: 'Xóa', analyze: 'Phân tích Footage cục bộ', reanalyze: 'Phân tích lại Footage',
-        runAuto: '▶ Tự động Dựng & Xuất CapCut', runAutoNoExp: '▶ Tự động Dựng Kịch bản (Gemini)',
+        runAuto: '▶ Tự động Dựng & Xuất Final Cut Pro', runAutoNoExp: '▶ Tự động Dựng Kịch bản (Gemini)',
         copyAgent: 'Copy Lệnh AI Agent (Antigravity)', copyChat: 'Copy Prompt AI Chat (Gemini Web)',
-        agentHint: 'Dán lệnh vào Antigravity hoặc Claude: Agent tự đọc file phân tích, soi Contact Sheet, dựng timeline và xuất thẳng CapCut.',
+        agentHint: 'Dán lệnh vào Antigravity hoặc Claude: Agent tự đọc file phân tích, soi Contact Sheet, dựng timeline và xuất thẳng Final Cut Pro.',
         chatHint: 'Dán Prompt vào Gemini / ChatGPT Web kèm ảnh Contact Sheet, sau đó dán JSON trả về vào khung bên dưới.',
-        exportBtn: 'Xuất Dự Án CapCut', openCapcut: 'Mở CapCut ↗',
+        exportBtn: 'Xuất Final Cut (.fcpxml)', openCapcut: 'Mở Final Cut Pro ↗',
         emptyPlan: 'Chưa có kịch bản dựng (Timeline JSON)',
         stAroll: 'Cảnh chính', stBroll: 'B-Roll phủ', stText: 'Chữ & Callout', stSfx: 'Âm thanh SFX',
-        draftsTitle: 'Dự án CapCut gần đây trên máy', openDraftBtn: 'Mở thư mục',
+        draftsTitle: 'Dự án Final Cut Pro (.fcpxml) gần đây', openDraftBtn: 'Mở thư mục',
       },
       en: {
-        navStudio: 'Studio', navPacks: 'Theme Packs', navDrafts: 'CapCut Drafts',
-        quickCmd: 'Commands', col1: 'Footage & Script', col2: 'AI Director & CapCut Export',
+        navStudio: 'Studio', navPacks: 'Theme Packs', navDrafts: 'Final Cut Pro Drafts',
+        quickCmd: 'Commands', col1: 'Footage & Script', col2: 'AI Director & Final Cut Pro Export',
         dataDir: 'Data Folder ↗', pickFolder: 'Browse', pickHint: 'Select footage folder',
         modeLbl: 'Edit Mode', food: 'Food', packAuto: 'Theme Pack: Auto-select by AI',
         viewPacks: 'Browse', briefLbl: 'Script / Director Brief', importBrief: 'Import .TXT/.SRT',
         clear: 'Clear', analyze: 'Analyze Footage Locally', reanalyze: 'Re-analyze Footage',
-        runAuto: '▶ Auto Direct & Export CapCut', runAutoNoExp: '▶ Auto Direct Plan (Gemini)',
+        runAuto: '▶ Auto Direct & Export Final Cut Pro', runAutoNoExp: '▶ Auto Direct Plan (Gemini)',
         copyAgent: 'Copy AI Agent Command (Antigravity)', copyChat: 'Copy AI Chat Prompt (Gemini Web)',
-        agentHint: 'Paste into Antigravity or Claude: Agent reads analysis, inspects Contact Sheets, builds timeline & exports to CapCut.',
+        agentHint: 'Paste into Antigravity or Claude: Agent reads analysis, inspects Contact Sheets, builds timeline & exports to Final Cut Pro.',
         chatHint: 'Paste Prompt + Contact Sheets into Gemini / ChatGPT Web, then paste the returned JSON below.',
-        exportBtn: 'Export CapCut Project', openCapcut: 'Open CapCut ↗',
+        exportBtn: 'Export Final Cut Pro Project', openCapcut: 'Open Final Cut Pro ↗',
         emptyPlan: 'No Timeline Plan Loaded',
         stAroll: 'Main A-Roll', stBroll: 'B-Roll Overlays', stText: 'Text Callouts', stSfx: 'SFX Events',
-        draftsTitle: 'Recent CapCut Projects on This Machine', openDraftBtn: 'Open Folder',
+        draftsTitle: 'Recent Final Cut Pro Projects on This Machine', openDraftBtn: 'Open Folder',
       }
     };
 
@@ -1916,7 +1916,7 @@
       $('btnImportBrief').textContent = tr('importBrief');
       $('btnClearBrief').textContent = tr('clear');
       $('btnExportCapcut').textContent = tr('exportBtn');
-      $('btnQuickLaunchCapCut').textContent = tr('openCapcut');
+      $('btnQuickLaunchFinal Cut Pro').textContent = tr('openCapcut');
       $('emptyPlanTitle').textContent = tr('emptyPlan');
       $('lblStAroll').textContent = tr('stAroll');
       $('lblStBroll').textContent = tr('stBroll');
@@ -1982,7 +1982,7 @@
       if ($('btnExportMp4')) $('btnExportMp4').disabled = !state.validPlan || state.isRunning;
       $('apiStatusDot').classList.toggle('ready', state.geminiKeySet);
       $('geminiKeyHint').textContent = state.geminiKeySet
-        ? `Gemini (${state.geminiModel}) sẵn sàng · 1 chạm phân tích, dựng & đưa thẳng vào CapCut.`
+        ? `Gemini (${state.geminiModel}) sẵn sàng · 1 chạm phân tích, dựng & đưa thẳng vào Final Cut Pro.`
         : 'Chưa gắn Gemini API Key — bấm "API Key" bên phải để bật chế độ tự động 1-Click.';
       $('statusPulse').classList.toggle('running', state.isRunning);
     }
@@ -2173,7 +2173,7 @@
       $('draftCountBadge').textContent = state.drafts.length;
       const box = $('draftsList');
       if (!state.drafts.length) {
-        box.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted);">Chưa tìm thấy dự án CapCut nào trong thư mục Drafts.</div>`;
+        box.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted);">Chưa tìm thấy dự án Final Cut Pro nào trong thư mục Drafts.</div>`;
         return;
       }
       box.innerHTML = '';
@@ -2308,10 +2308,10 @@
       toast(state.validPlan ? 'Đã nạp kịch bản JSON hợp lệ!' : 'Nội dung chưa phải JSON timeline hợp lệ.');
     }
 
-    async function exportCapCut() {
+    async function exportFinal Cut Pro() {
       if (!hasApi() || !state.validPlan) return;
       const r = await window.pywebview.api.export_capcut($('jsonInput').value, $('packSelect').value);
-      if (r && !r.ok) toast(r.error || 'Lỗi xuất CapCut.');
+      if (r && !r.ok) toast(r.error || 'Lỗi xuất Final Cut Pro.');
       else { state.isRunning = true; refreshButtons(); }
     }
 
@@ -2353,10 +2353,10 @@
       if (r && !r.ok) toast(r.error || 'Chưa có file project.md.');
     }
 
-    async function launchCapCut() {
+    async function launchFinal Cut Pro() {
       if (!hasApi()) return;
       const r = await window.pywebview.api.launch_capcut();
-      toast(r && r.ok ? 'Đang mở CapCut Desktop...' : (r?.error || 'Hãy mở CapCut thủ công.'));
+      toast(r && r.ok ? 'Đang mở Final Cut Pro...' : (r?.error || 'Hãy mở Final Cut Pro thủ công.'));
     }
 
     async function importDeLog(fromMissing) {
@@ -2378,7 +2378,7 @@
 
     async function revealContactSheets() { if (hasApi()) await window.pywebview.api.reveal_contact_sheets(); }
     async function openDataRoot() { if (hasApi() && state.dataRoot) await window.pywebview.api.open_path(state.dataRoot); }
-    async function openCapCutRoot() { if (hasApi() && state.capcutRoot) await window.pywebview.api.open_path(state.capcutRoot); }
+    async function openFinal Cut ProRoot() { if (hasApi() && state.capcutRoot) await window.pywebview.api.open_path(state.capcutRoot); }
     async function openAnyPath(p) { if (hasApi() && p) await window.pywebview.api.open_path(p); }
 
     async function refreshDrafts() {
@@ -2494,11 +2494,11 @@
     /* ---- Command Palette (Ctrl+K) ---- */
     const COMMANDS = [
       { label: 'Chọn thư mục footage video', hint: 'Step 01', run: () => pickFolder() },
-      { label: 'Tự động Dựng & Xuất CapCut (Gemini API)', hint: '1-Click', run: () => runGeminiDirect() },
+      { label: 'Tự động Dựng & Xuất Final Cut Pro (Gemini API)', hint: '1-Click', run: () => runGeminiDirect() },
       { label: 'Phân tích Footage cục bộ', hint: 'Local AI', run: () => startAnalysis() },
       { label: 'Nạp file kịch bản (.TXT / .SRT)', hint: 'Brief', run: () => importBriefFile() },
-      { label: 'Xuất Dự Án CapCut từ JSON hiện tại', hint: 'Export', run: () => exportCapCut() },
-      { label: 'Mở CapCut Desktop', hint: 'CapCut', run: () => launchCapCut() },
+      { label: 'Xuất Final Cut (.fcpxml) từ JSON hiện tại', hint: 'Export', run: () => exportFinal Cut Pro() },
+      { label: 'Mở Final Cut Pro Desktop', hint: 'Final Cut Pro', run: () => launchFinal Cut Pro() },
       { label: 'Đổi giao diện Sáng / Tối', hint: 'Theme', run: () => toggleTheme() },
       { label: 'Mở Cài đặt Gemini API Key', hint: 'Settings', run: () => openSettings() },
       { label: 'Cài / Đổi file màu DeLog (.cube)', hint: 'DeLog', run: () => importDeLog(false) },
@@ -2582,11 +2582,11 @@
               renderRightCenter();
             }
 
-            // When CapCut export succeeds, refresh Drafts + reveal quick Launch CapCut button!
+            // When Final Cut Pro export succeeds, refresh Drafts + reveal quick Launch Final Cut Pro button!
             if (s.export_seq && s.export_seq > state.lastExportSeq) {
               state.lastExportSeq = s.export_seq;
               $('btnOpenCapcutDone').style.display = 'inline-flex';
-              toast('Hoàn tất! Dự án đã có sẵn trong CapCut Desktop.');
+              toast('Hoàn tất! Dự án đã có sẵn trong Final Cut Pro.');
               refreshDrafts();
             }
             if (s.mp4_export_seq && s.mp4_export_seq > state.lastMp4Seq) {
@@ -2621,7 +2621,7 @@
       if (sel.value !== (selectedId || 'auto')) sel.value = 'auto';
     }
 
-    async function scanCapCutFonts() {
+    async function scanFinal Cut ProFonts() {
       if (!hasApi()) return;
       const btn = $('btnScanFonts');
       const old = btn.textContent;
@@ -2630,7 +2630,7 @@
         const r = await window.pywebview.api.list_capcut_fonts();
         if (r && r.ok && Array.isArray(r.fonts)) {
           renderFontOptions(r.fonts, state.fontOverride);
-          toast(`Đã nạp ${r.fonts.length} font CapCut (gồm font Việt hóa & font trên máy)!`);
+          toast(`Đã nạp ${r.fonts.length} font Final Cut Pro (gồm font Việt hóa & font trên máy)!`);
         }
       } finally {
         btn.textContent = old;
@@ -2725,7 +2725,7 @@
       const sel = $('selLearnDraft');
       if (sel && Array.isArray(state.drafts)) {
         const cur = sel.value;
-        sel.innerHTML = '<option value="">-- Chọn dự án CapCut trên máy --</option>';
+        sel.innerHTML = '<option value="">-- Chọn dự án .fcpxml gần đây --</option>';
         state.drafts.forEach((d) => {
           const opt = document.createElement('option');
           opt.value = d.path;
@@ -2783,7 +2783,7 @@
         Number($('selBeatsPerCut').value || 2), 45.0, $('packSelect').value
       );
       if (r && r.ok) {
-        box.textContent = `Xong! BPM: ${r.bpm} (${r.detector}) · ${r.cut_count} cảnh · ${r.duration_sec}s.\nKịch bản đã nạp sẵn sang tab Studio — bấm 'Xuất Dự Án CapCut' để mở ngay!`;
+        box.textContent = `Xong! BPM: ${r.bpm} (${r.detector}) · ${r.cut_count} cảnh · ${r.duration_sec}s.\nKịch bản đã nạp sẵn sang tab Studio — bấm 'Xuất Final Cut (.fcpxml)' để mở ngay!`;
         toast(`Beat-Sync xong (${r.bpm} BPM, ${r.cut_count} cảnh)!`);
       } else {
         box.textContent = `Lỗi: ${(r && r.error) || 'Không dựng được Beat-Sync.'}`;
@@ -2792,7 +2792,7 @@
 
     async function proPickLearnDraftFolder() {
       if (!hasApi()) return;
-      const r = await window.pywebview.api.pick_any_folder();
+      const r = await window.pywebview.api.pick_any_file('fcpxml');
       if (r && r.ok && r.path) {
         const sel = $('selLearnDraft');
         const opt = document.createElement('option');
@@ -2804,7 +2804,7 @@
     async function proRunLearnDraft() {
       if (!hasApi()) return;
       const dp = $('selLearnDraft').value;
-      if (!dp) return toast('Hãy chọn 1 dự án CapCut đã chỉnh sửa tay!');
+      if (!dp) return toast('Hãy chọn 1 dự án Final Cut Pro đã chỉnh sửa tay!');
       const box = $('proOutLearn');
       box.textContent = 'Đang đọc và học thói quen dựng...';
       box.classList.add('show');
@@ -2852,7 +2852,7 @@
       renderRightCenter();
       refreshButtons();
       switchTab('studio', $('navStudio'));
-      toast(`Đã nạp ${h.name} (9:16) vào Studio — bấm Xuất Dự Án CapCut!`);
+      toast(`Đã nạp ${h.name} (9:16) vào Studio — bấm Xuất Final Cut (.fcpxml)!`);
     }
 
     async function proRunYoutubePkg() {
@@ -3277,13 +3277,19 @@
       if (hasApi() && t) { await window.pywebview.api.write_clipboard(t); toast('Đã copy Skydive Playbook!'); }
     }
 
+    async function launchFcpWithFile(xmlPath) {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.launch_capcut(xmlPath);
+      if (r && r.ok) toast('Đang gửi ' + (xmlPath.split('/').pop() || 'FCPXML') + ' vào Final Cut Pro!');
+      else toast((r && r.error) || 'Không mở được Final Cut Pro.');
+    }
+
 
     async function saveSfxPeakPref() {
       state.sfxPeakAlign = $('chkSfxPeakAlign').checked;
       if (hasApi()) await window.pywebview.api.save_settings({ sfx_peak_align: state.sfxPeakAlign });
-      toast(state.sfxPeakAlign ? 'Đã bật Canh đỉnh sóng âm (Peak-Aligned SFX)!' : 'Đã tắt canh đỉnh SFX (đặt theo đầu file).');
+      toast(state.sfxPeakAlign ? 'Đã bật Canh đỉnh sóng âm (Peak-Aligned SFX)!' : 'Đã tắt canh đỉnh SFX.');
     }
-
     async function refreshSfxSummary(forceReload = false) {
       if (!hasApi()) return;
       const r = await window.pywebview.api.pro_sfx_summary(Boolean(forceReload));
@@ -3291,7 +3297,6 @@
         $('lblSfxLibStats').textContent = `Kho riêng: ${r.personal_ready} sẵn sàng (${r.personal_review} chờ duyệt) · Gói .zip: ${r.packs_count} gói (${r.packs_sounds} âm)`;
       }
     }
-
     async function proImportSfxFolder() {
       if (!hasApi()) return;
       const box = $('proOutSfxLib');
@@ -3303,11 +3308,8 @@
         box.textContent = `Hoàn tất! Đọc ${r.files} file -> +${r.added} mẫu mới (${r.ready} sẵn sàng, ${r.review} cần duyệt, ${r.duplicates} trùng, bỏ ${r.long_skipped} đoạn >8s).\nLưu tại: ${r.library_dir}`;
         refreshSfxSummary(true);
         toast(`Đã nhập +${r.added} mẫu SFX vào kho cá nhân!`);
-      } else {
-        box.textContent = 'Lỗi: ' + (r.error || 'Không nhập được kho SFX.');
-      }
+      } else { box.textContent = 'Lỗi: ' + (r.error || 'Không nhập được kho SFX.'); }
     }
-
     async function proImportSfxFile() {
       if (!hasApi()) return;
       const box = $('proOutSfxLib');
@@ -3319,15 +3321,12 @@
         box.textContent = `Hoàn tất! +${r.added} mẫu mới (${r.ready} sẵn sàng, ${r.review} cần duyệt).`;
         refreshSfxSummary(true);
         toast(`Đã nhập +${r.added} mẫu SFX!`);
-      } else {
-        box.textContent = 'Lỗi: ' + (r.error || 'Không nhập được file SFX.');
-      }
+      } else { box.textContent = 'Lỗi: ' + (r.error || 'Không nhập được file SFX.'); }
     }
-
     async function proOpenSfxPacks() {
       if (hasApi()) {
         await window.pywebview.api.pro_sfx_open_packs_dir();
-        toast('Thả gói .zip SFX (ví dụ Auto-SFX-AMANFX-01.zip) vào thư mục vừa mở rồi bấm Làm mới kho!');
+        toast('Thả gói .zip SFX vào thư mục vừa mở rồi bấm Làm mới kho!');
       }
     }
 

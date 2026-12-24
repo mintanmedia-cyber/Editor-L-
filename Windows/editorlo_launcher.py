@@ -57,8 +57,8 @@ def _resolve_install_root() -> Path:
 def _resolve_live_dir() -> Path:
     custom = os.environ.get("CAEDIT_DATA_DIR", "").strip()
     if custom:
-        return Path(custom).expanduser() / "App_Live"
-    return Path.home() / "Documents" / "CAedit_Data" / "App_Live"
+        return Path(custom).expanduser() / "App_Live_FCP"
+    return Path.home() / "Documents" / "CAedit_Data" / "App_Live_FCP"
 
 
 def _load_and_run_caedit(code_root: Path, is_live: bool) -> None:

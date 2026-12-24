@@ -1,5 +1,5 @@
 ====================================================================
-  SKYDIVE PLAYBOOK — PHỐI HỢP SKYDIVE VỚI EDITOR LỎ v2.9.0
+  SKYDIVE PLAYBOOK — PHỐI HỢP SKYDIVE VỚI EDITOR LỎ v2.8.0
 ====================================================================
 
 1) QUY TẮC AN TOÀN BẮT BUỘC (Đọc / dán cho Skydive trước khi giao việc)
@@ -9,7 +9,7 @@
 - Nếu nhãn hiện [CẦN KIỂM TRA] (ví dụ thiếu LUT .cube hoặc lỗi API), DỪNG LẠI và báo cho người dùng.
 
 2) CÁCH DÙNG NHANH NHẤT (1 NÚT DUY NHẤT — AUTO CHAIN)
-- Bước 1: Mở cửa sổ Editor Lỏ v2.9.0 (phóng to rõ màn hình).
+- Bước 1: Mở cửa sổ Editor Lỏ v2.8.0 (phóng to rõ màn hình).
 - Bước 2: Chọn thư mục footage (ô "Chọn thư mục chứa video quay" ở tab Studio) hoặc gõ lệnh vào ô "Lệnh nhanh / Giọng nói" trên thanh đầu app.
 - Bước 3: Chuyển sang tab "Công cụ Pro" -> mục "Chạy chuỗi 1 chạm (Auto Chain)" -> tích các bước muốn chạy -> bấm nút "CHẠY CHUỖI 1 CHẠM".
 - Bước 4: Quan sát nhãn trạng thái góc trên: [ĐANG CHẠY] -> chờ chuyển xanh [HOÀN TẤT].

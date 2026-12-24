@@ -103,12 +103,12 @@ def auto_detect_git_remote(search_dirs: List[Path]) -> str:
 
 def get_live_root() -> Path:
     from platform_compat import get_caedit_data_root
-    return get_caedit_data_root() / "App_Live"
+    return get_caedit_data_root() / "App_Live_FCP"
 
 
 def get_backup_root() -> Path:
     from platform_compat import get_caedit_data_root
-    return get_caedit_data_root() / "App_Live_backup"
+    return get_caedit_data_root() / "App_Live_FCP_backup"
 
 
 def read_version_json(root_dir: Path) -> Dict[str, Any]:
@@ -231,7 +231,7 @@ def _preflight_validate_staging(stage_dir: Path) -> Tuple[bool, str, int]:
         stage_dir / "Windows" / "caedit_win.py",
         stage_dir / "Windows" / "ui" / "index.html",
         stage_dir / "Engine" / "pipeline.py",
-        stage_dir / "Engine" / "capcut_engine.py",
+        stage_dir / "Engine" / "fcpxml_engine.py",
     ]
     for rf in required_files:
         if not rf.is_file() or rf.stat().st_size < 100:
@@ -305,7 +305,7 @@ def apply_ota_update(
         # Copy only lightweight mutable app code into App_Live_staging (never touches user models/prefs/LUTs!)
         live_root = get_live_root()
         backup_root = get_backup_root()
-        staging_root = live_root.parent / "App_Live_staging"
+        staging_root = live_root.parent / "App_Live_FCP_staging"
         if staging_root.exists():
             shutil.rmtree(staging_root, ignore_errors=True)
         staging_root.mkdir(parents=True, exist_ok=True)
@@ -321,7 +321,7 @@ def apply_ota_update(
                 staging_root / "Skills" / "caedit-director",
                 dirs_exist_ok=True,
             )
-        for single_f in ("version.json", "README.md", "AGENTS.md", "Skydive_Playbook.txt"):
+        for single_f in ("version.json", "README.md", "AGENTS.md", "Skydive_FCP_Playbook.txt"):
             sf = code_src / single_f
             if sf.is_file():
                 shutil.copy2(sf, staging_root / single_f)

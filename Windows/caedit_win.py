@@ -30,7 +30,7 @@ import traceback
 from typing import Any, Dict, List, Optional
 import webbrowser
 
-APP_VERSION = "2.9.0"
+APP_VERSION = "2.9.0-fcp"
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 
@@ -96,6 +96,7 @@ from smart_workflow import (  # noqa: E402
 )
 from editorial_judge import build_judge_review_prompt  # noqa: E402
 from sfx_engine import get_sfx_library_summary, get_sfx_packs_dir, import_sfx_source  # noqa: E402
+from fcpxml_engine import build_fcpxml_project, get_fcp_projects_root, learn_from_fcp_xml  # noqa: E402
 from ota_updater import (  # noqa: E402
     apply_ota_update,
     auto_detect_git_remote,
@@ -529,6 +530,7 @@ class CAeditBridge:
         self.agent_status: str = "READY"
         self.agent_status_note: str = "Sẵn sàng nhận lệnh"
         self.last_chain_report: str = ""
+        self.last_fcpxml_path: str = ""
         self.auto_export_capcut: bool = bool(prefs.get("auto_export_capcut", True))
         self.sfx_mode: str = str(prefs.get("sfx_mode") or "auto").strip()
         self.custom_sfx: str = str(prefs.get("custom_sfx") or "").strip()
@@ -886,28 +888,25 @@ class CAeditBridge:
             "default_target": "auto_gemini" if self.gemini_api_key else "ai_agent",
             "data_root": str(self.data_root),
             "models_dir": str(get_models_dir()),
-            "capcut_drafts_root": str(get_capcut_drafts_root()),
+            "capcut_drafts_root": str(get_fcp_projects_root()),
             "theme_packs": packs,
             "drafts": self.list_capcut_drafts(),
             "logs": list(self.logs),
         }
 
     def list_capcut_drafts(self) -> List[Dict[str, Any]]:
-        root = get_capcut_drafts_root()
+        """List recent Final Cut Pro (.fcpxml) projects exported by Editor Lo FCP."""
+        root = get_fcp_projects_root()
         out: List[Dict[str, Any]] = []
         if not root.is_dir():
             return out
         try:
-            dirs = [
-                d for d in root.iterdir()
-                if d.is_dir() and ((d / "draft_content.json").is_file() or (d / "draft_info.json").is_file())
-            ]
-            dirs.sort(key=lambda p: p.stat().st_mtime, reverse=True)
-            for d in dirs[:25]:
-                st = d.stat()
+            xmls = sorted(root.rglob("*.fcpxml"), key=lambda p: p.stat().st_mtime, reverse=True)
+            for xf in xmls[:30]:
+                st = xf.stat()
                 out.append({
-                    "name": d.name,
-                    "path": str(d),
+                    "name": xf.stem,
+                    "path": str(xf),
                     "mtime": time.strftime("%d/%m/%Y %H:%M", time.localtime(st.st_mtime)),
                 })
         except Exception:
@@ -1273,7 +1272,7 @@ Hãy đóng vai **Đạo diễn & Tổng biên tập dựng phim chuyên nghiệ
 1. Đọc toàn bộ `{analysis_path}` + mở xem ảnh Contact Sheet. Dùng `extract-frame` cho các góc quan trọng cần đặt chữ gọn sạch.
 2. Lập kịch bản `{plan_path}` chuẩn xác cho MỌI chế độ: không cụt giữa câu, BẮT BUỘC chọn đoạn `BEST_SMOOTH` mượt nét trong mỗi clip B-Roll (tuyệt đối tránh vùng `AVOID_FAIL` giật/mờ ở đầu clip, ưu tiên đoạn hoàn hảo phía sau), không đặt transition ẩn dưới B-Roll, đóng chữ đúng nhịp bằng `end_keyword`.
 3. Xuất sang CapCut bằng:
-   `"{py_exe}" "{ENGINE_DIR / 'capcut_engine.py'}" --plan "{plan_path}" --template "{self.data_root / 'CapCut_Templates' / 'Sample_Draft'}" --output-root "{capcut_root}" --live`
+   `"{py_exe}" "{ENGINE_DIR / 'fcpxml_engine.py'}" --plan "{plan_path}" --template "{self.data_root / 'CapCut_Templates' / 'Sample_Draft'}" --output-root "{capcut_root}" --live`
 4. Chạy hậu kiểm `qc-draft` đảm bảo `qc_passed: true` và cập nhật bộ nhớ phiên tại `{cache_dir / 'project.md'}`.
 5. (Tùy chọn xuất thêm MP4 trực tiếp chuẩn video-use 6 Hard Rules — 30ms audio fade, cân màu ±8%, nối lossless -c copy, phụ đề đốt LAST):
    `"{py_exe}" "{ENGINE_DIR / 'videouse_render.py'}" --plan "{plan_path}" --out "{mp4_out_path}" --grade auto --captions 2word_auto`
@@ -1420,77 +1419,59 @@ LOCAL AI CONTEXT DATA:
         return {"ok": True, "prompt": prompt}
 
     def export_capcut(self, raw_json: str, theme_pack_id: str) -> Dict[str, Any]:
+        """Export Director JSON directly to native Apple FCPXML v1.10 for Final Cut Pro."""
         if self.is_running:
             return {"ok": False, "error": "Đang có tiến trình chạy."}
         obj = _extract_json_object(raw_json, folder_path=self.current_folder)
         if obj is None:
             return {"ok": False, "error": "JSON chưa hợp lệ hoặc thiếu trường 'timeline'."}
 
-        tmp_plan = Path(tempfile.gettempdir()) / f"caedit_win_plan_{os.getpid()}.json"
-        tmp_plan.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
-
-        tpl_path = self.data_root / "CapCut_Templates" / "Sample_Draft"
-        if not tpl_path.is_dir():
-            tpl_path = APP_ROOT / "Workspace" / "CapCut_Templates" / "Sample_Draft"
-        out_root = get_capcut_drafts_root()
-
-        cmd = [
-            self._python_exe(), "-u",
-            str(ENGINE_DIR / "capcut_engine.py"),
-            "--plan", str(tmp_plan),
-            "--template", str(tpl_path),
-            "--output-root", str(out_root),
-            "--live",
-        ]
         self.is_running = True
-        self.current_phase = "Đang xuất dự án CapCut..."
-        self._append_log(f"[ENGINE] Đang xuất dự án '{obj.get('project_name', 'CAedit_Project')}' vào CapCut...")
+        self.agent_status = "RUNNING"
+        self.current_phase = "Đang xuất dự án Final Cut Pro (.fcpxml)..."
+        self._append_log(f"[FCPXML] Đang xuất '{obj.get('project_name', 'EditorLo_FCP')}' sang định dạng Final Cut Pro v1.10...")
 
         def _worker() -> None:
             try:
-                creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if IS_WIN else 0
-                export_env = self._build_env(theme_pack_id)
-                export_env["CAEDIT_LIVE_FROM_GUI"] = "1"
-                proc = subprocess.Popen(
-                    cmd,
-                    env=export_env,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    creationflags=creationflags,
+                out_root = get_fcp_projects_root()
+                os.environ["EDITORLO_SFX_MODE"] = self.sfx_mode
+                os.environ["EDITORLO_SFX_PEAK_ALIGN"] = "1" if self.sfx_peak_align else "0"
+                res = build_fcpxml_project(
+                    plan=obj,
+                    output_root=out_root,
+                    font_override=self.font_override,
+                    text_contrast=self.text_contrast,
+                    save_snapshot=True,
                 )
-                self.active_proc = proc
-                assert proc.stdout is not None
-                for line in proc.stdout:
-                    s = line.rstrip()
-                    if s:
-                        self._append_log(s)
-                rc = proc.wait()
-                if rc == 0:
-                    self.export_seq += 1
-                    self.last_error = ""
-                    self.current_phase = "Xuất CapCut hoàn tất"
-                    try:
-                        self._write_session_md(obj, capcut_draft_name=str(obj.get("project_name") or "EditorLo_Project"))
-                    except Exception:
-                        pass
-                    self._append_log("[OK] Đã xuất dự án CapCut thành công! Mở CapCut lên chỉnh ngay.")
-                else:
-                    self.last_error = f"Xuất CapCut lỗi (mã {rc})"
-                    self.current_phase = "Xuất CapCut lỗi"
-                    self._append_log(f"[ERROR] Xuất CapCut lỗi (mã {rc})")
+                fcpxml_p = str(res["fcpxml_path"])
+                if self.current_folder and self.current_folder.is_dir():
+                    ac = self.current_folder / "Analysis_Cache"
+                    ac.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(fcpxml_p, ac / Path(fcpxml_p).name)
+                self.last_fcpxml_path = fcpxml_p
+                self.export_seq += 1
+                self.last_error = ""
+                self.agent_status = "DONE"
+                self.agent_status_note = f"Đã xuất {Path(fcpxml_p).name}"
+                self.current_phase = "Xuất Final Cut Pro (.fcpxml) hoàn tất"
+                self.current_stage = f"{Path(fcpxml_p).name} · {res['aroll_count']} A-Roll · {res['broll_count']} B-Roll · {res['title_count']} Title"
+                try:
+                    self._write_session_md(obj, capcut_draft_name=str(res["project_name"]))
+                except Exception:
+                    pass
+                self._append_log(f"[OK] Đã xuất FCPXML thành công -> {fcpxml_p}")
+                self._append_log("[TIP] Bấm 'Mở Final Cut Pro' để nạp thẳng Magnetic Timeline vào Library của bạn!")
             except Exception as exc:
-                self._append_log(f"[ERROR] Lỗi xuất CapCut: {exc}")
+                self.last_error = str(exc)
+                self.agent_status = "NEEDS_REVIEW"
+                self.current_phase = "Xuất Final Cut Pro lỗi"
+                self._append_log(f"[ERROR] Lỗi xuất FCPXML: {exc}")
             finally:
-                tmp_plan.unlink(missing_ok=True)
                 self.active_proc = None
                 self.is_running = False
 
         threading.Thread(target=_worker, daemon=True).start()
         return {"ok": True}
-
 
     def refresh_drafts(self) -> List[Dict[str, Any]]:
         return self.list_capcut_drafts()
@@ -1540,26 +1521,20 @@ LOCAL AI CONTEXT DATA:
             items.append({"path": str(p), "name": p.name, "data_url": data_url})
         return {"ok": True, "items": items}
 
-    def launch_capcut(self) -> Dict[str, Any]:
+    def launch_capcut(self, fcpxml_path: str = "") -> Dict[str, Any]:
+        """Open Final Cut Pro on macOS (automatically importing the latest or selected .fcpxml!)."""
         try:
-            if IS_WIN:
-                local_app = os.environ.get("LOCALAPPDATA", "")
-                candidates = [
-                    Path(local_app) / "CapCut" / "Apps" / "CapCut.exe",
-                    Path(local_app) / "CapCut" / "CapCut.exe",
-                    Path(r"C:\Program Files\CapCut\CapCut.exe"),
-                ]
-                for exe in candidates:
-                    if exe.is_file():
-                        subprocess.Popen([str(exe)], close_fds=True)
-                        return {"ok": True, "launched": str(exe)}
-                return {"ok": False, "error": "Không tìm thấy CapCut.exe tự động. Hãy mở CapCut từ Desktop / Start Menu."}
+            target = str(fcpxml_path or self.last_fcpxml_path or "").strip()
             if sys.platform == "darwin":
-                subprocess.Popen(["open", "-a", "CapCut"])
-                return {"ok": True, "launched": "CapCut.app"}
-            return {"ok": False, "error": "Nền tảng chưa hỗ trợ mở CapCut tự động."}
+                if target and Path(target).is_file():
+                    subprocess.Popen(["open", "-a", "Final Cut Pro", target])
+                    self._append_log(f"[FCP] Đang gửi {Path(target).name} trực tiếp vào Final Cut Pro...")
+                    return {"ok": True, "launched": f"Final Cut Pro ({Path(target).name})"}
+                subprocess.Popen(["open", "-a", "Final Cut Pro"])
+                return {"ok": True, "launched": "Final Cut Pro.app"}
+            return {"ok": False, "error": "Phiên bản này dành riêng cho Final Cut Pro trên macOS."}
         except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+            return {"ok": False, "error": f"Không mở được Final Cut Pro (kiểm tra đã cài trong /Applications chưa): {exc}"}
 
     def _run_subprocess_streaming(self, cmd: List[str], env: Dict[str, str], parse_pipeline: bool = False) -> int:
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if IS_WIN else 0
@@ -1926,35 +1901,33 @@ LOCAL AI CONTEXT DATA:
                 # Step 3: Optionally export directly to CapCut Desktop in the same 1-click flow
                 if auto_export:
                     self.current_phase = "Bước 3/3 · Đang xuất thẳng sang CapCut Desktop"
-                    self.current_stage = "Gắn DeLog LUT, phụ đề tiếng Việt, chuyển cảnh & SFX..."
-                    tmp_plan = Path(tempfile.gettempdir()) / f"caedit_auto_plan_{os.getpid()}.json"
-                    tmp_plan.write_text(pretty_json, encoding="utf-8")
-                    tpl_path = self.data_root / "CapCut_Templates" / "Sample_Draft"
-                    if not tpl_path.is_dir():
-                        tpl_path = APP_ROOT / "Workspace" / "CapCut_Templates" / "Sample_Draft"
-                    out_root = get_capcut_drafts_root()
-                    exp_cmd = [
-                        self._python_exe(), "-u",
-                        str(ENGINE_DIR / "capcut_engine.py"),
-                        "--plan", str(tmp_plan),
-                        "--template", str(tpl_path),
-                        "--output-root", str(out_root),
-                        "--live",
-                    ]
-                    rc2 = self._run_subprocess_streaming(exp_cmd, export_env, parse_pipeline=False)
-                    if rc2 != 0:
-                        raise RuntimeError(f"Xuất dự án CapCut lỗi (mã {rc2}).")
+                    self.current_stage = "Đóng gói FCPXML v1.10 Magnetic Timeline (A-Roll, B-Roll, Title, Marker)..."
+                    out_root = get_fcp_projects_root()
+                    os.environ["EDITORLO_SFX_MODE"] = self.sfx_mode
+                    os.environ["EDITORLO_SFX_PEAK_ALIGN"] = "1" if self.sfx_peak_align else "0"
+                    fcp_res = build_fcpxml_project(
+                        plan=plan_obj,
+                        output_root=out_root,
+                        font_override=self.font_override,
+                        text_contrast=self.text_contrast,
+                        save_snapshot=True,
+                    )
+                    self.last_fcpxml_path = str(fcp_res["fcpxml_path"])
+                    try:
+                        shutil.copy2(self.last_fcpxml_path, cache_dir / Path(self.last_fcpxml_path).name)
+                    except Exception:
+                        pass
                     self.progress_current = 3
                     self.export_seq += 1
                     try:
-                        self._write_session_md(plan_obj, capcut_draft_name=str(plan_obj.get("project_name") or "EditorLo_Project"))
+                        self._write_session_md(plan_obj, capcut_draft_name=str(fcp_res["project_name"]))
                     except Exception:
                         pass
-                    self.current_phase = "Hoàn tất · Dự án đã sẵn sàng trong CapCut"
-                    self.current_stage = "Bấm 'Mở CapCut' để rà soát và tinh chỉnh lại"
+                    self.current_phase = "Hoàn tất · Dự án Final Cut Pro (.fcpxml) đã sẵn sàng"
+                    self.current_stage = f"Bấm 'Mở Final Cut Pro' để nạp ngay {Path(self.last_fcpxml_path).name}"
                     self.agent_status = "DONE"
-                    self.agent_status_note = "Hoàn tất · Dự án CapCut đã sẵn sàng"
-                    self._append_log("[OK] Hoàn tất 1-Click: Dự án đã được tạo trong CapCut Desktop!")
+                    self.agent_status_note = f"Hoàn tất · {Path(self.last_fcpxml_path).name}"
+                    self._append_log(f"[OK] Hoàn tất 1-Click: Đã xuất {self.last_fcpxml_path} cho Final Cut Pro!")
                 else:
                     self.agent_status = "DONE"
                     self.agent_status_note = "Đã dựng xong kịch bản"
@@ -1996,8 +1969,34 @@ LOCAL AI CONTEXT DATA:
         self.last_project_md = str(out_md)
 
     def list_capcut_fonts(self) -> Dict[str, Any]:
+        """List Vietnamese-ready macOS system & Final Cut Pro fonts (~/Library/Fonts + /Library/Fonts + bundled)."""
         try:
-            fonts = list_available_capcut_fonts()
+            seen = set()
+            fonts: List[Dict[str, str]] = []
+            for fam, lbl in [
+                ("Oswald", "Oswald Bold (Chuẩn tiêu đề đậm)"),
+                ("iCiel Panton", "iCiel Panton Black (Tròn hiện đại)"),
+                ("Helvetica Neue", "Helvetica Neue Bold (Chuẩn Apple sạch)"),
+                ("SF Pro Display", "SF Pro Display (Chuẩn macOS)"),
+                ("Avenir Next", "Avenir Next DemiBold (Sang trọng)"),
+                ("Futura", "Futura Bold (Hình học hiện đại)"),
+                ("Montserrat", "Montserrat Bold (Tiêu đề Review)"),
+                ("Be Vietnam Pro", "Be Vietnam Pro (Chuẩn tiếng Việt)"),
+            ]:
+                seen.add(fam.lower())
+                fonts.append({"id": fam, "label": lbl})
+            for fdir in (Path.home() / "Library" / "Fonts", Path("/Library/Fonts")):
+                if not fdir.is_dir():
+                    continue
+                for f in sorted(fdir.iterdir()):
+                    if f.suffix.lower() not in (".ttf", ".otf", ".ttc"):
+                        continue
+                    stem = f.stem.split("-")[0].strip()
+                    if stem and stem.lower() not in seen and not stem.startswith("."):
+                        seen.add(stem.lower())
+                        fonts.append({"id": stem, "label": f"{stem} (macOS Font)"})
+                        if len(fonts) >= 48:
+                            break
             return {"ok": True, "fonts": fonts}
         except Exception as exc:
             return {"ok": False, "fonts": [], "error": str(exc)}
@@ -2043,6 +2042,8 @@ LOCAL AI CONTEXT DATA:
             import webview  # type: ignore
             if kind == "audio":
                 ft = ("Audio Files (*.mp3;*.wav;*.m4a;*.flac;*.aac;*.ogg)", "All files (*.*)")
+            elif kind == "fcpxml":
+                ft = ("Final Cut Pro XML (*.fcpxml)", "All files (*.*)")
             elif kind == "media":
                 ft = ("Media Files (*.mp4;*.mov;*.m4v;*.mkv;*.mp3;*.wav;*.m4a)", "All files (*.*)")
             else:
@@ -2101,9 +2102,9 @@ LOCAL AI CONTEXT DATA:
         return res
 
     def pro_learn_capcut_draft(self, draft_path: str, mode: str = "review") -> Dict[str, Any]:
-        res = learn_from_capcut_draft(draft_path, mode=mode)
+        res = learn_from_fcp_xml(draft_path, mode=mode)
         if res.get("ok"):
-            self._append_log(f"[LEARN] Đã học gu dựng từ dự án '{res.get('project')}' ({res.get('method')})")
+            self._append_log(f"[LEARN FCP] Đã học gu dựng từ '{res.get('project')}' ({res.get('method')}, mức {res.get('evidence_tier')})")
         return res
 
     def pro_get_edit_memory(self, mode: str = "review") -> Dict[str, Any]:
@@ -2441,24 +2442,25 @@ LOCAL AI CONTEXT DATA:
                 tmp_plan = Path(tempfile.gettempdir()) / f"editorlo_chain_plan_{os.getpid()}.json"
                 tmp_plan.write_text(plan_json_str, encoding="utf-8")
 
-                # Step C: Export CapCut Desktop
+                # Step C: Export Final Cut Pro (.fcpxml)
                 if do_capcut and not self._cancel_requested:
-                    self.current_phase = "Auto Chain · Xuất dự án sang CapCut Desktop"
-                    self.current_stage = f"Tạo draft {proj_safe}..."
-                    tpl_path = self._resolve_sample_draft()
-                    out_root = get_capcut_drafts_root()
-                    out_root.mkdir(parents=True, exist_ok=True)
-                    exp_cmd = [
-                        self._python_exe(), "-u",
-                        str(ENGINE_DIR / "capcut_engine.py"),
-                        "--plan", str(tmp_plan),
-                        "--template", str(tpl_path),
-                        "--output-root", str(out_root),
-                        "--live",
-                    ]
-                    rc2 = self._run_subprocess_streaming(exp_cmd, export_env, parse_pipeline=False)
-                    if rc2 != 0:
-                        raise RuntimeError(f"Xuất dự án CapCut lỗi (mã {rc2}).")
+                    self.current_phase = "Auto Chain · Xuất dự án Final Cut Pro (.fcpxml)"
+                    self.current_stage = f"Tạo {proj_safe}.fcpxml..."
+                    out_root = get_fcp_projects_root()
+                    os.environ["EDITORLO_SFX_MODE"] = self.sfx_mode
+                    os.environ["EDITORLO_SFX_PEAK_ALIGN"] = "1" if self.sfx_peak_align else "0"
+                    fcp_res = build_fcpxml_project(
+                        plan=plan_obj,
+                        output_root=out_root,
+                        font_override=self.font_override,
+                        text_contrast=self.text_contrast,
+                        save_snapshot=True,
+                    )
+                    self.last_fcpxml_path = str(fcp_res["fcpxml_path"])
+                    try:
+                        shutil.copy2(self.last_fcpxml_path, out_dir / Path(self.last_fcpxml_path).name)
+                    except Exception:
+                        pass
                     self.export_seq += 1
                     try:
                         self._write_session_md(plan_obj, capcut_draft_name=proj_safe)
@@ -2466,7 +2468,7 @@ LOCAL AI CONTEXT DATA:
                         pass
                     step_done += 1
                     self.progress_current = step_done
-                    report.append(f"[OK] Đã tạo dự án CapCut: {proj_safe}")
+                    report.append(f"[OK] Đã xuất Final Cut Pro (.fcpxml): {self.last_fcpxml_path}")
 
                 # Step D: Optional MP4 render with -14 LUFS voice cleanup
                 if do_mp4 and not self._cancel_requested:
@@ -2667,7 +2669,7 @@ def main() -> None:
         try:
             import webview  # type: ignore
             win = webview.create_window(
-                f"Editor Lỏ v{APP_VERSION} — AI Auto-Editor for CapCut Desktop & FFmpeg",
+                f"Editor Lỏ FCP v{APP_VERSION} — AI Auto-Editor for Final Cut Pro (macOS)",
                 url=ui_html.as_uri(),
                 js_api=bridge,
                 width=1240,

@@ -490,32 +490,28 @@ def tidy_plan_segments(plan: Dict[str, Any], excluded_files: Optional[List[str]]
 # ---------------------------------------------------------------------------
 # 5. SKYDIVE COMPUTER-USE PLAYBOOK (DIRECTION 1)
 # ---------------------------------------------------------------------------
-def build_skydive_playbook(app_version: str = "2.7.0") -> str:
+def build_skydive_playbook(app_version: str = "2.8.0-fcp") -> str:
     return f"""====================================================================
-  SKYDIVE PLAYBOOK — PHỐI HỢP SKYDIVE VỚI EDITOR LỎ v{app_version}
+  SKYDIVE PLAYBOOK — PHỐI HỢP SKYDIVE VỚI EDITOR LỎ FCP v{app_version}
 ====================================================================
 
 1) QUY TẮC AN TOÀN BẮT BUỘC (Đọc / dán cho Skydive trước khi giao việc)
-- KHÔNG BAO GIỜ tự xóa video gốc, không xóa thư mục dự án CapCut cũ.
-- Khi cửa sổ Editor Lỏ hiện nhãn trạng thái [ĐANG CHẠY], hãy chờ yên (không bấm chèn).
-- Chỉ chuyển sang bước tiếp theo (CapCut hoặc DaVinci Resolve) khi nhãn trạng thái trên thanh trên cùng đổi sang [HOÀN TẤT].
-- Nếu nhãn hiện [CẦN KIỂM TRA] (ví dụ thiếu LUT .cube hoặc lỗi API), DỪNG LẠI và báo cho người dùng.
+- KHÔNG BAO GIỜ tự xóa video gốc hay xóa Library (.fcpbundle) trong Final Cut Pro.
+- Khi cửa sổ Editor Lỏ FCP hiện nhãn trạng thái [ĐANG CHẠY], hãy chờ yên (không bấm chèn).
+- Chỉ chuyển sang Final Cut Pro khi nhãn trạng thái trên thanh đầu app đổi sang [HOÀN TẤT].
+- Nếu nhãn hiện [CẦN KIỂM TRA] (thiếu LUT hoặc lỗi API), DỪNG LẠI báo cho người dùng.
 
-2) CÁCH DÙNG NHANH NHẤT (1 NÚT DUY NHẤT — AUTO CHAIN)
-- Bước 1: Mở cửa sổ Editor Lỏ v{app_version} (phóng to rõ màn hình).
-- Bước 2: Chọn thư mục footage (ô "Chọn thư mục chứa video quay" ở tab Studio) hoặc gõ lệnh vào ô "Lệnh nhanh / Giọng nói" trên thanh đầu app.
-- Bước 3: Chuyển sang tab "Công cụ Pro" -> mục "Chạy chuỗi 1 chạm (Auto Chain)" -> tích các bước muốn chạy -> bấm nút "CHẠY CHUỖI 1 CHẠM".
-- Bước 4: Quan sát nhãn trạng thái góc trên: [ĐANG CHẠY] -> chờ chuyển xanh [HOÀN TẤT].
-- Bước 5: Đọc đường dẫn file đầu ra ngay trong khung kết quả Auto Chain / Log để bàn giao sang CapCut Desktop hoặc DaVinci Resolve.
+2) CÁCH DÙNG NHANH NHẤT (1 NÚT DUY NHẤT — AUTO CHAIN -> FINAL CUT PRO)
+- Bước 1: Mở ứng dụng EditorLo FCP trên MacBook (phóng to rõ màn hình).
+- Bước 2: Chọn thư mục footage ở tab Studio hoặc gõ vào ô "Lệnh nhanh / Giọng nói".
+- Bước 3: Chuyển sang tab "Công cụ Pro" -> mục "Chạy chuỗi 1 chạm (Auto Chain)" -> tích các bước muốn chạy -> bấm "▶ CHẠY CHUỖI 1 CHẠM".
+- Bước 4: Chờ nhãn trạng thái góc trên chuyển xanh [HOÀN TẤT].
+- Bước 5: Bấm nút "Mở Final Cut Pro ↗" — file .fcpxml sẽ tự mở vào Final Cut Pro (chọn Library đích -> bấm OK là toàn bộ Magnetic Timeline, B-Roll, Title & Marker lên đầy đủ!).
 
-3) 3 MẪU LỆNH ĐỌC/DÁN SẴN CHO SKYDIVE
+3) MẪU LỆNH ĐỌC/DÁN SẴN CHO SKYDIVE
+[Mẫu A — Dựng Review / Vlog vào Final Cut Pro]
+"Mở EditorLo FCP, chọn thư mục footage [tên thư mục], gõ vào ô Lệnh nhanh 'dựng review 16:9 bật -14 lufs', sau đó qua tab Công cụ Pro bấm '▶ CHẠY CHUỖI 1 CHẠM'. Chờ trạng thái chuyển HOÀN TẤT rồi bấm 'Mở Final Cut Pro' để nạp file .fcpxml vào Library hiện tại, mở timeline kiểm tra xem Title có đè mặt không. Không xóa file nào."
 
-[Mẫu A — Dựng Review / Vlog + Tinh chỉnh trên CapCut]
-"Mở Editor Lỏ, chọn thư mục footage [tên thư mục], gõ vào ô Lệnh nhanh 'dựng review 16:9 bật -14 lufs', sau đó qua tab Công cụ Pro bấm nút 'CHẠY CHUỖI 1 CHẠM'. Chờ nhãn trạng thái góc trên chuyển thành HOÀN TẤT rồi bấm 'Mở CapCut' để mở dự án vừa tạo và kiểm tra lại xem chữ có đè mặt không. Không tự xóa file nào."
-
-[Mẫu B — Dựng & Kéo màu trong DaVinci Resolve]
-"Mở Editor Lỏ, chọn thư mục footage [tên thư mục], vào tab Công cụ Pro tích chọn 'Xuất Timeline .XML (DaVinci / Premiere)' trong mục Auto Chain rồi bấm 'CHẠY CHUỖI 1 CHẠM'. Chờ trạng thái chuyển HOÀN TẤT, lấy file *_timeline.xml trong thư mục Analysis_Cache, mở DaVinci Resolve -> File -> Import -> Timeline rồi mở sang tab Color chờ tôi duyệt."
-
-[Mẫu C — Clip dọc Salon / Recap khớp nhịp nhạc]
-"Mở Editor Lỏ, chọn thư mục footage [tên thư mục], chọn chế độ Làm đẹp & Salon (hoặc Recap) khung 9:16. Nếu có nhạc nền thì qua tab Công cụ Pro chạy Beat-Sync Auto Cut, sau đó bấm 'Dọn gọn (Tidy up)' trên Storyboard rồi bấm 'Xuất Dự Án CapCut'."
+[Mẫu B — Xuất lại XML sau khi sửa tay để AI học gu]
+"Trong Final Cut Pro, chọn Project vừa chỉnh sửa xong -> vào File -> Export XML... lưu file .fcpxml -> quay lại EditorLo FCP tab Công cụ Pro mục 4 'Học ngược từ Final Cut (.fcpxml)' -> chọn file .fcpxml đó rồi bấm 'Học thói quen dựng'."
 """

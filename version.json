@@ -1,6 +1,7 @@
 {
-  "version": "2.9.0",
+  "version": "2.9.0-fcp",
+  "edition": "finalcut_macos",
   "released": "2026-12-24",
   "channel": "stable",
-  "notes": "Nâng cấp lõi SFX thông minh (Engine/sfx_engine.py): Nhập & tự phân loại kho SFX cá nhân (tự tách khoảng lặng, chống trùng SHA-256), tự nhận gói mở rộng .zip thả ngoài (SFX_Packs), canh mốc theo đỉnh sóng âm (Peak-Aligned Anchor), chống lặp ngữ cảnh & trộn SFX stem mềm (tanh limiter) cho cả CapCut, Final Cut Pro & Xuất MP4."
+  "notes": "Nâng cấp lõi SFX thông minh cho Final Cut Pro (v2.9): Tự gắn file tiếng SFX thật canh đỉnh sóng âm (Peak-Aligned) trực tiếp lên Connected Lane -2 (audioRole=effects) từ Kho SFX cá nhân hoặc gói .zip thả ngoài (SFX_Packs), kèm trộn SFX khi xuất MP4."
 }

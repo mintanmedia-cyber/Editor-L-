@@ -1,13 +1,13 @@
-name: Build Editor Lo v2.9 macOS RealCore
+name: Build Editor Lo FCP v2.9 macOS RealCore
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: ["finalcut", "main", "master"]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
       build_dmg:
-        description: "Also build macOS .dmg installer on GitHub macOS runner"
+        description: "Also build macOS FCP .dmg installer on GitHub macOS runner"
         required: false
         default: true
         type: boolean
@@ -25,7 +25,7 @@ permissions:
   contents: write
 
 jobs:
-  package-macos-portable:
+  package-macos-fcp-portable:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -41,42 +41,42 @@ jobs:
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
-      - name: Package macOS RealCore 1-Click Bundle (.zip)
+      - name: Package macOS FCP RealCore 1-Click Bundle (.zip)
         run: |
           VERSION="${{ steps.ver.outputs.version }}"
-          STAGE="dist/Editor_Lo_v${VERSION}_macOS"
+          STAGE="dist/Editor_Lo_v${VERSION}_FinalCut_macOS"
           rm -rf dist
           mkdir -p "$STAGE/scripts" "$STAGE/Windows"
           cp -R Engine Workspace macOS "$STAGE/"
           cp -R Windows/ui "$STAGE/Windows/"
           cp Windows/caedit_win.py Windows/editorlo_launcher.py Windows/CAedit.ico Windows/EditorLo.ico "$STAGE/Windows/"
-          cp Run_EditorLo_macOS.command version.json Skydive_Playbook.txt README.md LICENSE AGENTS.md CAEDIT_V2_HANDOFF.md "$STAGE/"
-          cp scripts/build_macos.sh "$STAGE/scripts/"
+          cp Run_EditorLo_FCP_macOS.command version.json Skydive_FCP_Playbook.txt Skydive_Playbook.txt README.md LICENSE AGENTS.md CAEDIT_V2_HANDOFF.md "$STAGE/"
+          cp scripts/build_macos_fcp.sh "$STAGE/scripts/"
           if [ -d ".agents" ]; then
             cp -R .agents "$STAGE/"
           fi
-          chmod +x "$STAGE/Run_EditorLo_macOS.command" "$STAGE/scripts/build_macos.sh"
-          (cd dist && zip -q -r "EditorLo-v${VERSION}-macOS-RealCore.zip" "Editor_Lo_v${VERSION}_macOS")
-          ls -lh "dist/EditorLo-v${VERSION}-macOS-RealCore.zip"
+          chmod +x "$STAGE/Run_EditorLo_FCP_macOS.command" "$STAGE/scripts/build_macos_fcp.sh"
+          (cd dist && zip -q -r "EditorLo-FCP-v${VERSION}-macOS-RealCore.zip" "Editor_Lo_v${VERSION}_FinalCut_macOS")
+          ls -lh "dist/EditorLo-FCP-v${VERSION}-macOS-RealCore.zip"
 
-      - name: Upload macOS RealCore Bundle Artifact
+      - name: Upload macOS FCP Bundle Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: EditorLo-v${{ steps.ver.outputs.version }}-macOS-RealCore
-          path: dist/EditorLo-v${{ steps.ver.outputs.version }}-macOS-RealCore.zip
+          name: EditorLo-FCP-v${{ steps.ver.outputs.version }}-macOS-RealCore
+          path: dist/EditorLo-FCP-v${{ steps.ver.outputs.version }}-macOS-RealCore.zip
 
-      - name: Attach macOS RealCore Bundle to GitHub Release
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+      - name: Attach macOS FCP Bundle to GitHub Release
+        if: github.ref == 'refs/heads/finalcut' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}
           name: "Editor Lo v${{ steps.ver.outputs.version }}: RealCore AI Auto-Editor for CapCut & FFmpeg"
-          files: dist/EditorLo-v${{ steps.ver.outputs.version }}-macOS-RealCore.zip
+          files: dist/EditorLo-FCP-v${{ steps.ver.outputs.version }}-macOS-RealCore.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  build-macos-dmg:
+  build-macos-fcp-dmg:
     if: (github.event_name == 'workflow_dispatch' && inputs.build_dmg == true) || startsWith(github.ref, 'refs/tags/v')
     runs-on: ${{ inputs.macos_runner || 'macos-latest' }}
     steps:
@@ -103,18 +103,18 @@ jobs:
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
-      - name: Build EditorLo.app & DMG
+      - name: Build EditorLo FCP.app & DMG
         run: |
-          chmod +x scripts/build_macos.sh
-          ./scripts/build_macos.sh "${{ steps.ver.outputs.version }}"
+          chmod +x scripts/build_macos_fcp.sh
+          ./scripts/build_macos_fcp.sh "${{ steps.ver.outputs.version }}"
 
-      - name: Upload macOS DMG Artifact
+      - name: Upload Final Cut Pro macOS DMG
         uses: actions/upload-artifact@v4
         with:
-          name: EditorLo-v${{ steps.ver.outputs.version }}-macOS-DMG-${{ inputs.macos_runner || 'macos-latest' }}
+          name: EditorLo-FCP-v${{ steps.ver.outputs.version }}-macOS-DMG-${{ inputs.macos_runner || 'macos-latest' }}
           path: dist/*.dmg
 
-      - name: Attach macOS DMG to GitHub Release (Optional)
+      - name: Attach macOS FCP DMG to GitHub Release (Optional)
         continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
