@@ -24,7 +24,7 @@ All 5 existing modes and v2.7 features are preserved without adding extra bloate
 ### Building & Running (macOS & Windows)
 - **GitHub Actions Installers (Recommended):**
   - **Windows (`.exe` 1-Click Setup):** Run or check workflow **Build Editor Lo v2.8 Windows RealCore (1-Click Setup)** to get `EditorLo-v2.8.0-Windows-Setup.zip` (optional ARM64 build via `workflow_dispatch`).
-  - **macOS (`.dmg` Apple Silicon):** Run or check workflow **Build Editor Lo v2.8 macOS RealCore (.dmg Installer)** to get `EditorLo-v2.8.0-macOS-AppleSilicon.dmg`.
+  - **macOS (`.dmg`):** Run or check workflow **Build Editor Lo v2.8 macOS RealCore (.dmg Installer)** to get `EditorLo-v2.8.0-macOS-Intel.dmg` (Intel & Apple Silicon via Rosetta 2) and `EditorLo-v2.8.0-macOS-AppleSilicon.dmg` (Apple Silicon native).
 - **Quick Local Run (Dev Mode):**
   - **Windows:** Double-click `scripts/run_windows_dev.bat` (requires Python 3.11+).
   - **macOS:** Double-click `Run_EditorLo_macOS.command` (auto-installs bundled Vietnamese fonts `iCiel Panton` & `Oswald`, checks FFmpeg, sets up `.venv`, and launches Editor Lo v2.8).
@@ -50,7 +50,7 @@ All 5 existing modes and v2.7 features are preserved without adding extra bloate
 ### Cách build & chạy (macOS & Windows)
 - **Tải bộ cài build sẵn từ GitHub Actions / Releases (Khuyên dùng):**
   - **Windows (1-Click Setup `.exe`):** Workflow **Build Editor Lo v2.8 Windows RealCore (1-Click Setup)** xuất gói `EditorLo-v2.8.0-Windows-Setup.zip` (có tùy chọn build thêm bản ARM64 Snapdragon khi chạy `workflow_dispatch`).
-  - **macOS (Apple Silicon `.dmg`):** Workflow **Build Editor Lo v2.8 macOS RealCore (.dmg Installer)** xuất gói `EditorLo-v2.8.0-macOS-AppleSilicon.dmg`.
+  - **macOS (`.dmg`):** Workflow **Build Editor Lo v2.8 macOS RealCore (.dmg Installer)** xuất `EditorLo-v2.8.0-macOS-Intel.dmg` (chạy trên Mac Intel và Mac Apple Silicon qua Rosetta 2) và `EditorLo-v2.8.0-macOS-AppleSilicon.dmg` (Apple Silicon native).
 - **Chạy trực tiếp từ mã nguồn (Chế độ Dev):**
   - **Windows:** Nháy đúp `scripts/run_windows_dev.bat` (yêu cầu Python 3.11+).
   - **macOS:** Nháy đúp `Run_EditorLo_macOS.command` (tự cài bộ font tiếng Việt `iCiel Panton` & `Oswald`, kiểm tra FFmpeg, tạo `.venv` và khởi chạy Editor Lỏ v2.8).
