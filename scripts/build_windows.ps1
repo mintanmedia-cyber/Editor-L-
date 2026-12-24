@@ -1,7 +1,7 @@
 # Build All-in-One Windows 1-Click Installer (x64 or Native ARM64)
 # Bundles: CAedit.exe (with CAedit.ico) + Embedded Python + AI libs + FFmpeg + llama-server.exe + Oswald & iCiel Panton + WebView2/VC++ bootstrappers
 param(
-    [string]$Version = "2.3.0",
+    [string]$Version = "2.8.0",
     [ValidateSet("x64", "arm64")]
     [string]$Arch = "x64",
     [string]$PrebuiltGuiDir = ""
@@ -47,6 +47,12 @@ if ($PrebuiltGuiDir) {
       --collect-all "pythonnet" `
       --hidden-import "platform_compat" `
       --hidden-import "theme_packs" `
+      --hidden-import "ref_video_analyzer" `
+      --hidden-import "pro_tools" `
+      --hidden-import "ota_updater" `
+      --hidden-import "smart_workflow" `
+      --hidden-import "editorial_judge" `
+      --hidden-import "caedit_win" `
       --hidden-import "psutil" `
       --hidden-import "webview" `
       --contents-directory "_internal" `
@@ -54,7 +60,7 @@ if ($PrebuiltGuiDir) {
       --distpath "$BuildTmp\pyi_dist" `
       --workpath "$BuildTmp\pyi_work" `
       --specpath "$BuildTmp" `
-      (Join-Path $Root "Windows\caedit_win.py")
+      (Join-Path $Root "Windows\editorlo_launcher.py")
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCODE" }
 
     Copy-Item -Recurse -Force "$BuildTmp\pyi_dist\EditorLo\*" $DistApp
@@ -179,7 +185,7 @@ if ($IsArm64) {
 if ($LASTEXITCODE -ne 0) { throw "Bundled Python AI Engine QC failed!" }
 & $PortPy "$DistApp\Engine\agent_toolkit.py" inspect-catalog | Select-Object -First 12
 if ($LASTEXITCODE -ne 0) { throw "agent_toolkit inspect-catalog QC failed!" }
-& $PortPy -c "import videouse_grade, videouse_render, ref_video_analyzer; print('[OK] video-use FFmpeg renderer & math auto-grade verified!')"
+& $PortPy -c "import videouse_grade, videouse_render, ref_video_analyzer, pro_tools, ota_updater, smart_workflow, editorial_judge; print('[OK] video-use FFmpeg renderer & math auto-grade verified!')"
 if ($LASTEXITCODE -ne 0) { throw "videouse engine QC failed!" }
 $LlamaHelp = & "$LlamaDir\llama-server.exe" --help 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "Bundled llama-server.exe ($Arch) failed to run (exit $LASTEXITCODE)!" }

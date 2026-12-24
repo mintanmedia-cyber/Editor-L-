@@ -1,28 +1,56 @@
-# Editor Lỏ v2.3 — Windows RealCore (CAedit v2.3 × video-use)
+# Editor Lo v2.8: RealCore AI Auto-Editor for CapCut Desktop & FFmpeg (macOS & Windows)
 
-Phiên bản **Windows RealCore** giữ **100% lõi Python AI & CapCut Desktop thật của CAedit v2.3** kết hợp **6 Hard Rules & bộ render FFmpeg của `video-use`** — đảm bảo dựng thông minh và mở **CapCut Desktop** lên là thấy dự án cắt sẵn ngay lập tức.
+[English](#english) | [Tiếng Việt](#tiếng-việt)
 
-## Điểm mạnh hợp nhất trong bản Windows v2.3
-1. **100% Lõi thật của CAedit v2.3**:
-   - Chọn nguyên thư mục footage → chạy AI cục bộ (`faster-whisper` bóc giọng nói chuẩn từng mili-giây, lọc take lỗi, tạo Contact Sheet 4×4 có thước Y-Ruler, tự nhận diện Sony S-Log3 / Apple Log / DJI D-Log M và gắn file `.cube`).
-   - Nhân bản trực tiếp từ template CapCut thật (`Workspace/CapCut_Templates/Sample_Draft/`) qua `Engine/capcut_engine.py` và đăng ký chuẩn vào `root_meta_info.json` (kèm backup xoay vòng 20 bản) → **xong là mở CapCut lên chỉnh ngay**.
-   - Bộ font tiếng Việt chuẩn `iCiel Panton` & `Oswald` được tự động cài cùng bộ cài Setup.
-2. **Đạo diễn AI đủ 3 chế độ (kèm chọn Antigravity / Claude Code)**:
-   - **Tự động AI (1-Click Gemini API)**: Phân tích → gửi lời thoại + Contact Sheet lên Gemini (`gemini-4-hydrogen` / `gemini-3.8-flash / gemini-4-neon`) → tự động xuất thẳng vào CapCut Desktop.
-   - **AI Agent (`Antigravity` | `Claude Code`)**: chọn trực tiếp Antigravity hoặc Claude Code để copy lệnh điều phối đủ đường dẫn thật trên máy (`agent_toolkit.py` → `capcut_engine.py --live` → `qc-draft` → `videouse_render.py`).
-   - **AI Chat (`Gemini Web` | `ChatGPT Web`)**: copy prompt + mở ảnh Contact Sheet → dán JSON trả về để xuất CapCut hoặc MP4.
-3. **Kịch bản & Bộ Chủ Đề linh hoạt 2 chiều**:
-   - **Có Kịch bản / Brief**: nhập kịch bản hoặc nạp `.TXT`/`.SRT`, dùng kèm 1 trong 4 Bộ Chủ Đề hoặc chọn **`Không dùng Bộ Chủ Đề (Tự do theo kịch bản)`**.
-   - **Không cần Kịch bản (Theo Chủ đề)**: bỏ qua kịch bản, để AI tự dựng hoàn toàn theo footage và Bộ Chủ Đề (`Review`, `Vlog`, `Recap`, `Ẩm thực`).
-4. **Xuất song song CapCut Desktop + MP4 chuẩn `video-use` (6 Hard Rules)**:
-   - Bấm **`Xuất Dự Án CapCut`** để mở chỉnh tiếp trong CapCut Pro.
-   - Bấm **`Xuất MP4`** để chạy `Engine/videouse_render.py`: Cân màu toán học ±8% (hoặc preset `Subtle` / `Neutral Punch` / `Warm Cinematic`) + **30ms audio fades** ở mọi điểm cắt + ghép **lossless `-c copy`** + đốt phụ đề lớp cuối cùng (**2 từ IN HOA** với vùng an toàn 9:16 `MarginV=90` hoặc **Câu sạch**).
-   - Tự động lưu bộ nhớ phiên **`project.md`** ngay trong `Analysis_Cache/`.
+---
 
-## Cách build bộ cài 1-Click Windows (`.exe`) trên GitHub Actions (Khuyên dùng)
-1. Giải nén **`Editor_Lo_v2.3_Windows_RealCore.zip`** và đẩy toàn bộ nội dung bên trong thư mục `Editor_Lo_v2.3_Windows/` lên nhánh `main` của kho GitHub.
-2. Vào tab **Actions** → chạy workflow **Build Editor Lo v2.3 Windows RealCore (1-Click Setup)** → tải bộ cài `EditorLo-v2.3.0-Windows-Setup.zip` ở mục **Artifacts** (đã gói sẵn `EditorLo.exe`, Python AI, Whisper, FFmpeg, llama-server, font tiếng Việt và CapCut Templates).
-   - Nếu máy dùng chip Snapdragon ARM64, vào tab **Actions → Run workflow** và tích chọn **`Also build Windows ARM64 (Snapdragon) installer`**.
+## English
 
-## Cách chạy nhanh ở chế độ Dev (nếu máy đã cài Python 3.11+)
-- Nháy đúp **`scripts/run_windows_dev.bat`** để mở giao diện **Editor Lỏ v2.3** trực tiếp.
+### What's New in v2.8 (Core CapCut Quality & Reliability Upgrades)
+All 5 existing modes and v2.7 features are preserved without adding extra bloated modes.
+
+1. **Optional Judge Cross-Check (Pass 2: `Engine/editorial_judge.py`):**
+   - Toggle freely in **Settings** or directly inside **Auto Chain** (off by default for fast short-form edits; turn on for longer or high-stakes videos).
+   - Uses only 1 text-only Gemini call to cross-check the draft: prevents B-Roll from covering key talking-head lines, removes repetitive B-Roll angles, and preserves natural breathing pauses (~0.2s) and ending facial expressions. Automatically falls back to Pass 1 if a network error occurs.
+2. **Upgraded Reverse Learning from Manual Edits (Per-Cut Diff + Confidence Tiers):**
+   - Compares every clip between `.origin.json` and the manually edited `draft_info.json` in CapCut: separates **deleted clips**, **added clips**, **Trim delta In/Out**, **splits**, and **reordered clips**.
+   - 4-tier evidence mechanism (`hypothesis` -> `editor_confirmed`): locks editing habits into AI rules only after repeating across **>= 2 projects** (preventing style drift from a single special project).
+3. **Background Technical Reliability Pack (0 tokens, 0 UI clutter):**
+   - **Mic L/R Channel Mismatch Scan & Auto-Balance (`L/R Mismatch`):** Scans the first 18s during analysis to warn `[Audio L/R]` and automatically balances to dual-channel stereo during **Export MP4** or **Voice Cleanup -14 LUFS**.
+   - **3-Point Audio Drift Measurement (Start, Middle, End):** When syncing 2 camera angles or external mic recordings with >= 24s overlap, automatically warns if drift reaches >= 40ms.
+   - **True Recording Timestamp Sorting (No Blind Trust in `Start TC`):** Locale-safe date parsing with a fixed month table (prevents Windows locale bugs) and cross-checks `creation_time` against `mtime - duration`.
+   - **Windows LUT `.cube` Path Safety:** Copies `.cube` files to a short ASCII temp path before running FFmpeg `lut3d`, eliminating errors caused by `:`, `\`, or Vietnamese diacritics in file paths.
+
+### Building & Running (macOS & Windows)
+- **GitHub Actions Installers (Recommended):**
+  - **Windows (`.exe` 1-Click Setup):** Run or check workflow **Build Editor Lo v2.8 Windows RealCore (1-Click Setup)** to get `EditorLo-v2.8.0-Windows-Setup.zip` (optional ARM64 build via `workflow_dispatch`).
+  - **macOS (`.dmg` Apple Silicon):** Run or check workflow **Build Editor Lo v2.8 macOS RealCore (.dmg Installer)** to get `EditorLo-v2.8.0-macOS-AppleSilicon.dmg`.
+- **Quick Local Run (Dev Mode):**
+  - **Windows:** Double-click `scripts/run_windows_dev.bat` (requires Python 3.11+).
+  - **macOS:** Double-click `Run_EditorLo_macOS.command` (auto-installs bundled Vietnamese fonts `iCiel Panton` & `Oswald`, checks FFmpeg, sets up `.venv`, and launches Editor Lo v2.8).
+
+---
+
+## Tiếng Việt
+
+### Mới trong v2.8 (Giữ nguyên 5 chế độ cũ & toàn bộ tính năng v2.7, không thêm chế độ thừa)
+
+1. **Tùy chọn Soi chéo Judge (Vòng 2: `Engine/editorial_judge.py`):**
+   - Bật/tắt linh hoạt trong **Cài đặt** hoặc ngay trong **Auto Chain** (mặc định tắt để dựng clip ngắn siêu tốc; bật khi dựng clip dài/quan trọng).
+   - Chỉ tốn 1 lượt gọi Gemini text-only để rà chéo lại bản nháp: không chèn B-Roll đè mặt lúc nói ý đinh, bỏ B-Roll lặp góc, giữ khoảng thở tự nhiên (~0.2s) và dư âm biểu cảm cuối câu. Tự fallback về Vòng 1 nếu gặp lỗi mạng.
+2. **Nâng cấp "Học ngược từ bản sửa tay" (Đối chiếu từng nhát cắt + Phân tầng độ tin cậy):**
+   - So sánh chi tiết từng clip giữa `.origin.json` và `draft_info.json` bạn đã sửa trong CapCut: tách rõ số cảnh **bỏ**, **thêm mới**, **Trim delta In/Out**, **chẻ đôi** và **đảo thứ tự**.
+   - Cơ chế bằng chứng 4 tầng (`hypothesis` -> `editor_confirmed`): chỉ khóa thói quen vào luật dựng của AI sau khi lặp lại **>= 2 dự án** (tránh lệch gu chỉ vì 1 dự án đặc biệt).
+3. **Gói sửa lỗi kỹ thuật chạy ngầm (0 token, 0 rối giao diện):**
+   - **Quét & tự cân lệch kênh Mic Trái/Phải (`L/R Mismatch`):** Quét nhanh 18s đầu lúc phân tích để cảnh báo `[Audio L/R]` và tự cân về stereo 2 tai khi **Xuất MP4** hoặc **Lọc giọng -14 LUFS**.
+   - **Đo trôi nhịp âm thanh (`Audio Drift`) 3 mốc (Đầu, Giữa, Cuối):** Khi đồng bộ 2 góc máy / mic rời có độ trùng >= 24s, tự cảnh báo nếu bị trôi nhịp >= 40ms.
+   - **Sắp xếp theo giờ quay thật (không tin `Start TC`):** Bộ parse ngày an toàn theo bảng tháng cố định (tránh lỗi locale Windows), đối chiếu `creation_time` với `mtime - duration`.
+   - **An toàn đường dẫn LUT `.cube` trên Windows:** Tự chép tạm sang tên ngắn không dấu trước khi chạy FFmpeg `lut3d`, không còn lỗi ký tự `:`, `\`, hoặc tiếng Việt có dấu.
+
+### Cách build & chạy (macOS & Windows)
+- **Tải bộ cài build sẵn từ GitHub Actions / Releases (Khuyên dùng):**
+  - **Windows (1-Click Setup `.exe`):** Workflow **Build Editor Lo v2.8 Windows RealCore (1-Click Setup)** xuất gói `EditorLo-v2.8.0-Windows-Setup.zip` (có tùy chọn build thêm bản ARM64 Snapdragon khi chạy `workflow_dispatch`).
+  - **macOS (Apple Silicon `.dmg`):** Workflow **Build Editor Lo v2.8 macOS RealCore (.dmg Installer)** xuất gói `EditorLo-v2.8.0-macOS-AppleSilicon.dmg`.
+- **Chạy trực tiếp từ mã nguồn (Chế độ Dev):**
+  - **Windows:** Nháy đúp `scripts/run_windows_dev.bat` (yêu cầu Python 3.11+).
+  - **macOS:** Nháy đúp `Run_EditorLo_macOS.command` (tự cài bộ font tiếng Việt `iCiel Panton` & `Oswald`, kiểm tra FFmpeg, tạo `.venv` và khởi chạy Editor Lỏ v2.8).

@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 from pathlib import Path
@@ -320,6 +321,7 @@ def run_pipeline(
     luts_dir: Path,
     custom_brief: str = "",
     speech_lang: str = "auto",
+    skip_local_vlm: bool = False,
 ) -> None:
     luts_dir.mkdir(parents=True, exist_ok=True)
     log("IO", f"Mounted Source Directory: {source_dir}")
@@ -364,6 +366,7 @@ def run_pipeline(
         log("PROGRESS", f"0/{total} Đang đọc khung hình & lọc âm thanh...")
 
         def _stage1_prepare(fp: Path) -> Dict[str, object]:
+            log("SCAN", f"Đang quét: {fp.name}...")
             meta = inspect_media(fp, luts_dir=luts_dir)
             if meta.color_space == "LOG" and meta.log_profile:
                 if meta.lut_missing:
@@ -421,6 +424,15 @@ def run_pipeline(
                     live_demo_windows.append({"in_ms": int(sd.get("start_ms", 0)), "out_ms": int(sd.get("end_ms", 0))})
                 live_demo_windows.sort(key=lambda x: x["in_ms"])
             asmr_peaks = detect_asmr_peaks(meta.path, meta.duration_ms, pcm=pcm_audio) if (meta.has_audio and roll_type != "a_roll") else []
+            audio_lr_info: Dict[str, object] = {"issue": "none", "fix_filter": ""}
+            if meta.has_audio and roll_type in ("a_roll", "b_roll_with_voice"):
+                try:
+                    from editorial_judge import detect_lr_channel_mismatch
+                    audio_lr_info = detect_lr_channel_mismatch(meta.path, probe_sec=18.0)
+                    if audio_lr_info.get("issue") not in (None, "", "none"):
+                        log("Audio L/R", f"{meta.filename}: {audio_lr_info.get('note')}")
+                except Exception:
+                    pass
             # Release decoded PCM array immediately after audio detectors complete
             pcm_audio = None
             return {
@@ -432,6 +444,7 @@ def run_pipeline(
                 "silent_demos": silent_demos,
                 "live_demo_windows": live_demo_windows,
                 "asmr_peaks": asmr_peaks,
+                "audio_channel_issue": audio_lr_info,
                 "prep": prep,
                 "missing_lut": meta.log_profile if meta.lut_missing else None,
             }
@@ -486,8 +499,12 @@ def run_pipeline(
         # Free Stage 1 ASR/Aligner models from RAM/GPU before loading Stage 2 VLM (crucial for 16-24GB RAM!)
         unload_asr_models()
 
-        # STAGE 2 (CONTINUOUS GPU PIPELINE — ZERO CPU/FFMPEG WAIT):
-        vlm_targets = [it for it in video_items if it["prep"].get("describe_scene")]  # type: ignore
+        # STAGE 2: Skip heavy local VLM (3-5GB download + slow CPU inference) when running Fast/Gemini Cloud mode!
+        env_skip_vlm = str(os.environ.get("EDITORLO_SKIP_LOCAL_VLM", "")).strip().lower() in ("1", "true", "yes")
+        do_skip_vlm = bool(skip_local_vlm or env_skip_vlm)
+        vlm_targets = [] if do_skip_vlm else [it for it in video_items if it["prep"].get("describe_scene")]  # type: ignore
+        if do_skip_vlm:
+            log("Vision", "Chế độ Quét Siêu Nhanh: bỏ qua VLM nặng cục bộ — Gemini Cloud sẽ trực tiếp soi ảnh Contact Sheet!")
         if vlm_targets:
             vlm_label = VLM_MODEL_REPO.split("/")[-1].replace("-Instruct", "")
             log("System", f"{get_platform_summary()} · VLM={vlm_label}")
@@ -502,6 +519,8 @@ def run_pipeline(
                 )
                 log("PROGRESS", f"{v_idx}/{len(vlm_targets)} {meta.filename}")
 
+        # Order clips by real capture timestamp (locale-safe, never trusts bogus Start TC)
+        video_items.sort(key=lambda x: (float(getattr(x["meta"], "real_capture_ts", 0.0) or 0.0), str(getattr(x["meta"], "filename", "")).lower()))
         for it in video_items:
             meta = it["meta"]
             usable = it["prep"]["usable"]  # type: ignore
@@ -806,6 +825,7 @@ def main() -> None:
     parser.add_argument("--luts-dir", default="Workspace/Shared_Assets/LUTS", help="Shared LUTs directory")
     parser.add_argument("--brief", default="", help="Optional user custom brief / dish list for local VLM guidance")
     parser.add_argument("--lang", choices=["auto", "vi", "en"], default="auto", help="Speech recognition language (default: auto-detect from voice)")
+    parser.add_argument("--skip-local-vlm", action="store_true", help="Skip heavy local VLM (fast scan for Gemini API / AI Agent)")
     args = parser.parse_args()
 
     run_pipeline(
@@ -817,6 +837,7 @@ def main() -> None:
         luts_dir=Path(args.luts_dir),
         custom_brief=args.brief,
         speech_lang=args.lang,
+        skip_local_vlm=bool(args.skip_local_vlm),
     )
 
 

@@ -1,4 +1,4 @@
-name: Build Editor Lo v2.3 Windows RealCore (1-Click Setup)
+name: Build Editor Lo v2.8 Windows RealCore (1-Click Setup)
 
 on:
   push:
@@ -34,7 +34,7 @@ jobs:
           if ("${{ github.ref }}" -like "refs/tags/v*") {
             $v = "${{ github.ref_name }}".TrimStart("v")
           } else {
-            $v = "2.3.0"
+            $v = "2.8.0"
           }
           echo "version=$v" >> $env:GITHUB_OUTPUT
 
@@ -92,7 +92,7 @@ jobs:
           if ("${{ github.ref }}" -like "refs/tags/v*") {
             $v = "${{ github.ref_name }}".TrimStart("v")
           } else {
-            $v = "2.3.0"
+            $v = "2.8.0"
           }
           echo "version=$v" >> $env:GITHUB_OUTPUT
 

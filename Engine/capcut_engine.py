@@ -3057,6 +3057,13 @@ def main() -> None:
 
     project_dir, draft_meta = build_capcut_project(plan, sample_dir, output_root)
     log("Engine", f"Wrote native CapCut v193 draft_info.json & draft_meta_info.json -> {project_dir}")
+    try:
+        from platform_compat import get_style_profiles_dir
+        snap_dir = get_style_profiles_dir() / ".snapshots"
+        snap_dir.mkdir(parents=True, exist_ok=True)
+        (snap_dir / f"{safe_folder_name}.origin.json").write_text(info_json_str, encoding="utf-8")
+    except Exception:
+        pass
 
     update_root_meta_info(output_root, project_dir, draft_meta)
     log("DONE", f"CapCut project ready at: {project_dir}")

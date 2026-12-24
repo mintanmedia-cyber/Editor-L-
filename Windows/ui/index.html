@@ -1005,6 +1005,46 @@
     .v22-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .ref-pill { display: none; font-size: 11.5px; line-height: 1.45; padding: 7px 9px; border-radius: 8px; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.30); color: var(--ink); }
     .ref-pill.show { display: block; }
+
+    .pro-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; overflow-y: auto; flex: 1; padding: 2px; align-content: start; }
+    .pro-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 13px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .pro-card-title { font-weight: 700; font-size: 13.5px; color: var(--ink); letter-spacing: -0.01em; }
+    .pro-card-desc { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+    .pro-out { font-family: var(--font-mono); font-size: 11px; line-height: 1.45; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px; white-space: pre-wrap; color: var(--ink-2, var(--ink)); max-height: 170px; overflow-y: auto; display: none; }
+    .pro-out.show { display: block; }
+    .pro-hl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 7px; background: var(--bg); border: 1px solid var(--border); font-size: 11.5px; }
+
+    .ota-btn { position: relative; gap: 5px; }
+    .ota-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald, #10B981); display: none; box-shadow: 0 0 8px rgba(16,185,129,0.8); }
+    .ota-btn.has-update { border-color: rgba(16,185,129,0.55); color: #34D399; }
+    .ota-btn.has-update .ota-dot { display: inline-block; }
+    .ota-status-card { padding: 10px 12px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; line-height: 1.5; }
+
+    .agent-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+    .agent-pill .adot { width: 7px; height: 7px; border-radius: 50%; background: #60A5FA; }
+    .agent-pill.st-running { border-color: rgba(245,158,11,0.55); background: rgba(245,158,11,0.12); color: #FBBF24; }
+    .agent-pill.st-running .adot { background: #F59E0B; box-shadow: 0 0 8px rgba(245,158,11,0.85); }
+    .agent-pill.st-done { border-color: rgba(16,185,129,0.55); background: rgba(16,185,129,0.14); color: #34D399; }
+    .agent-pill.st-done .adot { background: #10B981; box-shadow: 0 0 8px rgba(16,185,129,0.85); }
+    .agent-pill.st-review { border-color: rgba(244,63,94,0.55); background: rgba(244,63,94,0.14); color: #FB7185; }
+    .agent-pill.st-review .adot { background: #F43F5E; box-shadow: 0 0 8px rgba(244,63,94,0.85); }
+    .voice-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 8px; }
+    .voice-bar input { flex: 1; background: transparent; border: none; color: var(--ink); font-size: 12px; outline: none; padding: 2px 4px; }
+    .btn-mic.listening { background: rgba(244,63,94,0.18); border-color: rgba(244,63,94,0.6); color: #FB7185; }
+    .sb-wrap { display: none; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1; max-height: 360px; padding-right: 2px; }
+    .sb-wrap.show { display: flex; }
+    .sb-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); font-size: 11.5px; }
+    .sb-tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: var(--surface-3); color: var(--ink-2); white-space: nowrap; }
+    .sb-tag.aroll { background: rgba(59,130,246,0.18); color: #93C5FD; }
+    .sb-tag.broll { background: rgba(16,185,129,0.16); color: #6EE7B7; }
+    .broll-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-height: 460px; overflow-y: auto; padding: 2px; }
+    .broll-item { border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); overflow: hidden; display: flex; flex-direction: column; }
+    .broll-item.is-pinned { border-color: rgba(16,185,129,0.75); box-shadow: 0 0 0 1px rgba(16,185,129,0.35); }
+    .broll-item.is-excluded { opacity: 0.45; border-color: rgba(244,63,94,0.55); }
+    .broll-thumb { width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #000; display: block; }
+    .broll-meta { padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+    .chain-hero { grid-column: 1 / -1; background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(59,130,246,0.06)); border: 1px solid rgba(16,185,129,0.35); }
+    .chain-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
   </style>
 </head>
 <body>
@@ -1015,7 +1055,7 @@
         <span class="status-pulse" id="statusPulse"></span>
         <div class="brand-mark">EL</div>
         <span class="brand-name">Editor Lỏ</span>
-        <span class="brand-ver" id="verBadge">v2.3.0</span>
+        <span class="brand-ver" id="verBadge">v2.8.0</span>
       </div>
 
       <nav class="seg-nav">
@@ -1025,9 +1065,14 @@
           <span id="lblNavDrafts">Dự án CapCut</span>
           <span class="draft-count-badge" id="draftCountBadge">0</span>
         </button>
+        <button class="seg-btn" id="navPro" onclick="switchTab('pro', this)">Công cụ Pro</button>
       </nav>
 
       <div class="top-right">
+        <div class="agent-pill" id="agentStatusBadge" title="Trạng thái chuẩn cho người dùng &amp; Skydive theo dõi">
+          <span class="adot"></span>
+          <span id="agentStatusText">SẴN SÀNG</span>
+        </div>
         <button class="cmd-trigger" onclick="openCmdPalette()" title="Lệnh nhanh">
           <span id="lblQuickCmd">Lệnh nhanh</span>
           <span class="kbd">Ctrl K</span>
@@ -1039,6 +1084,7 @@
           <span class="tele-item"><span class="tele-k">RAM</span><span class="tele-v" id="tRam">--%</span></span>
         </div>
 
+        <button class="icon-btn text-pill ota-btn" id="btnOtaTop" onclick="openOtaModal()" title="Cập nhật nóng 1 chạm từ GitHub (không cần cài lại)"><span class="ota-dot" id="otaDot"></span><span id="lblOtaTop">↻ Cập nhật</span></button>
         <button class="icon-btn text-pill" id="btnDisk" onclick="openDataRoot()" title="Mở Documents/CAedit_Data">-- GB</button>
         <button class="icon-btn" id="btnThemeToggle" onclick="toggleTheme()" title="Sáng / Tối">◐</button>
         <button class="icon-btn text-pill" id="btnLangToggle" onclick="toggleLang()" title="VI / EN">VI</button>
@@ -1073,6 +1119,13 @@
             </div>
 
             <div class="panel-scroll">
+              <!-- v2.7 Voice & Quick Command Bar -->
+              <div class="voice-bar" title="Nói hoặc gõ lệnh nhanh tiếng Việt (vd: dựng salon 9:16 tắt sfx bật -14 lufs)">
+                <button class="btn btn-sm btn-mic" id="btnVoiceMic" type="button" onclick="toggleVoiceInput()" title="Ra lệnh bằng giọng nói">🎤</button>
+                <input type="text" id="inpVoiceCmd" placeholder="Lệnh nhanh / Giọng nói: vd 'dựng review 16:9 bật -14 lufs'..." onkeydown="if(event.key==='Enter')runQuickCommand()" />
+                <button class="btn btn-sm" type="button" id="btnRunVoiceCmd" onclick="runQuickCommand()">Chạy</button>
+              </div>
+
               <!-- Folder Picker -->
               <div class="folder-card" id="folderCard" onclick="pickFolder()">
                 <div class="folder-ic">
@@ -1104,7 +1157,7 @@
               <!-- Theme Pack Selector -->
               <div class="inline-row">
                 <select id="packSelect">
-                  <option value="auto" id="optPackAuto">Bộ Chủ Đề: Để AI tự đề xuất theo footage</option>
+                  <option value="auto">Bộ Chủ Đề: Để AI tự đề xuất theo footage</option>
                 </select>
                 <button class="btn btn-sm" id="btnManagePacks" onclick="switchTab('packs', document.getElementById('navPacks'))">Xem mẫu</button>
               </div>
@@ -1171,6 +1224,19 @@
                 </div>
                 <input type="text" id="inpRefNote" placeholder="Ghi chú thêm (vd: học nhịp mở đầu nhanh 3s rồi chuyển cảnh mượt)..." />
                 <div class="ref-pill" id="refSummaryPill"></div>
+                <!-- v2.7 Multi-Role Reference Images (Color Ref + Subject/Composition Ref) & Top B-Roll Picker -->
+                <div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:5px;">
+                  <div class="inline-row" style="justify-content:space-between;">
+                    <span style="font-size:11px;color:var(--muted);">Gắn vai trò ảnh tham chiếu (Màu / Bố cục) &amp; Chọn B-Roll</span>
+                    <button class="link-btn" type="button" id="btnOpenBrollPicker" onclick="openBrollModal()">Chọn Top B-Roll</button>
+                  </div>
+                  <div class="inline-row">
+                    <button class="btn btn-sm" style="flex:1;font-size:11px;" type="button" id="btnPickColorRef" onclick="pickRefRoleImage('color_image')">+ Ảnh Tông Màu</button>
+                    <button class="btn btn-sm" style="flex:1;font-size:11px;" type="button" id="btnPickSubjRef" onclick="pickRefRoleImage('subject_image')">+ Ảnh Chủ Thể / Bố Cục</button>
+                    <button class="btn btn-sm" style="font-size:11px;" type="button" id="btnClearRoleRefs" onclick="clearRefRoleImages()" title="Xóa ảnh vai trò">✕</button>
+                  </div>
+                  <div id="lblRefRolesSummary" style="font-size:10.5px;color:var(--muted);display:none;"></div>
+                </div>
               </div>
 
               <!-- Smart DeLog Banners (Visible automatically for LOG footage) -->
@@ -1189,7 +1255,7 @@
                   <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
                   <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
                 </div>
-                <div class="console" id="consoleBox">Editor Lỏ v2.3 (RealCore CAedit + video-use) sẵn sàng...</div>
+                <div class="console" id="consoleBox">Editor Lỏ v2.8 (RealCore CAedit + video-use) sẵn sàng...</div>
               </div>
             </div>
 
@@ -1296,7 +1362,11 @@
                   <div class="stat-box"><div class="stat-n" id="stSfx">0</div><div class="stat-l" id="lblStSfx">Âm thanh SFX</div></div>
                 </div>
 
-                <div style="display:flex;gap:6px;margin-top:auto;">
+                <div class="sb-wrap" id="storyboardList"></div>
+
+                <div style="display:flex;gap:6px;margin-top:auto;flex-wrap:wrap;">
+                  <button class="btn btn-sm" id="btnToggleStoryboard" type="button" onclick="toggleStoryboardView()">Storyboard</button>
+                  <button class="btn btn-sm btn-emerald" id="btnTidyPlan" type="button" onclick="runTidyStoryboard()" title="Tự bỏ B-Roll trùng, xóa đoạn lỗi &lt;0.35s &amp; lọc cảnh đã loại">Dọn gọn (Tidy up)</button>
                   <button class="btn btn-sm" id="btnPasteNew" onclick="pasteFromClipboard()">Dán bản mới</button>
                   <button class="btn btn-sm" id="btnViewJson" onclick="showRawJsonEditor(true)">Xem JSON</button>
                   <button class="btn btn-sm" style="margin-left:auto;color:var(--rose);" id="btnClearJson" onclick="clearPlanJson()">Xóa</button>
@@ -1365,14 +1435,239 @@
           <div class="draft-list" id="draftsList"></div>
         </div>
       </section>
+
+      <!-- TAB 4: PRO TOOLS (7+1 Additive Workflow Tools) -->
+      <section id="tab-pro" class="tab-panel">
+        <div class="panel" style="flex:1;">
+          <div class="panel-head">
+            <div class="panel-title">Công cụ Pro — Nâng cấp chất lượng &amp; tốc độ hậu kỳ</div>
+            <span style="font-size:11.5px;color:var(--muted);">Tất cả đều là tiện ích bổ sung · Không thay đổi quy trình dựng chính</span>
+          </div>
+
+          <div class="pro-grid">
+            <!-- v2.7 HERO: 1-Click Auto Chain (Skydive-Ready + Fast Batch Workflow) -->
+            <div class="pro-card chain-hero">
+              <div class="inline-row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                <div>
+                  <div class="pro-card-title">⚡ Chạy chuỗi 1 chạm (Auto Chain — Tối ưu cho người dùng &amp; Skydive)</div>
+                  <div class="pro-card-desc">Gom toàn bộ quy trình vào đúng 1 nút bấm. Khi chạy xong, nhãn trạng thái góc trên đổi xanh <strong>HOÀN TẤT</strong> để bạn hoặc Skydive bàn giao ngay sang CapCut / DaVinci Resolve.</div>
+                </div>
+                <div class="inline-row">
+                  <button class="btn btn-sm" type="button" id="btnOpenPlaybook" onclick="openPlaybookModal()">Xem Skydive Playbook</button>
+                  <button class="btn btn-sm btn-emerald" style="padding:7px 14px;font-weight:700;" type="button" id="btnRunAutoChain" onclick="startAutoChain()">▶ CHẠY CHUỖI 1 CHẠM</button>
+                </div>
+              </div>
+              <div class="chain-checks">
+                <label class="check-inline"><input type="checkbox" id="chkChainAi" checked /><span>1. Phân tích &amp; Tự động dựng AI (Gemini)</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainJudge" /><span>1b. Soi chéo Judge (Vòng 2 · B-Roll &amp; biểu cảm)</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainTidy" checked /><span>2. Dọn gọn Storyboard (Tidy up — bỏ trùng/lỗi)</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainCapcut" checked /><span>3. Xuất Dự Án CapCut Desktop</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainMp4" /><span>4. Xuất MP4 kèm lọc ồn &amp; -14 LUFS</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainHl" checked /><span>5. Tách 2–3 Highlight dọc 9:16</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainYt" checked /><span>6. Xuất Gói đăng YouTube (.txt)</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainXml" checked /><span>7. Xuất Timeline .XML (DaVinci / Premiere)</span></label>
+              </div>
+              <div class="pro-out" id="proOutChain"></div>
+            </div>
+
+            <div class="pro-card">
+              <div class="pro-card-title">1. Làm sạch giọng &amp; Chuẩn âm YouTube (-14 LUFS)</div>
+              <div class="pro-card-desc">Tự lọc dải trầm ù gió/máy sấy (&lt;80Hz), nén đều giọng nói giữa các clip và cân âm lượng chuẩn -14 LUFS (chống vỡ tiếng).</div>
+              <label class="check-inline">
+                <input type="checkbox" id="chkProVoiceClean" onchange="saveProVoicePrefs()" />
+                <span>Tự áp dụng lọc ồn &amp; -14 LUFS khi bấm <strong>Xuất MP4</strong></span>
+              </label>
+              <div class="inline-row">
+                <button class="btn btn-sm" type="button" onclick="proPickAndCleanAudio()">Lọc nhanh 1 file Video / Audio</button>
+              </div>
+              <div class="pro-out" id="proOutVoiceClean"></div>
+            </div>
+
+            <div class="pro-card">
+              <div class="pro-card-title">2. Từ điển riêng cho Whisper &amp; AI</div>
+              <div class="pro-card-desc">Ghi các tên sản phẩm, mã máy hoặc thuật ngữ hay bị nghe nhầm (cách nhau bởi dấu phẩy). Tự lưu cố định &amp; nạp vào cả Whisper lẫn Đạo diễn AI.</div>
+              <textarea id="inpWhisperDict" style="min-height:66px;font-size:12px;" placeholder="Ví dụ: Sony ZV-1, S-Log3, gimbal, balayage, keratin, CapCut Pro..."></textarea>
+              <div class="inline-row" style="justify-content:space-between;">
+                <span style="font-size:11px;color:var(--muted);" id="lblDictStatus">Chưa lưu từ điển</span>
+                <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="saveWhisperDict()">Lưu từ điển</button>
+              </div>
+            </div>
+
+            <div class="pro-card">
+              <div class="pro-card-title">3. Beat-Sync Auto Cut (Cắt khớp nhịp nhạc)</div>
+              <div class="pro-card-desc">Chọn 1 bài nhạc nền (MP3/WAV/M4A) — app tự dò BPM &amp; phách mạnh rồi xếp B-Roll mượt nhất khớp đúng nhịp trống (hợp Recap, cưới hỏi, Salon).</div>
+              <div class="inline-row">
+                <input type="text" id="inpBeatBgm" placeholder="Chưa chọn file nhạc nền..." readonly />
+                <button class="btn btn-sm" type="button" onclick="proPickBeatBgm()">Chọn nhạc</button>
+              </div>
+              <div class="inline-row">
+                <select id="selBeatsPerCut" style="flex:1;">
+                  <option value="1">Nhịp rất nhanh (1 phách / cảnh)</option>
+                  <option value="2" selected>Cân bằng (2 phách / cảnh)</option>
+                  <option value="4">Mượt mà (4 phách / cảnh)</option>
+                </select>
+                <select id="selBeatAspect" style="width:110px;">
+                  <option value="9:16">9:16 Dọc</option>
+                  <option value="16:9">16:9 Ngang</option>
+                </select>
+                <button class="btn btn-sm btn-emerald" type="button" onclick="proRunBeatSync()">Dựng Beat-Sync</button>
+              </div>
+              <div class="pro-out" id="proOutBeatSync"></div>
+            </div>
+
+            <div class="pro-card">
+              <div class="pro-card-title">4. Học ngược từ dự án CapCut bạn tự sửa tay</div>
+              <div class="pro-card-desc">Chọn 1 dự án CapCut bạn đã chỉnh theo gu (cắt ngắn hơn, đổi cỡ chữ/vị trí Y, chỉnh âm lượng) để AI tự nhớ cho các lần dựng sau.</div>
+              <div class="inline-row">
+                <select id="selLearnDraft" style="flex:1;">
+                  <option value="">-- Chọn dự án CapCut trên máy --</option>
+                </select>
+                <button class="btn btn-sm" type="button" onclick="proPickLearnDraftFolder()">Thư mục khác</button>
+              </div>
+              <div class="inline-row">
+                <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proRunLearnDraft()">Học thói quen dựng</button>
+                <span style="font-size:11px;color:var(--muted);" id="lblEditMemory"></span>
+              </div>
+              <div class="pro-out" id="proOutLearn"></div>
+            </div>
+
+            <div class="pro-card">
+              <div class="pro-card-title">5. Quay 1 lần → Tách Highlight (16:9 ra 9:16)</div>
+              <div class="pro-card-desc">Tự nhặt 2–3 đoạn đắt giá nhất (30–60s) từ kịch bản video dài đang nạp ở tab Studio và chuyển sẵn sang khung dọc 9:16 an toàn cho TikTok/Reels.</div>
+              <div class="inline-row">
+                <select id="selHlCount" style="width:120px;">
+                  <option value="2">2 Highlight</option>
+                  <option value="3" selected>3 Highlight</option>
+                </select>
+                <select id="selHlSec" style="flex:1;">
+                  <option value="30">~30 giây / clip</option>
+                  <option value="45" selected>~45 giây / clip</option>
+                  <option value="60">~60 giây / clip</option>
+                </select>
+                <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proRunHighlights()">Tách 9:16</button>
+              </div>
+              <div id="proHlList" style="display:flex;flex-direction:column;gap:5px;"></div>
+            </div>
+
+            <div class="pro-card">
+              <div class="pro-card-title">6. Gói đăng YouTube (Chapters + Tiêu đề + Mô tả)</div>
+              <div class="pro-card-desc">Tạo mốc thời gian chia chương 00:00 chuẩn theo timeline thực tế sau khi đã cắt lỗi, kèm 5 gợi ý tiêu đề, mô tả &amp; hashtag.</div>
+              <div class="inline-row">
+                <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proRunYoutubePkg()">Tạo gói đăng YouTube</button>
+                <button class="btn btn-sm" type="button" onclick="proCopyYoutubePkg()">Copy nội dung</button>
+                <button class="btn btn-sm" type="button" onclick="proOpenSavedYt()" id="btnOpenYtFile" style="display:none;">Mở .txt</button>
+              </div>
+              <div class="pro-out" id="proOutYoutube"></div>
+            </div>
+
+            <div class="pro-card">
+              <div class="pro-card-title">7. Đồng bộ 2 góc máy &amp; mic rời theo sóng âm</div>
+              <div class="pro-card-desc">So sóng âm giữa góc máy chính và máy quay phụ / file thu âm rời để tính chính xác độ lệch từng mili-giây trước khi ghép.</div>
+              <div class="inline-row">
+                <input type="text" id="inpSyncPri" placeholder="File chính (Cam A)..." readonly />
+                <button class="btn btn-sm" type="button" onclick="proPickSyncFile('pri')">Chọn</button>
+              </div>
+              <div class="inline-row">
+                <input type="text" id="inpSyncSec" placeholder="File phụ (Cam B / Mic rời)..." readonly />
+                <button class="btn btn-sm" type="button" onclick="proPickSyncFile('sec')">Chọn</button>
+                <button class="btn btn-sm btn-emerald" type="button" onclick="proRunAudioSync()">Đo lệch</button>
+              </div>
+              <div class="pro-out" id="proOutSync"></div>
+            </div>
+
+            <div class="pro-card">
+              <div class="pro-card-title">8. Xuất timeline .XML (DaVinci Resolve / Premiere Pro)</div>
+              <div class="pro-card-desc">Xuất kịch bản cắt dựng hiện tại ở tab Studio sang định dạng XML chuẩn để mang qua DaVinci Resolve hoặc Premiere kéo màu chuyên sâu.</div>
+              <div class="inline-row">
+                <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proRunExportXml()">Xuất file .XML</button>
+                <button class="btn btn-sm" type="button" onclick="proOpenSavedXml()" id="btnOpenXmlFile" style="display:none;">Mở vị trí file</button>
+              </div>
+              <div class="pro-out" id="proOutXml"></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
+  </div>
+
+  <!-- TOP B-ROLL PICKER MODAL (v2.7) -->
+  <div class="modal-bg" id="brollModal" onclick="if(event.target===this)closeBrollModal()">
+    <div class="modal-card" style="max-width:860px;width:92vw;">
+      <div class="panel-head">
+        <div class="panel-title">Chọn nhanh Top B-Roll (Ghim ưu tiên / Loại cảnh rung lỗi)</div>
+        <button class="icon-btn" onclick="closeBrollModal()">✕</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);" id="brollPickerInfo">Đang tải danh sách cảnh quay...</div>
+      <div class="broll-grid" id="brollGrid"></div>
+      <div class="inline-row" style="justify-content:space-between;">
+        <button class="btn btn-sm" type="button" onclick="resetBrollPicks()">Đặt lại tất cả</button>
+        <div class="inline-row">
+          <button class="btn btn-sm" type="button" onclick="closeBrollModal()">Đóng</button>
+          <button class="btn btn-sm btn-emerald" type="button" id="btnSaveBrollPicks" onclick="saveBrollPicks()">Lưu lựa chọn B-Roll</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKYDIVE PLAYBOOK MODAL (v2.7) -->
+  <div class="modal-bg" id="playbookModal" onclick="if(event.target===this)closePlaybookModal()">
+    <div class="modal-card" style="max-width:740px;width:90vw;">
+      <div class="panel-head">
+        <div class="panel-title">Skydive Playbook — Mẫu lệnh chuẩn điều khiển Editor Lỏ</div>
+        <button class="icon-btn" onclick="closePlaybookModal()">✕</button>
+      </div>
+      <pre id="playbookText" style="white-space:pre-wrap;font-family:var(--font-mono);font-size:11.5px;line-height:1.5;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:12px;max-height:420px;overflow-y:auto;margin:0;"></pre>
+      <div class="inline-row" style="justify-content:flex-end;">
+        <button class="btn btn-sm btn-cta" type="button" onclick="copySkydivePlaybook()">Copy toàn bộ Playbook</button>
+        <button class="btn btn-sm" type="button" onclick="closePlaybookModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OTA 1-CLICK SELF-UPDATE MODAL (Windows & MacBook) -->
+  <div class="modal-bg" id="otaModal" onclick="if(event.target===this)closeOtaModal()">
+    <div class="modal-card">
+      <div class="panel-head">
+        <div class="panel-title">Cập nhật nóng 1 chạm (OTA từ GitHub)</div>
+        <button class="icon-btn" onclick="closeOtaModal()">✕</button>
+      </div>
+
+      <div class="ota-status-card" id="otaStatusCard">
+        <div>Phiên bản hiện tại: <strong id="otaCurVer">v2.6.0</strong> · <span id="otaRunMode">Bản cài gốc</span></div>
+        <div id="otaRemoteLine" style="color:var(--muted);margin-top:3px;">Dán link repo GitHub 1 lần duy nhất — các bản sau chỉ cần bấm Cập nhật, không cần tải bộ cài.</div>
+      </div>
+
+      <div>
+        <div class="field-hdr"><span class="field-lbl">Link repo GitHub của bạn</span></div>
+        <input type="text" id="inpOtaRepo" placeholder="https://github.com/ten-tai-khoan/Editor-Lo" />
+      </div>
+
+      <div style="display:grid;grid-template-columns:120px 1fr;gap:8px;">
+        <div>
+          <div class="field-hdr"><span class="field-lbl">Nhánh (Branch)</span></div>
+          <input type="text" id="inpOtaBranch" value="main" placeholder="main" />
+        </div>
+        <div>
+          <div class="field-hdr"><span class="field-lbl">GitHub Token (Chỉ cần nếu repo Private)</span></div>
+          <input type="password" id="inpOtaToken" placeholder="Bỏ trống nếu repo là Public..." />
+        </div>
+      </div>
+
+      <div class="inline-row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div class="inline-row">
+          <button class="btn btn-sm" type="button" id="btnOtaCheck" onclick="runOtaCheck(false)">Kiểm tra bản mới</button>
+          <button class="btn btn-sm" type="button" id="btnOtaRollback" onclick="runOtaRollback()">Khôi phục bản gốc</button>
+        </div>
+        <button class="btn btn-sm btn-emerald" type="button" id="btnOtaApply" onclick="runOtaApply()">Cập nhật &amp; Mở lại</button>
+      </div>
+    </div>
   </div>
 
   <!-- SETTINGS MODAL (Gemini API Key, Model, Theme) -->
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this)closeSettings()">
     <div class="modal-card">
       <div class="panel-head">
-        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ v2.3</div>
+        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ v2.8</div>
         <button class="icon-btn" onclick="closeSettings()">✕</button>
       </div>
 
@@ -1387,8 +1682,8 @@
           <button class="link-btn" type="button" id="btnFetchModels" onclick="fetchLatestGeminiModels()">↻ Tải model mới từ API</button>
         </div>
         <select id="selGeminiModel" onchange="onModelSelectChange()">
-          <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini 4 · Free &amp; Paid · Suy luận đạo diễn mạnh)</option>
-          <option value="gemini-3.8-flash">gemini-3.8-flash (Gemini 3.8 Flash · Free &amp; Paid · Nhanh, ổn định)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (Mặc định · Siêu nhanh 5-15s, ổn định)</option>
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini 4 · Suy luận sâu, chạy chậm hơn)</option>
           <option value="gemini-4-neon">gemini-4-neon (Gemini 4 Neon · Paid · Đa phương thức cao cấp)</option>
           <option value="gemini-4-argon">gemini-4-argon (Gemini 4 Argon · Paid)</option>
           <option value="gemini-4-carbon">gemini-4-carbon (Gemini 4 Carbon · Paid)</option>
@@ -1404,6 +1699,27 @@
         <input type="checkbox" id="chkModalAutoExport" checked />
         <span>Tự động xuất thẳng vào CapCut ngay sau khi Gemini dựng xong</span>
       </label>
+
+      <label class="check-inline">
+        <input type="checkbox" id="chkFastScan" checked />
+        <span>Quét siêu nhanh (Bỏ qua AI hình cục bộ 4GB &amp; bỏ qua B-Roll nhiễu nền khi dùng Gemini)</span>
+      </label>
+
+      <label class="check-inline">
+        <input type="checkbox" id="chkJudge2Pass" />
+        <span>Soi chéo Judge (Vòng 2 — tự kiểm duyệt lại B-Roll, biểu cảm &amp; nhịp cắt trước khi xuất CapCut; tắt cho clip ngắn để nhanh hơn)</span>
+      </label>
+
+      <div>
+        <div class="field-hdr"><span class="field-lbl">Tốc độ nhận diện giọng nói (Whisper)</span></div>
+        <select id="selWhisperSize">
+          <option value="auto">Tự động (CPU dùng bản Small siêu nhanh, GPU dùng Large-v3)</option>
+          <option value="base">Base (Cực nhanh ~150MB — hợp máy yếu)</option>
+          <option value="small">Small (Nhanh &amp; chuẩn tiếng Việt ~460MB — Khuyên dùng)</option>
+          <option value="medium">Medium (Chính xác hơn ~1.5GB — chạy chậm trên CPU)</option>
+          <option value="large-v3-turbo">Large-v3-Turbo (Nặng ~1.6GB — khuyên dùng khi có GPU)</option>
+        </select>
+      </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--border);">
         <button class="btn btn-sm" onclick="openDataRoot()">Mở thư mục CAedit_Data</button>
@@ -1459,7 +1775,7 @@
       capcutRoot: '',
       geminiKeySet: false,
       geminiKey: '',
-      geminiModel: 'gemini-4-hydrogen',
+      geminiModel: 'gemini-3.8-flash',
       autoExport: true,
       detectedLogs: [],
       missingLuts: [],
@@ -1479,6 +1795,20 @@
       textContrast: 'high_box',
       fontOverride: 'auto',
       refBlueprint: null,
+      fastScan: true,
+      whisperSize: 'auto',
+      voiceClean: false,
+      judge2Pass: false,
+      whisperDict: '',
+      lastYtPath: '',
+      lastXmlPath: '',
+      lastHighlights: [],
+      otaRepo: '',
+      otaBranch: 'main',
+      otaIsLive: false,
+      refRoles: {},
+      storyboardOpen: false,
+      brollItems: [],
     };
 
     const $ = (id) => document.getElementById(id);
@@ -1592,6 +1922,7 @@
       const panel = $('tab-' + id);
       if (panel) panel.classList.add('active');
       if (id === 'drafts') refreshDrafts();
+      if (id === 'pro') refreshProTab();
     }
 
     function selectMode(m, btn) {
@@ -1696,6 +2027,7 @@
       } else if (hasPlan) {
         const st = countPlanStats(state.validPlan);
         $('planProjName').textContent = state.validPlan.project_name || 'CAedit_Project';
+        if (state.storyboardOpen) renderStoryboardCards();
         $('planAspectBadge').textContent = state.validPlan.project_aspect_ratio || '9:16';
         $('stAroll').textContent = st.aroll;
         $('stBroll').textContent = st.broll;
@@ -2038,7 +2370,7 @@
 
     /* ---- Settings Modal ---- */
     function setModelControlValue(modelId) {
-      const m = (modelId || 'gemini-4-hydrogen').trim();
+      const m = (modelId || 'gemini-3.8-flash').trim();
       const sel = $('selGeminiModel');
       const customInp = $('inpCustomGeminiModel');
       const exists = Array.from(sel.options).some((o) => o.value === m && m !== '__custom__');
@@ -2094,8 +2426,11 @@
 
     function openSettings() {
       $('inpGeminiKey').value = state.geminiKey || '';
-      setModelControlValue(state.geminiModel || 'gemini-4-hydrogen');
+      setModelControlValue(state.geminiModel || 'gemini-3.8-flash');
       $('chkModalAutoExport').checked = state.autoExport;
+      $('chkFastScan').checked = state.fastScan !== false;
+      $('chkJudge2Pass').checked = Boolean(state.judge2Pass);
+      $('selWhisperSize').value = state.whisperSize || 'auto';
       $('settingsModal').classList.add('open');
     }
     function closeSettings() { $('settingsModal').classList.remove('open'); }
@@ -2108,21 +2443,28 @@
 
     async function saveSettings() {
       const chosenModel = $('selGeminiModel').value === '__custom__'
-        ? ($('inpCustomGeminiModel').value.trim() || 'gemini-4-hydrogen')
+        ? ($('inpCustomGeminiModel').value.trim() || 'gemini-3.8-flash')
         : $('selGeminiModel').value;
       const payload = {
         gemini_api_key: $('inpGeminiKey').value.trim(),
         gemini_model: chosenModel,
         auto_export_capcut: $('chkModalAutoExport').checked,
+        fast_scan: $('chkFastScan').checked,
+        judge_2pass: $('chkJudge2Pass').checked,
+        whisper_size: $('selWhisperSize').value,
       };
       if (hasApi()) {
         const res = await window.pywebview.api.save_settings(payload);
         if (res && res.ok) {
           state.geminiKey = res.gemini_api_key || '';
           state.geminiKeySet = Boolean(res.gemini_api_key_set);
-          state.geminiModel = res.gemini_model || 'gemini-4-hydrogen';
+          state.geminiModel = res.gemini_model || 'gemini-3.8-flash';
           state.autoExport = Boolean(res.auto_export_capcut);
           $('chkAutoExport').checked = state.autoExport;
+          state.fastScan = res.fast_scan !== false;
+          state.judge2Pass = Boolean(res.judge_2pass);
+          if ($('chkChainJudge')) $('chkChainJudge').checked = state.judge2Pass;
+          state.whisperSize = res.whisper_size || 'auto';
         }
       }
       closeSettings();
@@ -2170,7 +2512,7 @@
         e.preventDefault();
         $('cmdModal').classList.contains('open') ? closeCmdPalette() : openCmdPalette();
       } else if (e.key === 'Escape') {
-        closeCmdPalette(); closeSettings(); closeLightbox();
+        closeCmdPalette(); closeSettings(); closeLightbox(); closeOtaModal(); closeBrollModal(); closePlaybookModal();
       }
     });
 
@@ -2184,6 +2526,8 @@
             state.isRunning = Boolean(s.is_running);
             updateTelemetry(s.telemetry);
             updateLogs(s.logs);
+            updateAgentStatusBadge(s.agent_status || (state.isRunning ? 'RUNNING' : 'READY'), s.agent_status_note || '');
+            if (s.last_chain_report && $('proOutChain')) { $('proOutChain').textContent = s.last_chain_report; $('proOutChain').classList.add('show'); }
 
             if (Array.isArray(s.detected_log_profiles)) state.detectedLogs = s.detected_log_profiles;
             if (Array.isArray(s.missing_luts)) state.missingLuts = s.missing_luts;
@@ -2355,6 +2699,564 @@
       toast('Đã xóa video tham khảo.');
     }
 
+
+    /* ---- Pro Tools (v2.5 Additive Suite) ---- */
+    async function refreshProTab() {
+      if (!hasApi()) return;
+      const sel = $('selLearnDraft');
+      if (sel && Array.isArray(state.drafts)) {
+        const cur = sel.value;
+        sel.innerHTML = '<option value="">-- Chọn dự án CapCut trên máy --</option>';
+        state.drafts.forEach((d) => {
+          const opt = document.createElement('option');
+          opt.value = d.path;
+          opt.textContent = d.name;
+          sel.appendChild(opt);
+        });
+        if (cur) sel.value = cur;
+      }
+      const m = await window.pywebview.api.pro_get_edit_memory(state.mode);
+      if (m && $('lblEditMemory')) $('lblEditMemory').textContent = m.has_memory ? m.text : 'Chưa có mẫu học';
+    }
+
+    async function saveProVoicePrefs() {
+      state.voiceClean = $('chkProVoiceClean').checked;
+      if (hasApi()) await window.pywebview.api.save_settings({ voice_clean: state.voiceClean });
+      toast(state.voiceClean ? 'Đã bật lọc ồn & chuẩn âm -14 LUFS khi xuất MP4!' : 'Đã tắt lọc âm khi xuất MP4.');
+    }
+
+    async function proPickAndCleanAudio() {
+      if (!hasApi()) return;
+      const p = await window.pywebview.api.pick_any_file('media');
+      if (!p || !p.ok || !p.path) return;
+      const box = $('proOutVoiceClean');
+      box.textContent = 'Đang lọc ồn trầm (<80Hz) và cân chuẩn -14 LUFS...';
+      box.classList.add('show');
+      const r = await window.pywebview.api.pro_clean_audio_lufs(p.path);
+      box.textContent = r && r.ok ? `Hoàn tất!${r.lr_fix_note ? '\n' + r.lr_fix_note : ''}\nFile mới: ${r.output_path}` : `Lỗi: ${(r && r.error) || 'Không xử lý được.'}`;
+      if (r && r.ok) toast('Đã xuất file sạch chuẩn -14 LUFS!');
+    }
+
+    async function saveWhisperDict() {
+      state.whisperDict = $('inpWhisperDict').value.trim();
+      if (hasApi()) await window.pywebview.api.save_settings({ whisper_dict: state.whisperDict });
+      $('lblDictStatus').textContent = state.whisperDict ? `Đã lưu (${state.whisperDict.split(/[,;\n]+/).filter((x) => x.trim()).length} từ)` : 'Đã xóa từ điển';
+      toast('Đã lưu từ điển riêng cho Whisper & AI!');
+    }
+
+    async function proPickBeatBgm() {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.pick_any_file('audio');
+      if (r && r.ok && r.path) $('inpBeatBgm').value = r.path;
+    }
+
+    async function proRunBeatSync() {
+      if (!hasApi()) return;
+      if (!state.folder) return toast('Hãy chọn thư mục Footage ở tab Studio trước!');
+      const bgm = $('inpBeatBgm').value.trim();
+      if (!bgm) return toast('Hãy chọn file nhạc nền (MP3/WAV/M4A) trước!');
+      const box = $('proOutBeatSync');
+      box.textContent = 'Đang dò BPM & xếp cảnh khớp nhịp trống...';
+      box.classList.add('show');
+      const r = await window.pywebview.api.pro_build_beat_sync(
+        state.folder, bgm, state.mode, $('selBeatAspect').value,
+        Number($('selBeatsPerCut').value || 2), 45.0, $('packSelect').value
+      );
+      if (r && r.ok) {
+        box.textContent = `Xong! BPM: ${r.bpm} (${r.detector}) · ${r.cut_count} cảnh · ${r.duration_sec}s.\nKịch bản đã nạp sẵn sang tab Studio — bấm 'Xuất Dự Án CapCut' để mở ngay!`;
+        toast(`Beat-Sync xong (${r.bpm} BPM, ${r.cut_count} cảnh)!`);
+      } else {
+        box.textContent = `Lỗi: ${(r && r.error) || 'Không dựng được Beat-Sync.'}`;
+      }
+    }
+
+    async function proPickLearnDraftFolder() {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.pick_any_folder();
+      if (r && r.ok && r.path) {
+        const sel = $('selLearnDraft');
+        const opt = document.createElement('option');
+        opt.value = r.path; opt.textContent = r.path;
+        sel.appendChild(opt); sel.value = r.path;
+      }
+    }
+
+    async function proRunLearnDraft() {
+      if (!hasApi()) return;
+      const dp = $('selLearnDraft').value;
+      if (!dp) return toast('Hãy chọn 1 dự án CapCut đã chỉnh sửa tay!');
+      const box = $('proOutLearn');
+      box.textContent = 'Đang đọc và học thói quen dựng...';
+      box.classList.add('show');
+      const r = await window.pywebview.api.pro_learn_capcut_draft(dp, state.mode);
+      if (r && r.ok) {
+        const p = r.preferences || {};
+        const dd = r.diff_detail || {}, sc = dd.status_counts || {};
+        const diffLine = dd.ai_clip_count ? `\nĐối chiếu từng nhát cắt: Bỏ ${(dd.removed_sources||[]).length} · Thêm ${(dd.added_sources||[]).length} · Trim ${sc.trim||0} · Chẻ đôi ${sc.split||0} · Đảo thứ tự ${dd.inversions_count||0}` : '';
+        const tierLbl = (p.samples || 0) >= 2 ? 'ĐÃ XÁC NHẬN (>=2 dự án -> áp dụng vào AI)' : 'Mức theo dõi (cần >=2 dự án để khóa thành luật)';
+        box.textContent = `Đã học từ '${r.project}' (${r.method === 'diff_vs_origin' ? 'So sánh từng nhát cắt' : 'Phân tích dự án'}) · ${tierLbl}:\nA-Roll ~${p.preferred_aroll_sec || '--'}s · B-Roll ~${p.preferred_broll_sec || '--'}s · Chữ Y=${p.preferred_text_y ?? '--'} · Cỡ=${p.preferred_text_size || '--'}${diffLine}`;
+        refreshProTab();
+        toast('Đã ghi nhớ gu dựng cho các lần sau!');
+      } else {
+        box.textContent = `Lỗi: ${(r && r.error) || 'Không học được dự án này.'}`;
+      }
+    }
+
+    async function proRunHighlights() {
+      if (!hasApi()) return;
+      const raw = $('jsonInput').value;
+      const list = $('proHlList');
+      list.innerHTML = '<div style="font-size:11.5px;color:var(--muted);">Đang tìm đoạn Highlight đắt giá...</div>';
+      const r = await window.pywebview.api.pro_extract_highlights(raw, Number($('selHlCount').value || 3), Number($('selHlSec').value || 45));
+      if (!r || !r.ok) {
+        list.innerHTML = `<div style="font-size:11.5px;color:var(--rose);">${escapeHtml((r && r.error) || 'Chưa có JSON ở tab Studio.')}</div>`;
+        return;
+      }
+      state.lastHighlights = r.highlights || [];
+      list.innerHTML = '';
+      state.lastHighlights.forEach((h, i) => {
+        const row = document.createElement('div');
+        row.className = 'pro-hl-row';
+        row.innerHTML = `<span><strong>#${h.index}</strong> ${escapeHtml(h.source_range)} (${h.duration_sec}s · ${h.text_count} chữ)</span><button class="btn btn-sm" type="button" onclick="proLoadHighlight(${i})">Nạp vào Studio</button>`;
+        list.appendChild(row);
+      });
+      toast(`Đã tách ${state.lastHighlights.length} clip dọc 9:16!`);
+    }
+
+    function proLoadHighlight(idx) {
+      const h = state.lastHighlights && state.lastHighlights[idx];
+      if (!h) return;
+      $('jsonInput').value = h.plan_json;
+      state.validPlan = extractValidPlan(h.plan_json);
+      state.rawEditor = false;
+      renderRightCenter();
+      refreshButtons();
+      switchTab('studio', $('navStudio'));
+      toast(`Đã nạp ${h.name} (9:16) vào Studio — bấm Xuất Dự Án CapCut!`);
+    }
+
+    async function proRunYoutubePkg() {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.pro_youtube_package($('jsonInput').value);
+      const box = $('proOutYoutube');
+      box.classList.add('show');
+      if (r && r.ok) {
+        box.textContent = r.text;
+        state.lastYtPath = r.saved_path || '';
+        $('btnOpenYtFile').style.display = state.lastYtPath ? 'inline-flex' : 'none';
+        toast(`Đã tạo gói đăng YouTube (${r.chapters_count} chương)!`);
+      } else {
+        box.textContent = `Lỗi: ${(r && r.error) || 'Chưa có JSON ở tab Studio.'}`;
+      }
+    }
+
+    async function proCopyYoutubePkg() {
+      const txt = $('proOutYoutube').textContent.trim();
+      if (!txt || !hasApi()) return toast('Hãy bấm Tạo gói đăng YouTube trước.');
+      await window.pywebview.api.write_clipboard(txt);
+      toast('Đã copy gói đăng YouTube!');
+    }
+
+    async function proOpenSavedYt() {
+      if (hasApi() && state.lastYtPath) await window.pywebview.api.open_path(state.lastYtPath);
+    }
+
+    async function proPickSyncFile(which) {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.pick_any_file('media');
+      if (r && r.ok && r.path) $(which === 'pri' ? 'inpSyncPri' : 'inpSyncSec').value = r.path;
+    }
+
+    async function proRunAudioSync() {
+      if (!hasApi()) return;
+      const p1 = $('inpSyncPri').value.trim(), p2 = $('inpSyncSec').value.trim();
+      if (!p1 || !p2) return toast('Hãy chọn đủ File chính và File phụ!');
+      const box = $('proOutSync');
+      box.textContent = 'Đang phân tích sóng âm & đo độ lệch...';
+      box.classList.add('show');
+      const r = await window.pywebview.api.pro_sync_multicam(p1, p2);
+      box.textContent = r && r.ok
+        ? `Độ lệch: ${r.offset_ms}ms (${r.offset_sec}s) · Độ tin cậy: ${r.confidence_pct}%\n${r.explanation}`
+        : `Lỗi: ${(r && r.error) || 'Không đồng bộ được.'}`;
+      if (r && r.ok) toast(`Khớp sóng âm xong: lệch ${r.offset_ms}ms!`);
+    }
+
+    async function proRunExportXml() {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.pro_export_xml($('jsonInput').value);
+      const box = $('proOutXml');
+      box.classList.add('show');
+      if (r && r.ok) {
+        state.lastXmlPath = r.xml_path || '';
+        $('btnOpenXmlFile').style.display = state.lastXmlPath ? 'inline-flex' : 'none';
+        box.textContent = `Đã xuất thành công (${r.v1_clips} V1 · ${r.v2_clips} V2):\n${r.xml_path}`;
+        toast('Đã xuất timeline .XML cho DaVinci/Premiere!');
+      } else {
+        box.textContent = `Lỗi: ${(r && r.error) || 'Chưa có JSON ở tab Studio.'}`;
+      }
+    }
+
+    async function proOpenSavedXml() {
+      if (hasApi() && state.lastXmlPath) await window.pywebview.api.open_path(state.lastXmlPath);
+    }
+
+
+    /* ---- OTA 1-Click Self-Updater (v2.6) ---- */
+    async function openOtaModal() {
+      if (hasApi()) {
+        const cfg = await window.pywebview.api.ota_get_config();
+        if (cfg && cfg.ok) {
+          $('inpOtaRepo').value = cfg.ota_repo || '';
+          $('inpOtaBranch').value = cfg.ota_branch || 'main';
+          $('inpOtaToken').value = cfg.ota_token || '';
+          $('otaCurVer').textContent = 'v' + (cfg.version || '2.6.0');
+          $('otaRunMode').textContent = cfg.ota_is_live ? 'Đang chạy bản OTA' : 'Bản cài gốc';
+        }
+      }
+      $('otaModal').classList.add('open');
+    }
+    function closeOtaModal() { $('otaModal').classList.remove('open'); }
+
+    async function runOtaCheck(silent = false) {
+      if (!hasApi()) return;
+      const repo = silent ? state.otaRepo : $('inpOtaRepo').value.trim();
+      const br = silent ? state.otaBranch : ($('inpOtaBranch').value.trim() || 'main');
+      const tok = silent ? '' : $('inpOtaToken').value.trim();
+      if (!repo) {
+        if (!silent) toast('Hãy dán link repo GitHub của bạn trước.');
+        return;
+      }
+      if (!silent) {
+        await window.pywebview.api.ota_save_config(repo, br, tok);
+        state.otaRepo = repo; state.otaBranch = br;
+        $('otaRemoteLine').textContent = 'Đang kiểm tra phiên bản mới trên GitHub...';
+      }
+      const r = await window.pywebview.api.ota_check_update(repo, br, tok);
+      if (r && r.ok) {
+        if (r.has_update) {
+          $('btnOtaTop').classList.add('has-update');
+          $('lblOtaTop').textContent = `Có v${r.remote_version}!`;
+          $('otaRemoteLine').innerHTML = `<strong style="color:#34D399;">Có bản mới v${escapeHtml(r.remote_version)}</strong>${r.notes ? ' — ' + escapeHtml(r.notes) : ''}`;
+          if (silent) toast(`Editor Lỏ có bản mới v${r.remote_version}! Bấm 'Có v${r.remote_version}!' góc trên để cập nhật 1 chạm.`);
+        } else {
+          $('btnOtaTop').classList.remove('has-update');
+          $('lblOtaTop').textContent = '↻ Cập nhật';
+          if (!silent) $('otaRemoteLine').textContent = `Bạn đang dùng bản mới nhất (v${r.current_version} / GitHub v${r.remote_version}). Vẫn có thể bấm Cập nhật để tải lại mã mới nhất.`;
+        }
+      } else if (!silent) {
+        $('otaRemoteLine').textContent = (r && r.error) || 'Không kiểm tra được bản cập nhật.';
+      }
+    }
+
+    async function runOtaApply() {
+      if (!hasApi()) return;
+      const repo = $('inpOtaRepo').value.trim();
+      const br = $('inpOtaBranch').value.trim() || 'main';
+      const tok = $('inpOtaToken').value.trim();
+      if (!repo) return toast('Hãy dán link repo GitHub trước khi cập nhật.');
+      const btn = $('btnOtaApply');
+      const old = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Đang tải & kiểm tra...';
+      $('otaRemoteLine').textContent = 'Đang tải mã nguồn mới từ GitHub (~1.3 MB) và kiểm tra cú pháp an toàn...';
+      try {
+        const r = await window.pywebview.api.ota_apply_update(repo, br, tok);
+        if (r && r.ok) {
+          $('otaRemoteLine').innerHTML = `<strong style="color:#34D399;">Đã cập nhật lên v${escapeHtml(r.new_version)} (${r.files_updated} file)!</strong> Đang tự khởi động lại...`;
+          toast(`Cập nhật thành công v${r.new_version}! Đang mở lại app...`);
+          setTimeout(() => window.pywebview.api.ota_relaunch(), 900);
+        } else {
+          $('otaRemoteLine').textContent = 'Lỗi cập nhật: ' + ((r && r.error) || 'Không thành công.');
+        }
+      } finally {
+        btn.disabled = false; btn.textContent = old;
+      }
+    }
+
+    async function runOtaRollback() {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.ota_rollback();
+      if (r && r.ok) {
+        $('otaRemoteLine').textContent = r.message || 'Đã khôi phục. Đang mở lại app...';
+        toast(r.message || 'Đã khôi phục!');
+        setTimeout(() => window.pywebview.api.ota_relaunch(), 900);
+      } else {
+        $('otaRemoteLine').textContent = (r && r.error) || 'Không khôi phục được.';
+      }
+    }
+
+
+    /* ---- v2.7 Smart Workflow (Direction 1 + Direction 2) ---- */
+    function updateAgentStatusBadge(code, note) {
+      const el = $('agentStatusBadge'), txt = $('agentStatusText');
+      if (!el || !txt) return;
+      el.classList.remove('st-running', 'st-done', 'st-review');
+      if (code === 'RUNNING') { el.classList.add('st-running'); txt.textContent = 'ĐANG CHẠY'; }
+      else if (code === 'DONE') { el.classList.add('st-done'); txt.textContent = 'HOÀN TẤT'; }
+      else if (code === 'NEEDS_REVIEW') { el.classList.add('st-review'); txt.textContent = 'CẦN KIỂM TRA'; }
+      else { txt.textContent = 'SẴN SÀNG'; }
+      if (note) el.title = note;
+    }
+
+    let _voiceRec = null;
+    function toggleVoiceInput() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        $('inpVoiceCmd').focus();
+        return toast('Trình duyệt WebView này không bật mic trực tiếp — hãy gõ nhanh câu lệnh vào ô rồi nhấn Enter!');
+      }
+      if (_voiceRec) {
+        try { _voiceRec.stop(); } catch (_) {}
+        _voiceRec = null;
+        $('btnVoiceMic').classList.remove('listening');
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'vi-VN'; rec.interimResults = false; rec.maxAlternatives = 1;
+      _voiceRec = rec;
+      $('btnVoiceMic').classList.add('listening');
+      toast('Đang nghe lệnh tiếng Việt...');
+      rec.onresult = (ev) => {
+        const spoken = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+        if (spoken) { $('inpVoiceCmd').value = spoken; runQuickCommand(); }
+      };
+      rec.onerror = () => toast('Không thu được giọng nói — bạn có thể gõ trực tiếp vào ô Lệnh nhanh.');
+      rec.onend = () => { _voiceRec = null; $('btnVoiceMic').classList.remove('listening'); };
+      try { rec.start(); } catch (_) { _voiceRec = null; $('btnVoiceMic').classList.remove('listening'); }
+    }
+
+    async function runQuickCommand() {
+      const text = $('inpVoiceCmd').value.trim();
+      if (!text || !hasApi()) return;
+      const r = await window.pywebview.api.parse_quick_command(text);
+      if (!r || !r.ok) return toast((r && r.error) || 'Chưa hiểu lệnh.');
+      const ch = r.changes || {};
+      if (ch.mode) {
+        const mBtn = document.querySelector(`.mode-pill[data-mode="${ch.mode}"]`) || (ch.mode === 'food_silent' ? $('btnModeFood') : (ch.mode === 'salon' ? $('btnModeSalon') : null));
+        selectMode(ch.mode, mBtn);
+      }
+      if (ch.sfx_mode && $('selSfxMode')) {
+        $('selSfxMode').value = ch.sfx_mode;
+        if (typeof onSfxModeChange === 'function') onSfxModeChange();
+      }
+      if (typeof ch.voice_clean === 'boolean' && $('chkProVoiceClean')) {
+        $('chkProVoiceClean').checked = ch.voice_clean;
+        await saveProVoicePrefs();
+      }
+      if (typeof ch.no_script_mode === 'boolean' && typeof setScriptMode === 'function') {
+        setScriptMode(!ch.no_script_mode);
+      }
+      if (ch.aspect_ratio && $('selBeatAspect')) $('selBeatAspect').value = ch.aspect_ratio;
+      toast(`Đã áp dụng: ${r.summary}`);
+
+      const acts = r.actions || [];
+      if (acts.includes('auto_chain')) { switchTab('pro', $('navPro')); startAutoChain(); }
+      else if (acts.includes('tidy_plan')) { runTidyStoryboard(); }
+      else if (acts.includes('open_broll_picker')) { openBrollModal(); }
+      else if (acts.includes('extract_highlights')) { switchTab('pro', $('navPro')); proRunHighlights(); }
+      else if (acts.includes('youtube_package')) { switchTab('pro', $('navPro')); proRunYoutubePkg(); }
+      else if (acts.includes('export_xml')) { switchTab('pro', $('navPro')); proRunExportXml(); }
+      else if (acts.includes('beat_sync')) { switchTab('pro', $('navPro')); }
+      else if (acts.includes('export_capcut') && $('btnExportCapcut')) { $('btnExportCapcut').click(); }
+      else if (acts.includes('run_gemini') && $('btnRunAutoGemini')) { $('btnRunAutoGemini').click(); }
+    }
+
+    function renderRefRolesSummary() {
+      const el = $('lblRefRolesSummary');
+      if (!el) return;
+      const rr = state.refRoles || {};
+      const parts = [];
+      if (rr.color_image) parts.push('Màu: ' + rr.color_image.split(/[\\/]/).pop());
+      if (rr.subject_image) parts.push('Bố cục: ' + rr.subject_image.split(/[\\/]/).pop());
+      el.style.display = parts.length ? 'block' : 'none';
+      el.textContent = parts.length ? ('Đang gắn vai trò -> ' + parts.join(' · ')) : '';
+    }
+
+    async function pickRefRoleImage(role) {
+      if (!hasApi()) return;
+      const p = await window.pywebview.api.pick_image_file();
+      if (!p || !p.ok || !p.path) return;
+      const r = await window.pywebview.api.set_ref_role_asset(role, p.path, '');
+      if (r && r.ok) {
+        state.refRoles = r.ref_roles || {};
+        renderRefRolesSummary();
+        toast(role === 'color_image' ? 'Đã gắn Ảnh Tông Màu mẫu cho AI!' : 'Đã gắn Ảnh Chủ Thể / Bố Cục mẫu cho AI!');
+      }
+    }
+
+    async function clearRefRoleImages() {
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.set_ref_role_asset('clear', '', '');
+      if (r && r.ok) { state.refRoles = {}; renderRefRolesSummary(); toast('Đã gỡ ảnh tham chiếu theo vai trò.'); }
+    }
+
+    async function openBrollModal() {
+      if (!hasApi()) return;
+      if (!state.folder) return toast('Hãy chọn thư mục footage ở cột trái trước!');
+      $('brollModal').classList.add('open');
+      $('brollPickerInfo').textContent = 'Đang tạo ảnh xem trước & đọc điểm chất lượng B-Roll...';
+      $('brollGrid').innerHTML = '';
+      const r = await window.pywebview.api.scan_top_broll(state.folder, state.mode);
+      if (!r || !r.ok) {
+        $('brollPickerInfo').textContent = (r && r.error) || 'Không đọc được danh sách B-Roll.';
+        return;
+      }
+      state.brollItems = r.items || [];
+      $('brollPickerInfo').textContent = r.analyzed
+        ? `Tìm thấy ${state.brollItems.length} cảnh (đã chấm điểm AI) · Bấm Ghim để ưu tiên hoặc Loại để bỏ qua.`
+        : `Tìm thấy ${state.brollItems.length} video (chưa chạy phân tích AI) · Bạn vẫn có thể Ghim / Loại trước.`;
+      renderBrollGrid();
+    }
+    function closeBrollModal() { $('brollModal').classList.remove('open'); }
+
+    function renderBrollGrid() {
+      const g = $('brollGrid');
+      g.innerHTML = '';
+      state.brollItems.forEach((it, idx) => {
+        const card = document.createElement('div');
+        card.className = 'broll-item' + (it.pinned ? ' is-pinned' : '') + (it.excluded ? ' is-excluded' : '');
+        const imgHtml = it.thumb ? `<img class="broll-thumb" src="${it.thumb}" alt="" />` : `<div class="broll-thumb" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;">No Preview</div>`;
+        card.innerHTML = `
+          ${imgHtml}
+          <div class="broll-meta">
+            <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(it.filename)}">${escapeHtml(it.filename)}</div>
+            <div style="color:var(--muted);font-size:10.5px;">${escapeHtml(it.recommended_use)} ${it.quality_score ? '· Q=' + it.quality_score : ''} ${it.best_window ? '· ' + escapeHtml(it.best_window) : ''}</div>
+            <div class="inline-row" style="margin-top:2px;">
+              <button class="btn btn-sm" style="flex:1;padding:3px 6px;font-size:10.5px;" type="button" onclick="toggleBrollFlag(${idx}, 'pinned')">${it.pinned ? '★ Đã ghim' : '☆ Ghim'}</button>
+              <button class="btn btn-sm" style="flex:1;padding:3px 6px;font-size:10.5px;" type="button" onclick="toggleBrollFlag(${idx}, 'excluded')">${it.excluded ? '✕ Đã loại' : 'Loại'}</button>
+            </div>
+          </div>`;
+        g.appendChild(card);
+      });
+    }
+
+    function toggleBrollFlag(idx, flag) {
+      const it = state.brollItems[idx];
+      if (!it) return;
+      if (flag === 'pinned') { it.pinned = !it.pinned; if (it.pinned) it.excluded = false; }
+      else { it.excluded = !it.excluded; if (it.excluded) it.pinned = false; }
+      renderBrollGrid();
+    }
+
+    function resetBrollPicks() {
+      state.brollItems.forEach((it) => { it.pinned = false; it.excluded = false; });
+      renderBrollGrid();
+    }
+
+    async function saveBrollPicks() {
+      if (!hasApi() || !state.folder) return;
+      const pinned = state.brollItems.filter((x) => x.pinned).map((x) => x.filename);
+      const excluded = state.brollItems.filter((x) => x.excluded).map((x) => x.filename);
+      const r = await window.pywebview.api.save_top_broll_selection(state.folder, pinned, excluded);
+      if (r && r.ok) {
+        toast(`Đã lưu: ${pinned.length} cảnh ghim Top Pick · ${excluded.length} cảnh loại bỏ!`);
+        closeBrollModal();
+      }
+    }
+
+    function toggleStoryboardView() {
+      state.storyboardOpen = !state.storyboardOpen;
+      $('storyboardList').classList.toggle('show', state.storyboardOpen);
+      $('btnToggleStoryboard').textContent = state.storyboardOpen ? 'Ẩn Storyboard' : 'Storyboard';
+      if (state.storyboardOpen) renderStoryboardCards();
+    }
+
+    function renderStoryboardCards() {
+      const box = $('storyboardList');
+      if (!box) return;
+      const plan = state.validPlan;
+      if (!plan || !plan.timeline) { box.innerHTML = '<div style="font-size:11px;color:var(--muted);">Chưa có cảnh nào.</div>'; return; }
+      const vsegs = plan.timeline.video_segments || [];
+      box.innerHTML = '';
+      vsegs.forEach((seg, idx) => {
+        const isB = seg.track === 'b_roll';
+        const fn = String(seg.file_path || '').split(/[\\/]/).pop() || `clip_${idx + 1}`;
+        const dur = (((seg.out_ms || 0) - (seg.in_ms || 0)) / (1000 * Math.max(0.25, seg.speed || 1))).toFixed(1);
+        const st = ((seg.timeline_start_ms || 0) / 1000).toFixed(1);
+        const card = document.createElement('div');
+        card.className = 'sb-card';
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
+            <span class="sb-tag ${isB ? 'broll' : 'aroll'}">${isB ? 'B-Roll' : 'A-Roll'}</span>
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;" title="${escapeHtml(fn)}">${escapeHtml(fn)}</span>
+            <span style="color:var(--muted);font-size:10.5px;white-space:nowrap;">@${st}s · ${dur}s</span>
+          </div>
+          <button class="btn btn-sm" style="padding:2px 6px;font-size:10.5px;" type="button" onclick="removeStoryboardSegment(${idx})" title="Xóa cảnh này">✕</button>`;
+        box.appendChild(card);
+      });
+    }
+
+    function removeStoryboardSegment(idx) {
+      if (!state.validPlan || !state.validPlan.timeline) return;
+      state.validPlan.timeline.video_segments.splice(idx, 1);
+      $('jsonInput').value = JSON.stringify(state.validPlan, null, 2);
+      state.validPlan = extractValidPlan($('jsonInput').value);
+      renderRightCenter();
+      toast('Đã bỏ cảnh khỏi Storyboard.');
+    }
+
+    async function runTidyStoryboard() {
+      if (!hasApi()) return;
+      const raw = $('jsonInput').value;
+      const r = await window.pywebview.api.tidy_storyboard_plan(raw);
+      if (r && r.ok) {
+        $('jsonInput').value = r.plan_json;
+        state.validPlan = extractValidPlan(r.plan_json);
+        state.storyboardOpen = true;
+        $('storyboardList').classList.add('show');
+        $('btnToggleStoryboard').textContent = 'Ẩn Storyboard';
+        renderRightCenter();
+        toast(r.summary);
+      } else {
+        toast((r && r.error) || 'Không dọn gọn được Storyboard.');
+      }
+    }
+
+    async function startAutoChain() {
+      if (!hasApi()) return;
+      const opts = {
+        folder_path: state.folder || '',
+        mode: state.mode,
+        brief: $('briefInput') ? $('briefInput').value.trim() : '',
+        theme_pack_id: $('packSelect') ? $('packSelect').value : 'auto',
+        no_script_mode: Boolean(state.noScriptMode),
+        raw_json: $('jsonInput') ? $('jsonInput').value : '',
+        do_ai: $('chkChainAi').checked,
+        do_judge: $('chkChainJudge').checked,
+        do_tidy: $('chkChainTidy').checked,
+        do_capcut: $('chkChainCapcut').checked,
+        do_mp4: $('chkChainMp4').checked,
+        do_lufs: $('chkChainMp4').checked || $('chkProVoiceClean').checked,
+        do_highlights: $('chkChainHl').checked,
+        do_youtube: $('chkChainYt').checked,
+        do_xml: $('chkChainXml').checked,
+        grade_mode: $('selVuGrade') ? $('selVuGrade').value : 'auto',
+        caption_style: $('selVuCaptions') ? $('selVuCaptions').value : '2word_auto',
+      };
+      const box = $('proOutChain');
+      box.textContent = 'Đang khởi chạy Auto Chain... Theo dõi nhãn trạng thái góc trên (ĐANG CHẠY -> HOÀN TẤT).';
+      box.classList.add('show');
+      const r = await window.pywebview.api.run_auto_chain(opts);
+      if (!r || !r.ok) {
+        box.textContent = 'Lỗi: ' + ((r && r.error) || 'Không thể chạy Auto Chain.');
+        toast((r && r.error) || 'Lỗi Auto Chain');
+      } else {
+        toast(`Đã bắt đầu Auto Chain (${r.steps} bước)!`);
+      }
+    }
+
+    async function openPlaybookModal() {
+      if (hasApi()) {
+        const r = await window.pywebview.api.get_skydive_playbook();
+        if (r && r.ok) $('playbookText').textContent = r.text;
+      }
+      $('playbookModal').classList.add('open');
+    }
+    function closePlaybookModal() { $('playbookModal').classList.remove('open'); }
+    async function copySkydivePlaybook() {
+      const t = $('playbookText').textContent;
+      if (hasApi() && t) { await window.pywebview.api.write_clipboard(t); toast('Đã copy Skydive Playbook!'); }
+    }
+
     /* ---- Bootstrap ---- */
     async function initApp() {
       const savedTheme = (() => { try { return localStorage.getItem('caedit_theme'); } catch (_) { return null; } })();
@@ -2370,7 +3272,7 @@
             state.capcutRoot = st.capcut_drafts_root || '';
             state.geminiKey = st.gemini_api_key || '';
             state.geminiKeySet = Boolean(st.gemini_api_key_set);
-            state.geminiModel = st.gemini_model || 'gemini-4-hydrogen';
+            state.geminiModel = st.gemini_model || 'gemini-3.8-flash';
             state.autoExport = st.auto_export_capcut !== false;
             $('chkAutoExport').checked = state.autoExport;
             state.sfxMode = st.sfx_mode || 'auto';
@@ -2383,6 +3285,24 @@
             $('selTextContrast').value = state.textContrast;
             if (Array.isArray(st.capcut_fonts)) renderFontOptions(st.capcut_fonts, state.fontOverride);
             if (st.ref_blueprint) renderRefBlueprint(st.ref_blueprint);
+            state.fastScan = st.fast_scan !== false;
+            state.whisperSize = st.whisper_size || 'auto';
+            state.voiceClean = Boolean(st.voice_clean);
+            state.judge2Pass = Boolean(st.judge_2pass);
+            if ($('chkChainJudge')) $('chkChainJudge').checked = state.judge2Pass;
+            state.whisperDict = st.whisper_dict || '';
+            if ($('chkProVoiceClean')) $('chkProVoiceClean').checked = state.voiceClean;
+            if ($('inpWhisperDict')) $('inpWhisperDict').value = state.whisperDict;
+            if ($('lblDictStatus')) $('lblDictStatus').textContent = state.whisperDict ? 'Đã lưu từ điển' : 'Chưa lưu từ điển';
+            state.otaRepo = st.ota_repo || '';
+            state.otaBranch = st.ota_branch || 'main';
+            state.otaIsLive = Boolean(st.ota_is_live);
+            state.refRoles = st.ref_roles || {};
+            renderRefRolesSummary();
+            updateAgentStatusBadge(st.agent_status || 'READY', st.agent_status_note || '');
+            if ($('otaCurVer')) $('otaCurVer').textContent = 'v' + (st.version || '2.6.0');
+            if ($('otaRunMode')) $('otaRunMode').textContent = state.otaIsLive ? 'Đang chạy bản OTA mới nhất' : 'Bản cài gốc';
+            if (state.otaRepo) setTimeout(() => runOtaCheck(true), 2800);
             state.packs = st.theme_packs || [];
             state.drafts = st.drafts || [];
             applyLanguage(st.language || 'vi');

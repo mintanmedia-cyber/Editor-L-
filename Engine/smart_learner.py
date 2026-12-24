@@ -298,7 +298,7 @@ def learn_from_edited_eros_draft(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="EROS 3-in-1 Smart Learner (CapCut Drafts + Video Refs + Manual Edit Diffs)")
-    parser.add_argument("--mode", choices=["review", "recap", "vlog", "food_silent"], required=True)
+    parser.add_argument("--mode", choices=["review", "recap", "vlog", "food_silent", "salon"], required=True)
     parser.add_argument("--inputs", nargs="+", required=True, help="CapCut draft folders and/or reference video files (.mp4/.mov)")
     parser.add_argument("--profiles-dir", required=True, help="Workspace/Style_Profiles directory")
     args = parser.parse_args()

@@ -30,22 +30,42 @@ import traceback
 from typing import Any, Dict, List, Optional
 import webbrowser
 
-APP_VERSION = "2.3.0"
+APP_VERSION = "2.8.0"
 IS_WIN = sys.platform == "win32"
+IS_MAC = sys.platform == "darwin"
 
 
-def _resolve_roots() -> tuple[Path, Path]:
+def _resolve_roots() -> tuple[Path, Path, Path]:
+    env_inst = os.environ.get("EDITORLO_INSTALL_ROOT", "").strip()
+    if env_inst and Path(env_inst).is_dir():
+        install_root = Path(env_inst).resolve()
+    elif getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        install_root = exe_dir
+        for base_c in (exe_dir, exe_dir.parent / "Resources", Path(getattr(sys, "_MEIPASS", exe_dir))):
+            if (base_c / "Engine").is_dir() or (base_c / "bin").is_dir():
+                install_root = base_c
+                break
+    else:
+        install_root = Path(__file__).resolve().parent.parent
+
+    env_live = os.environ.get("EDITORLO_LIVE_ROOT", "").strip()
+    if env_live and (Path(env_live) / "Engine").is_dir():
+        app_root = Path(env_live).resolve()
+        return app_root, app_root / "Engine", install_root
+
     if getattr(sys, "frozen", False):
         exe_dir = Path(sys.executable).resolve().parent
-        engine_dir = exe_dir / "Engine"
-        if not engine_dir.is_dir() and hasattr(sys, "_MEIPASS"):
-            engine_dir = Path(sys._MEIPASS) / "Engine"  # type: ignore[attr-defined]
-        return exe_dir, engine_dir
+        for base_c in (exe_dir, exe_dir.parent / "Resources", Path(getattr(sys, "_MEIPASS", exe_dir))):
+            if (base_c / "Engine").is_dir():
+                return base_c, base_c / "Engine", install_root
+        return exe_dir, exe_dir / "Engine", install_root
+
     app_root = Path(__file__).resolve().parent.parent
-    return app_root, app_root / "Engine"
+    return app_root, app_root / "Engine", install_root
 
 
-APP_ROOT, ENGINE_DIR = _resolve_roots()
+APP_ROOT, ENGINE_DIR, INSTALL_ROOT = _resolve_roots()
 if str(ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(ENGINE_DIR))
 
@@ -64,6 +84,35 @@ from platform_compat import (  # noqa: E402
 )
 from theme_packs import list_available_capcut_fonts, load_all_theme_packs  # noqa: E402
 from ref_video_analyzer import analyze_reference, format_reference_prompt_block  # noqa: E402
+from smart_workflow import (  # noqa: E402
+    build_skydive_playbook,
+    format_broll_selection_prompt,
+    format_ref_roles_prompt,
+    load_broll_selection,
+    parse_voice_command,
+    save_broll_selection,
+    scan_broll_candidates,
+    tidy_plan_segments,
+)
+from editorial_judge import build_judge_review_prompt  # noqa: E402
+from ota_updater import (  # noqa: E402
+    apply_ota_update,
+    auto_detect_git_remote,
+    check_for_update,
+    rollback_ota_update,
+    spawn_relaunch_process,
+)
+from pro_tools import (  # noqa: E402
+    build_beat_sync_plan,
+    clean_audio_file_lufs,
+    export_premiere_xml,
+    extract_highlights_16_to_916,
+    format_edit_memory_prompt_block,
+    format_whisper_dict_prompt,
+    generate_youtube_package,
+    learn_from_capcut_draft,
+    sync_multicam_audio,
+)
 
 MODE_LABELS = {
     "review": "Review",
@@ -108,6 +157,11 @@ def _win_clipboard_get() -> str:
                     user32.CloseClipboard()
         except Exception:
             pass
+    if IS_MAC:
+        try:
+            return subprocess.check_output(["pbpaste"], text=True, encoding="utf-8", errors="replace", timeout=3) or ""
+        except Exception:
+            return ""
     try:
         out = subprocess.check_output(
             ["powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw"],
@@ -153,6 +207,13 @@ def _win_clipboard_set(text: str) -> bool:
                             user32.CloseClipboard()
         except Exception:
             pass
+    if IS_MAC:
+        try:
+            p = subprocess.Popen(["pbcopy"], stdin=subprocess.PIPE)
+            p.communicate(input=text.encode("utf-8"), timeout=3)
+            return p.returncode == 0
+        except Exception:
+            return False
     try:
         p = subprocess.Popen(
             ["clip"],
@@ -366,6 +427,13 @@ def _show_win_error(title: str, message: str) -> None:
             return
         except Exception:
             pass
+    if IS_MAC:
+        try:
+            safe_m = message.replace('"', "'")[:500]
+            safe_t = title.replace('"', "'")[:80]
+            subprocess.Popen(["osascript", "-e", f'display dialog "{safe_m}" with title "{safe_t}" buttons {{"OK"}} default button "OK"'])
+        except Exception:
+            pass
     print(f"[{title}] {message}", file=sys.stderr)
 
 
@@ -442,10 +510,23 @@ class CAeditBridge:
         self.language: str = self._load_initial_language()
         self.theme: str = str(prefs.get("theme") or "dark") if str(prefs.get("theme") or "") in ("dark", "light") else "dark"
         self.gemini_api_key: str = str(prefs.get("gemini_api_key") or "").strip()
-        _saved_model = str(prefs.get("gemini_model") or "gemini-4-hydrogen").strip()
-        if _saved_model in ("", "gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-2.0-flash-001"):
-            _saved_model = "gemini-3.8-flash" if "flash" in _saved_model else "gemini-4-hydrogen"
+        _saved_model = str(prefs.get("gemini_model") or "gemini-3.8-flash").strip()
+        if _saved_model in ("", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-2.0-flash-001"):
+            _saved_model = "gemini-3.8-flash"
         self.gemini_model: str = _saved_model
+        self.fast_scan: bool = bool(prefs.get("fast_scan", True))
+        self.whisper_size: str = str(prefs.get("whisper_size") or "auto").strip()
+        self.voice_clean: bool = bool(prefs.get("voice_clean", False))
+        self.judge_2pass: bool = bool(prefs.get("judge_2pass", False))
+        self.whisper_dict: str = str(prefs.get("whisper_dict") or "").strip()
+        _detected_repo = auto_detect_git_remote([INSTALL_ROOT, APP_ROOT])
+        self.ota_repo: str = str(prefs.get("ota_repo") or _detected_repo or "").strip()
+        self.ota_branch: str = str(prefs.get("ota_branch") or "main").strip() or "main"
+        self.ota_token: str = str(prefs.get("ota_token") or "").strip()
+        self.ref_roles: Dict[str, Any] = dict(prefs.get("ref_roles") or {})
+        self.agent_status: str = "READY"
+        self.agent_status_note: str = "Sẵn sàng nhận lệnh"
+        self.last_chain_report: str = ""
         self.auto_export_capcut: bool = bool(prefs.get("auto_export_capcut", True))
         self.sfx_mode: str = str(prefs.get("sfx_mode") or "auto").strip()
         self.custom_sfx: str = str(prefs.get("custom_sfx") or "").strip()
@@ -524,6 +605,14 @@ class CAeditBridge:
             "text_contrast": self.text_contrast,
             "font_override": self.font_override,
             "ref_blueprint": self.ref_blueprint,
+            "fast_scan": self.fast_scan,
+            "whisper_size": self.whisper_size,
+            "voice_clean": self.voice_clean,
+            "judge_2pass": self.judge_2pass,
+            "whisper_dict": self.whisper_dict,
+            "ota_repo": self.ota_repo,
+            "ota_branch": self.ota_branch,
+            "ota_token_set": bool(self.ota_token),
         }
 
     def save_settings(self, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -560,6 +649,32 @@ class CAeditBridge:
         if "font_override" in payload:
             self.font_override = str(payload["font_override"] or "auto").strip()
             updates["font_override"] = self.font_override
+        if "fast_scan" in payload:
+            self.fast_scan = bool(payload["fast_scan"])
+            updates["fast_scan"] = self.fast_scan
+        if "whisper_size" in payload:
+            ws = str(payload["whisper_size"] or "auto").strip().lower()
+            if ws in ("auto", "base", "small", "medium", "large-v3-turbo"):
+                self.whisper_size = ws
+                updates["whisper_size"] = ws
+        if "voice_clean" in payload:
+            self.voice_clean = bool(payload["voice_clean"])
+            updates["voice_clean"] = self.voice_clean
+        if "judge_2pass" in payload:
+            self.judge_2pass = bool(payload["judge_2pass"])
+            updates["judge_2pass"] = self.judge_2pass
+        if "whisper_dict" in payload:
+            self.whisper_dict = str(payload["whisper_dict"] or "").strip()
+            updates["whisper_dict"] = self.whisper_dict
+        if "ota_repo" in payload:
+            self.ota_repo = str(payload["ota_repo"] or "").strip()
+            updates["ota_repo"] = self.ota_repo
+        if "ota_branch" in payload:
+            self.ota_branch = str(payload["ota_branch"] or "main").strip() or "main"
+            updates["ota_branch"] = self.ota_branch
+        if "ota_token" in payload:
+            self.ota_token = str(payload["ota_token"] or "").strip()
+            updates["ota_token"] = self.ota_token
         self._save_prefs(updates)
         return {"ok": True, **self.get_settings()}
 
@@ -604,9 +719,16 @@ class CAeditBridge:
         if env_py and Path(env_py).is_file():
             return env_py
         for cand in (
+            INSTALL_ROOT / "python_env" / "python.exe",
+            INSTALL_ROOT / "python_env" / "Scripts" / "python.exe",
+            INSTALL_ROOT / "python_env" / "bin" / "python3",
+            INSTALL_ROOT / ".venv" / "bin" / "python3",
+            INSTALL_ROOT.parent / "Resources" / "python_env" / "bin" / "python3",
             APP_ROOT / "python_env" / "python.exe",
             APP_ROOT / "python_env" / "Scripts" / "python.exe",
             APP_ROOT / "python_env" / "bin" / "python3",
+            APP_ROOT / ".venv" / "bin" / "python3",
+            APP_ROOT.parent / "Resources" / "python_env" / "bin" / "python3",
         ):
             if cand.is_file():
                 return str(cand)
@@ -647,10 +769,22 @@ class CAeditBridge:
         env["EDITORLO_CUSTOM_SFX"] = self.custom_sfx
         env["EDITORLO_TEXT_CONTRAST"] = self.text_contrast
         env["EDITORLO_FONT_OVERRIDE"] = self.font_override
-        # Put bundled ffmpeg on PATH first
-        ffmpeg_dir = APP_ROOT / "bin"
-        if ffmpeg_dir.is_dir():
-            env["PATH"] = str(ffmpeg_dir) + os.pathsep + env.get("PATH", "")
+        env["EDITORLO_FAST_SCAN"] = "1" if self.fast_scan else "0"
+        env["EDITORLO_WHISPER_SIZE"] = self.whisper_size
+        env["EDITORLO_SKIP_LOCAL_VLM"] = "1" if self.fast_scan else "0"
+        env["EDITORLO_VOICE_CLEAN"] = "1" if self.voice_clean else "0"
+        env["EDITORLO_WHISPER_DICT"] = self.whisper_dict
+        # Put bundled ffmpeg (from INSTALL_ROOT or APP_ROOT) & macOS Homebrew on PATH first
+        extra_bins: List[str] = []
+        for bdir in (INSTALL_ROOT / "bin", APP_ROOT / "bin"):
+            if bdir.is_dir() and str(bdir) not in extra_bins:
+                extra_bins.append(str(bdir))
+        if IS_MAC:
+            for mac_p in ("/opt/homebrew/bin", "/usr/local/bin", "/Library/Frameworks/Python.framework/Versions/Current/bin"):
+                if Path(mac_p).is_dir() and mac_p not in extra_bins:
+                    extra_bins.append(mac_p)
+        if extra_bins:
+            env["PATH"] = os.pathsep.join(extra_bins) + os.pathsep + env.get("PATH", "")
         # Safe CPU ISA ONLY when running x64 python_env under Snapdragon Prism emulation.
         # Native ARM64 python_env (PE machine 0xAA64) uses full ARM64 NEON speed!
         if IS_WIN and is_arm64_host():
@@ -724,6 +858,18 @@ class CAeditBridge:
             "font_override": self.font_override,
             "capcut_fonts": list_available_capcut_fonts(),
             "ref_blueprint": self.ref_blueprint,
+            "fast_scan": self.fast_scan,
+            "whisper_size": self.whisper_size,
+            "voice_clean": self.voice_clean,
+            "judge_2pass": self.judge_2pass,
+            "whisper_dict": self.whisper_dict,
+            "ota_repo": self.ota_repo,
+            "ota_branch": self.ota_branch,
+            "ota_token_set": bool(self.ota_token),
+            "ota_is_live": bool(os.environ.get("EDITORLO_LIVE_ROOT", "").strip()),
+            "ref_roles": dict(self.ref_roles),
+            "agent_status": self.agent_status,
+            "agent_status_note": self.agent_status_note,
             "gemini_api_key": self.gemini_api_key,
             "gemini_api_key_set": bool(self.gemini_api_key),
             "gemini_model": self.gemini_model,
@@ -789,6 +935,9 @@ class CAeditBridge:
                 "logs": list(self.logs),
                 "agent_live": live_obj,
                 "generated_plan_json": self.generated_plan_json,
+                "agent_status": ("RUNNING" if self.is_running else ("NEEDS_REVIEW" if (self.last_error or self.missing_luts) else self.agent_status)),
+                "agent_status_note": (self.current_phase if self.is_running else (self.last_error or ("Thiếu file LUT DeLog" if self.missing_luts else self.agent_status_note))),
+                "last_chain_report": self.last_chain_report,
                 "generated_plan_seq": self.generated_plan_seq,
                 "export_seq": self.export_seq,
                 "mp4_export_seq": self.mp4_export_seq,
@@ -932,6 +1081,8 @@ class CAeditBridge:
         ]
         if brief.strip():
             cmd.extend(["--brief", brief.strip()])
+        if self.fast_scan:
+            cmd.append("--skip-local-vlm")
 
         self.is_running = True
         self.progress_current = 0
@@ -983,6 +1134,8 @@ class CAeditBridge:
                         self.missing_luts = [x.strip() for x in s[14:].split(",") if x.strip()]
                         if self.missing_luts:
                             self.show_missing_delog_popup = True
+                    if s.startswith("[SCAN] ") or s.startswith("[Whisper] ") or s.startswith("[VAD] "):
+                        self.current_stage = s.split("] ", 1)[-1][:90]
                     self._append_log(s)
                 rc = proc.wait()
                 if rc == 0:
@@ -1061,6 +1214,18 @@ class CAeditBridge:
         else:
             sfx_rule_text = "Tự động chọn SFX dịu tai, hợp Bộ Chủ Đề (tránh chèn quá dày)."
         ref_block_text = format_reference_prompt_block(self.ref_blueprint)
+        _wd_blk = format_whisper_dict_prompt(self.whisper_dict)
+        _mem_blk = format_edit_memory_prompt_block(mode)
+        if _wd_blk:
+            ref_block_text = ref_block_text + "\n" + _wd_blk
+        if _mem_blk:
+            ref_block_text = ref_block_text + "\n" + _mem_blk
+        _rr_blk = format_ref_roles_prompt(self.ref_roles)
+        if _rr_blk:
+            ref_block_text = ref_block_text + "\n" + _rr_blk
+        _bs_blk = format_broll_selection_prompt(str(src) if src.is_dir() else "")
+        if _bs_blk:
+            ref_block_text = ref_block_text + "\n" + _bs_blk
 
         if target == "ai_agent":
             agent_label = "Claude Code" if str(agent_tool).lower() == "claude" else "Antigravity"
@@ -1426,6 +1591,8 @@ LOCAL AI CONTEXT DATA:
                     self.missing_luts = [x.strip() for x in s[14:].split(",") if x.strip()]
                     if self.missing_luts:
                         self.show_missing_delog_popup = True
+            if parse_pipeline and (s.startswith("[SCAN] ") or s.startswith("[Whisper] ") or s.startswith("[VAD] ")):
+                self.current_stage = s.split("] ", 1)[-1][:90]
             self._append_log(s)
         rc = proc.wait()
         self.active_proc = None
@@ -1433,14 +1600,40 @@ LOCAL AI CONTEXT DATA:
 
     def _call_gemini_api(self, prompt_text: str, sheet_paths: List[str]) -> str:
         api_key = self.gemini_api_key.strip()
-        model = self.gemini_model.strip() or "gemini-4-hydrogen"
+        primary_model = self.gemini_model.strip() or "gemini-3.8-flash"
         if not api_key:
             raise RuntimeError("Chưa nhập Gemini API Key trong Cài đặt.")
 
         parts: List[Dict[str, Any]] = []
-        # Attach up to 4 Contact Sheet images so Gemini sees framing & Y-Ruler coordinates
+        # Attach role-tagged Reference Images (Color ref / Subject ref) first with clear labels
+        ref_attached = 0
+        for role_key, role_lbl in (
+            ("color_image", "[IMAGE REF 1 — TÔNG MÀU & ÁNH SÁNG MẪU]: Chỉ tham khảo màu sắc & độ tương phản từ ảnh này."),
+            ("subject_image", "[IMAGE REF 2 — CHỦ THỂ & BỐ CỤC MẪU]: Tham khảo góc máy & vị trí đặt chủ thể từ ảnh này."),
+        ):
+            rp_s = str(self.ref_roles.get(role_key) or "").strip()
+            if not rp_s:
+                continue
+            rp = Path(rp_s)
+            if not rp.is_file():
+                continue
+            try:
+                from PIL import Image  # type: ignore
+                with Image.open(rp) as rim:
+                    rim = rim.convert("RGB")
+                    rim.thumbnail((896, 896))
+                    rbuf = io.BytesIO()
+                    rim.save(rbuf, format="JPEG", quality=78)
+                    rb64 = base64.b64encode(rbuf.getvalue()).decode("ascii")
+                parts.append({"text": role_lbl})
+                parts.append({"inline_data": {"mime_type": "image/jpeg", "data": rb64}})
+                ref_attached += 1
+            except Exception:
+                continue
+
+        # Attach up to 3 lightweight 1024px Contact Sheets so upload + Gemini vision finishes in ~5-15s
         attached = 0
-        for sp in sheet_paths[:4]:
+        for sp in sheet_paths[:3]:
             p = Path(sp)
             if not p.is_file():
                 continue
@@ -1448,23 +1641,26 @@ LOCAL AI CONTEXT DATA:
                 from PIL import Image  # type: ignore
                 with Image.open(p) as im:
                     im = im.convert("RGB")
-                    im.thumbnail((1440, 1440))
+                    im.thumbnail((1024, 1024))
                     buf = io.BytesIO()
-                    im.save(buf, format="JPEG", quality=82)
+                    im.save(buf, format="JPEG", quality=76)
                     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
             except Exception:
                 raw = p.read_bytes()
-                if len(raw) > 4_000_000:
+                if len(raw) > 2_500_000:
                     continue
                 b64 = base64.b64encode(raw).decode("ascii")
             parts.append({"inline_data": {"mime_type": "image/jpeg", "data": b64}})
             attached += 1
 
         parts.append({"text": prompt_text})
-        self._append_log(f"[GEMINI] Đang gửi yêu cầu tới {model} (đính kèm {attached} ảnh Contact Sheet)...")
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-        # Note: Gemini 3.6+ and Gemini 4 deprecate temperature/top_p/top_k; omit them to avoid HTTP 400
+        # Automatic fallback chain if primary model returns 404/400/429/503 on this API key
+        fallback_order: List[str] = []
+        for cand in (primary_model, "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"):
+            if cand and cand not in fallback_order:
+                fallback_order.append(cand)
+
         body = json.dumps({
             "contents": [{"parts": parts}],
             "generationConfig": {
@@ -1472,34 +1668,63 @@ LOCAL AI CONTEXT DATA:
             },
         }).encode("utf-8")
 
-        req = urllib.request.Request(
-            url,
-            data=body,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=300) as resp:
-                resp_data = json.loads(resp.read().decode("utf-8", errors="replace"))
-        except urllib.error.HTTPError as he:
-            err_body = ""
-            try:
-                err_body = he.read().decode("utf-8", errors="replace")[:400]
-            except Exception:
-                pass
-            raise RuntimeError(f"Gemini API HTTP {he.code}: {err_body}") from he
-        except Exception as exc:
-            raise RuntimeError(f"Không thể kết nối Gemini API: {exc}") from exc
+        last_err: Optional[Exception] = None
+        for idx_m, model in enumerate(fallback_order):
+            if self._cancel_requested:
+                raise RuntimeError("Đã dừng theo yêu cầu.")
+            self._append_log(f"[GEMINI] Đang gửi yêu cầu tới {model} (đính kèm {attached} ảnh Contact Sheet)...")
+            stop_hb = threading.Event()
+            t_start = time.time()
 
-        cands = resp_data.get("candidates") or []
-        if not cands:
-            raise RuntimeError("Gemini API không trả về nội dung nào.")
-        c_parts = (cands[0].get("content") or {}).get("parts") or []
-        text_chunks = [str(pt.get("text") or "") for pt in c_parts if pt.get("text")]
-        out_text = "\n".join(text_chunks).strip()
-        if not out_text:
-            raise RuntimeError("Phản hồi Gemini rỗng.")
-        return out_text
+            def _heartbeat(m_name: str = model) -> None:
+                while not stop_hb.wait(2.0):
+                    elapsed = int(time.time() - t_start)
+                    self.current_stage = f"Đang chờ {m_name} trả kịch bản... ({elapsed}s)"
+
+            hb_thread = threading.Thread(target=_heartbeat, daemon=True)
+            hb_thread.start()
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+                req = urllib.request.Request(
+                    url,
+                    data=body,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=180) as resp:
+                    resp_data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            except urllib.error.HTTPError as he:
+                err_body = ""
+                try:
+                    err_body = he.read().decode("utf-8", errors="replace")[:320]
+                except Exception:
+                    pass
+                last_err = RuntimeError(f"Gemini API HTTP {he.code} ({model}): {err_body}")
+                if he.code in (400, 404, 429, 503) and idx_m + 1 < len(fallback_order):
+                    self._append_log(f"[WARN] Model {model} báo HTTP {he.code} -> tự động chuyển sang {fallback_order[idx_m + 1]}...")
+                    continue
+                raise last_err from he
+            except Exception as exc:
+                last_err = RuntimeError(f"Không thể kết nối Gemini API ({model}): {exc}")
+                if idx_m + 1 < len(fallback_order):
+                    self._append_log(f"[WARN] {model} timeout/lỗi mạng -> thử dự phòng {fallback_order[idx_m + 1]}...")
+                    continue
+                raise last_err from exc
+            finally:
+                stop_hb.set()
+
+            cands = resp_data.get("candidates") or []
+            if not cands:
+                last_err = RuntimeError(f"Gemini ({model}) không trả về nội dung nào.")
+                continue
+            c_parts = (cands[0].get("content") or {}).get("parts") or []
+            text_chunks = [str(pt.get("text") or "") for pt in c_parts if pt.get("text")]
+            out_text = "\n".join(text_chunks).strip()
+            if out_text:
+                return out_text
+            last_err = RuntimeError(f"Phản hồi từ {model} rỗng.")
+
+        raise last_err or RuntimeError("Không gọi được Gemini API.")
 
     def fetch_gemini_models(self, override_key: str = "") -> Dict[str, Any]:
         """Fetch live generateContent-capable Gemini models directly from Google AI Studio API."""
@@ -1559,6 +1784,33 @@ LOCAL AI CONTEXT DATA:
         models_out.sort(key=_rank)
         return {"ok": True, "models": models_out}
 
+    def _run_judge_2nd_pass(
+        self,
+        draft_plan: Dict[str, Any],
+        mode: str,
+        brief: str,
+        folder_path: Optional[Path],
+    ) -> Dict[str, Any]:
+        """Optional 2nd-pass Editorial Judge cross-check (1 fast text-only pass, graceful fallback to Pass 1)."""
+        try:
+            self.current_phase = "Soi chéo Judge (Vòng 2) · Kiểm duyệt B-Roll & Biểu cảm"
+            self.current_stage = "Đang rà soát A-Roll, B-Roll trùng góc & khoảng thở tự nhiên..."
+            self._append_log("[JUDGE V2] Đang chạy 1 lượt soi chéo bản nháp (A-Roll / B-Roll / Nhịp cắt)...")
+            j_prompt = build_judge_review_prompt(draft_plan, mode=mode, brief=brief)
+            j_reply = self._call_gemini_api(j_prompt, [])
+            refined = _extract_json_object(j_reply, folder_path=folder_path)
+            if refined is not None and (refined.get("timeline") or {}).get("video_segments"):
+                notes = refined.get("judge_notes") or []
+                if isinstance(notes, list) and notes:
+                    self._append_log("[JUDGE V2] Đã tinh chỉnh: " + " | ".join(str(x) for x in notes[:4]))
+                else:
+                    self._append_log("[JUDGE V2] Đã hoàn tất kiểm duyệt & tinh chỉnh timeline.")
+                return refined
+            self._append_log("[JUDGE V2] Bản soi chéo không hợp lệ -> giữ nguyên bản dựng Vòng 1.")
+        except Exception as exc:
+            self._append_log(f"[JUDGE V2] Bỏ qua do lỗi tạm ({exc}) -> giữ nguyên bản dựng Vòng 1.")
+        return draft_plan
+
     def run_gemini_direct(
         self,
         folder_path: str,
@@ -1615,6 +1867,10 @@ LOCAL AI CONTEXT DATA:
                     ]
                     if brief.strip():
                         cmd.extend(["--brief", brief.strip()])
+                    # Always skip heavy local VLM in Gemini Cloud mode — Gemini reads Contact Sheets directly!
+                    cmd.append("--skip-local-vlm")
+                    export_env["EDITORLO_SKIP_LOCAL_VLM"] = "1"
+                    export_env["EDITORLO_FAST_SCAN"] = "1"
                     rc = self._run_subprocess_streaming(cmd, export_env, parse_pipeline=True)
                     if self._cancel_requested:
                         self.current_phase = "Đã dừng theo yêu cầu"
@@ -1631,7 +1887,7 @@ LOCAL AI CONTEXT DATA:
                     return
 
                 # Step 2: Call Gemini API with exact CAedit director prompt + Contact Sheets
-                self.progress_current = 1
+                self.progress_current = 2
                 self.progress_total = 3 if auto_export else 2
                 self.current_phase = "Bước 2/3 · Đạo diễn Gemini đang dựng kịch bản"
                 self.current_stage = f"Đọc lời thoại + soi {len(self.contact_sheets)} ảnh Contact Sheet..."
@@ -1645,6 +1901,8 @@ LOCAL AI CONTEXT DATA:
                 plan_obj = _extract_json_object(raw_reply, folder_path=src)
                 if plan_obj is None:
                     raise RuntimeError("Gemini trả về JSON chưa hợp lệ hoặc thiếu trường 'timeline'.")
+                if self.judge_2pass and not self._cancel_requested:
+                    plan_obj = self._run_judge_2nd_pass(plan_obj, mode=mode, brief=brief, folder_path=src)
 
                 pretty_json = json.dumps(plan_obj, ensure_ascii=False, indent=2)
                 plan_file = cache_dir / f"director_plan_{mode}.json"
@@ -1686,8 +1944,12 @@ LOCAL AI CONTEXT DATA:
                         pass
                     self.current_phase = "Hoàn tất · Dự án đã sẵn sàng trong CapCut"
                     self.current_stage = "Bấm 'Mở CapCut' để rà soát và tinh chỉnh lại"
+                    self.agent_status = "DONE"
+                    self.agent_status_note = "Hoàn tất · Dự án CapCut đã sẵn sàng"
                     self._append_log("[OK] Hoàn tất 1-Click: Dự án đã được tạo trong CapCut Desktop!")
                 else:
+                    self.agent_status = "DONE"
+                    self.agent_status_note = "Đã dựng xong kịch bản"
                     self.current_phase = "Đã dựng xong kịch bản · Sẵn sàng duyệt & xuất CapCut"
                     self.current_stage = "Kiểm tra số lượng cảnh bên phải rồi bấm 'Xuất Dự Án CapCut'"
             except Exception as exc:
@@ -1766,6 +2028,518 @@ LOCAL AI CONTEXT DATA:
         self._save_prefs({"ref_blueprint": None})
         return {"ok": True}
 
+    def pick_any_file(self, kind: str = "audio") -> Dict[str, Any]:
+        if self._window is None:
+            return {"ok": False, "error": "Cửa sổ chưa sẵn sàng."}
+        try:
+            import webview  # type: ignore
+            if kind == "audio":
+                ft = ("Audio Files (*.mp3;*.wav;*.m4a;*.flac;*.aac;*.ogg)", "All files (*.*)")
+            elif kind == "media":
+                ft = ("Media Files (*.mp4;*.mov;*.m4v;*.mkv;*.mp3;*.wav;*.m4a)", "All files (*.*)")
+            else:
+                ft = ("All files (*.*)",)
+            res = self._window.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False, file_types=ft)
+            if not res or len(res) == 0:
+                return {"ok": False, "cancelled": True}
+            return {"ok": True, "path": str(res[0])}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def pick_any_folder(self) -> Dict[str, Any]:
+        if self._window is None:
+            return {"ok": False, "error": "Cửa sổ chưa sẵn sàng."}
+        try:
+            import webview  # type: ignore
+            res = self._window.create_file_dialog(webview.FOLDER_DIALOG)
+            if not res or len(res) == 0:
+                return {"ok": False, "cancelled": True}
+            return {"ok": True, "path": str(res[0])}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def pro_clean_audio_lufs(self, file_path: str) -> Dict[str, Any]:
+        if not file_path:
+            return {"ok": False, "error": "Chưa chọn file video hoặc âm thanh."}
+        res = clean_audio_file_lufs(file_path, target_lufs=-14.0, highpass_hz=80)
+        if res.get("ok"):
+            self._append_log(f"[AUDIO] Đã lọc ồn trầm & chuẩn hóa -14 LUFS -> {Path(res['output_path']).name}")
+        return res
+
+    def pro_build_beat_sync(
+        self,
+        folder_path: str,
+        bgm_path: str,
+        mode: str = "recap",
+        aspect_ratio: str = "9:16",
+        beats_per_cut: int = 2,
+        max_sec: float = 45.0,
+        theme_pack_id: str = "auto",
+    ) -> Dict[str, Any]:
+        res = build_beat_sync_plan(
+            footage_folder=folder_path,
+            bgm_path=bgm_path,
+            mode=mode,
+            aspect_ratio=aspect_ratio,
+            beats_per_cut=int(beats_per_cut or 2),
+            max_duration_sec=float(max_sec or 45.0),
+            theme_pack_id=theme_pack_id,
+        )
+        if res.get("ok"):
+            with self._lock:
+                self.generated_plan_json = str(res["plan_json"])
+                self.generated_plan_seq += 1
+            self._append_log(f"[BEAT-SYNC] Đã dựng {res['cut_count']} cảnh khớp nhịp {res['bpm']} BPM ({res['duration_sec']}s)!")
+        return res
+
+    def pro_learn_capcut_draft(self, draft_path: str, mode: str = "review") -> Dict[str, Any]:
+        res = learn_from_capcut_draft(draft_path, mode=mode)
+        if res.get("ok"):
+            self._append_log(f"[LEARN] Đã học gu dựng từ dự án '{res.get('project')}' ({res.get('method')})")
+        return res
+
+    def pro_get_edit_memory(self, mode: str = "review") -> Dict[str, Any]:
+        try:
+            mem_p = get_style_profiles_dir() / "eros_edit_memory.json"
+            if not mem_p.is_file():
+                return {"ok": True, "has_memory": False, "text": "Chưa có dữ liệu gu dựng đã học. Hãy chọn 1 dự án CapCut đã sửa tay."}
+            mem = json.loads(mem_p.read_text(encoding="utf-8"))
+            entry = (mem.get("by_mode") or {}).get(mode) or {}
+            if not entry or int(entry.get("samples", 0)) == 0:
+                return {"ok": True, "has_memory": False, "text": f"Chưa có dữ liệu học cho chế độ '{mode}'."}
+            txt = (
+                f"Đã học từ {entry.get('samples', 0)} dự án ({mode} · {'ĐÃ ÁP DỤNG' if int(entry.get('samples', 0)) >= 2 else 'Đang theo dõi, cần >=2 dự án'}): "
+                f"A-Roll ~{entry.get('preferred_aroll_sec') or '--'}s · "
+                f"B-Roll ~{entry.get('preferred_broll_sec') or '--'}s · "
+                f"Text Y={entry.get('preferred_text_y') if entry.get('preferred_text_y') is not None else '--'} · "
+                f"Cỡ chữ={entry.get('preferred_text_size') or '--'}"
+            )
+            return {"ok": True, "has_memory": True, "text": txt, "entry": entry}
+        except Exception as exc:
+            return {"ok": False, "has_memory": False, "text": str(exc)}
+
+    def pro_extract_highlights(self, raw_json: str, max_count: int = 3, target_sec: int = 45) -> Dict[str, Any]:
+        obj = _extract_json_object(raw_json, folder_path=self.current_folder)
+        if obj is None:
+            return {"ok": False, "error": "Chưa có kịch bản JSON hợp lệ trong tab Studio (hãy dựng hoặc dán JSON trước)."}
+        res = extract_highlights_16_to_916(obj, max_highlights=int(max_count or 3), target_sec=int(target_sec or 45))
+        if res.get("ok"):
+            out_dir = (self.current_folder / "Analysis_Cache") if (self.current_folder and self.current_folder.is_dir()) else (self.data_root / "Exports")
+            out_dir.mkdir(parents=True, exist_ok=True)
+            for hl in res.get("highlights") or []:
+                (out_dir / f"{hl['name']}.json").write_text(hl["plan_json"], encoding="utf-8")
+            self._append_log(f"[HIGHLIGHT] Đã tách {res['count']} clip dọc 9:16 lưu tại {out_dir.name}!")
+        return res
+
+    def pro_youtube_package(self, raw_json: str) -> Dict[str, Any]:
+        obj = _extract_json_object(raw_json, folder_path=self.current_folder)
+        if obj is None:
+            return {"ok": False, "error": "Chưa có kịch bản JSON hợp lệ trong tab Studio."}
+        out_dir = (self.current_folder / "Analysis_Cache") if (self.current_folder and self.current_folder.is_dir()) else (self.data_root / "Exports")
+        safe = re.sub(r"[^A-Za-z0-9_\-]+", "_", str(obj.get("project_name") or "EditorLo")).strip("_") or "EditorLo"
+        out_p = out_dir / f"{safe}_youtube_package.txt"
+        res = generate_youtube_package(obj, out_path=out_p)
+        if res.get("ok"):
+            self._append_log(f"[YOUTUBE] Đã xuất gói Chapters/Tiêu đề/Mô tả -> {out_p.name}")
+        return res
+
+    def pro_sync_multicam(self, primary_path: str, secondary_path: str) -> Dict[str, Any]:
+        res = sync_multicam_audio(primary_path, secondary_path)
+        if res.get("ok"):
+            self._append_log(f"[SYNC] Độ lệch: {res['offset_ms']}ms (độ tin cậy {res['confidence_pct']}%)")
+        return res
+
+    def pro_export_xml(self, raw_json: str) -> Dict[str, Any]:
+        obj = _extract_json_object(raw_json, folder_path=self.current_folder)
+        if obj is None:
+            return {"ok": False, "error": "Chưa có kịch bản JSON hợp lệ trong tab Studio."}
+        out_dir = (self.current_folder / "Analysis_Cache") if (self.current_folder and self.current_folder.is_dir()) else (self.data_root / "Exports")
+        safe = re.sub(r"[^A-Za-z0-9_\-]+", "_", str(obj.get("project_name") or "EditorLo")).strip("_") or "EditorLo"
+        out_xml = out_dir / f"{safe}_timeline.xml"
+        res = export_premiere_xml(obj, out_xml)
+        if res.get("ok"):
+            self._append_log(f"[XML] Đã xuất timeline DaVinci/Premiere -> {out_xml.name}")
+        return res
+
+    def ota_get_config(self) -> Dict[str, Any]:
+        return {
+            "ok": True,
+            "version": APP_VERSION,
+            "ota_repo": self.ota_repo,
+            "ota_branch": self.ota_branch,
+            "ota_token": self.ota_token,
+            "ota_is_live": bool(os.environ.get("EDITORLO_LIVE_ROOT", "").strip()),
+        }
+
+    def ota_save_config(self, repo: str, branch: str = "main", token: str = "") -> Dict[str, Any]:
+        self.ota_repo = str(repo or "").strip()
+        self.ota_branch = str(branch or "main").strip() or "main"
+        self.ota_token = str(token or "").strip()
+        self._save_prefs({
+            "ota_repo": self.ota_repo,
+            "ota_branch": self.ota_branch,
+            "ota_token": self.ota_token,
+        })
+        return {"ok": True, "ota_repo": self.ota_repo, "ota_branch": self.ota_branch}
+
+    def ota_check_update(self, repo: str = "", branch: str = "", token: str = "") -> Dict[str, Any]:
+        r_repo = str(repo or self.ota_repo or "").strip()
+        r_br = str(branch or self.ota_branch or "main").strip() or "main"
+        r_tok = str(token if token != "" else self.ota_token).strip()
+        if not r_repo:
+            return {"ok": False, "error": "Hãy dán link repo GitHub của bạn (vd: https://github.com/ten-ban/Editor-Lo) trước khi kiểm tra."}
+        res = check_for_update(r_repo, current_version=APP_VERSION, branch=r_br, token=r_tok)
+        if res.get("ok"):
+            self._append_log(
+                f"[OTA] Hiện tại v{APP_VERSION} · GitHub v{res.get('remote_version')} "
+                + ("-> CÓ BẢN MỚI!" if res.get("has_update") else "(đã mới nhất)")
+            )
+        return res
+
+    def ota_apply_update(self, repo: str = "", branch: str = "", token: str = "") -> Dict[str, Any]:
+        r_repo = str(repo or self.ota_repo or "").strip()
+        r_br = str(branch or self.ota_branch or "main").strip() or "main"
+        r_tok = str(token if token != "" else self.ota_token).strip()
+        if not r_repo:
+            return {"ok": False, "error": "Chưa có link repo GitHub."}
+        self.ota_save_config(r_repo, r_br, r_tok)
+        res = apply_ota_update(
+            r_repo,
+            branch=r_br,
+            token=r_tok,
+            progress_cb=lambda msg: self._append_log(f"[OTA] {msg}"),
+        )
+        if res.get("ok"):
+            self._append_log(f"[OTA] Đã cập nhật thành công lên v{res.get('new_version')} ({res.get('files_updated')} file, kiểm tra {res.get('py_verified')} file Python OK)!")
+        return res
+
+    def ota_rollback(self) -> Dict[str, Any]:
+        res = rollback_ota_update()
+        if res.get("ok"):
+            self._append_log(f"[OTA] {res.get('message')}")
+        return res
+
+    def ota_relaunch(self) -> Dict[str, Any]:
+        ok = spawn_relaunch_process()
+        if ok:
+            def _delayed_exit() -> None:
+                time.sleep(0.45)
+                try:
+                    if self._window is not None:
+                        self._window.destroy()
+                except Exception:
+                    pass
+                os._exit(0)
+            threading.Thread(target=_delayed_exit, daemon=True).start()
+        return {"ok": ok}
+
+    # ---- v2.7 Smart Workflow (Direction 1 + Direction 2) ----
+    def pick_image_file(self) -> Dict[str, Any]:
+        if self._window is None:
+            return {"ok": False, "error": "Cửa sổ chưa sẵn sàng."}
+        try:
+            import webview  # type: ignore
+            ft = ("Image Files (*.png;*.jpg;*.jpeg;*.webp)", "All files (*.*)")
+            res = self._window.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False, file_types=ft)
+            if not res or len(res) == 0:
+                return {"ok": False, "cancelled": True}
+            return {"ok": True, "path": str(res[0])}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def parse_quick_command(self, text: str) -> Dict[str, Any]:
+        res = parse_voice_command(text)
+        if res.get("ok"):
+            self._append_log(f"[CMD] Nhận lệnh: {res.get('summary')}")
+        return res
+
+    def set_ref_role_asset(self, role: str, file_path: str = "", note: str = "") -> Dict[str, Any]:
+        if role in ("color_image", "subject_image"):
+            fp = str(file_path or "").strip()
+            if fp and not Path(fp).is_file():
+                return {"ok": False, "error": "File ảnh tham chiếu không tồn tại."}
+            self.ref_roles[role] = fp
+        elif role == "note":
+            self.ref_roles["note"] = str(note or "").strip()
+        elif role == "clear":
+            self.ref_roles = {}
+        self._save_prefs({"ref_roles": self.ref_roles})
+        return {"ok": True, "ref_roles": dict(self.ref_roles)}
+
+    def scan_top_broll(self, folder_path: str, mode: str = "review") -> Dict[str, Any]:
+        fp = str(folder_path or (self.current_folder if self.current_folder else "")).strip()
+        return scan_broll_candidates(fp, mode=mode)
+
+    def save_top_broll_selection(self, folder_path: str, pinned: List[str], excluded: List[str]) -> Dict[str, Any]:
+        fp = str(folder_path or (self.current_folder if self.current_folder else "")).strip()
+        res = save_broll_selection(fp, pinned=pinned, excluded=excluded)
+        if res.get("ok"):
+            self._append_log(f"[B-ROLL] Đã lưu lựa chọn cảnh: {len(res['pinned'])} ghim Top Pick · {len(res['excluded'])} loại bỏ.")
+        return res
+
+    def tidy_storyboard_plan(self, raw_json: str) -> Dict[str, Any]:
+        obj = _extract_json_object(raw_json, folder_path=self.current_folder)
+        if obj is None:
+            return {"ok": False, "error": "Chưa có kịch bản JSON hợp lệ để dọn gọn."}
+        sel = load_broll_selection(str(self.current_folder)) if self.current_folder else {"pinned": [], "excluded": []}
+        res = tidy_plan_segments(obj, excluded_files=sel.get("excluded") or [])
+        if res.get("ok"):
+            with self._lock:
+                self.generated_plan_json = str(res["plan_json"])
+                self.generated_plan_seq += 1
+            self._append_log(f"[TIDY] {res['summary']}")
+        return res
+
+    def get_skydive_playbook(self) -> Dict[str, Any]:
+        return {"ok": True, "text": build_skydive_playbook(APP_VERSION)}
+
+    def run_auto_chain(self, opts: Dict[str, Any]) -> Dict[str, Any]:
+        """1-Click Auto Chain (Direction 1 + 2): runs selected pipeline steps sequentially inside ONE safe worker."""
+        if self.is_running:
+            return {"ok": False, "error": "Đang có tiến trình chạy."}
+
+        folder_path = str(opts.get("folder_path") or (self.current_folder if self.current_folder else "")).strip()
+        mode = str(opts.get("mode") or "review").strip()
+        brief = str(opts.get("brief") or "").strip()
+        theme_pack_id = str(opts.get("theme_pack_id") or "auto").strip()
+        no_script_mode = bool(opts.get("no_script_mode", False))
+        raw_existing_json = str(opts.get("raw_json") or "").strip()
+
+        do_ai = bool(opts.get("do_ai", True))
+        do_tidy = bool(opts.get("do_tidy", True))
+        do_capcut = bool(opts.get("do_capcut", True))
+        do_mp4 = bool(opts.get("do_mp4", False))
+        do_lufs = bool(opts.get("do_lufs", True))
+        do_highlights = bool(opts.get("do_highlights", True))
+        do_youtube = bool(opts.get("do_youtube", True))
+        do_xml = bool(opts.get("do_xml", True))
+        grade_mode = str(opts.get("grade_mode") or "auto").strip()
+        caption_style = str(opts.get("caption_style") or "2word_auto").strip()
+
+        src = Path(folder_path) if folder_path else None
+        if do_ai:
+            if not src or not src.is_dir():
+                return {"ok": False, "error": "Chưa chọn thư mục footage hợp lệ ở tab Studio."}
+            if not self.gemini_api_key.strip():
+                return {"ok": False, "error": "Chưa nhập Gemini API Key trong Cài đặt."}
+        elif not raw_existing_json:
+            return {"ok": False, "error": "Chưa có kịch bản JSON ở tab Studio (hãy bật bước 'Dựng AI' hoặc dán JSON trước)."}
+
+        step_count = sum(1 for f in (do_ai, do_tidy, do_capcut, do_mp4, do_highlights, do_youtube, do_xml) if f)
+        self.is_running = True
+        self._cancel_requested = False
+        self.last_error = ""
+        self.agent_status = "RUNNING"
+        self.agent_status_note = "Đang chạy Auto Chain..."
+        self.last_chain_report = ""
+        self.progress_current = 0
+        self.progress_total = max(1, step_count)
+        self.current_phase = "Khởi động Chạy chuỗi 1 chạm (Auto Chain)..."
+        self.current_stage = f"Tổng cộng {step_count} bước tự động"
+        if src and src.is_dir():
+            self.current_folder = src
+
+        def _chain_worker() -> None:
+            tmp_plan: Optional[Path] = None
+            report: List[str] = []
+            step_done = 0
+            try:
+                plan_obj: Optional[Dict[str, Any]] = None
+                plan_json_str = raw_existing_json
+                export_env = self._build_env(theme_pack_id)
+                export_env["CAEDIT_LIVE_FROM_GUI"] = "1"
+                if do_lufs:
+                    export_env["EDITORLO_VOICE_CLEAN"] = "1"
+
+                # Step A: Analyze (if needed) + Gemini Director
+                if do_ai and src is not None:
+                    cache_dir = src / "Analysis_Cache"
+                    cache_dir.mkdir(parents=True, exist_ok=True)
+                    out_json = cache_dir / f"analysis_{mode}.json"
+                    if not out_json.is_file():
+                        self.current_phase = "Auto Chain · Phân tích footage cục bộ"
+                        self.current_stage = "Quét nhanh nguồn video & giọng nói..."
+                        style_path = get_style_profiles_dir() / STYLE_FILE_MAP.get(mode, "EROS_Style_Review.json")
+                        if not style_path.is_file():
+                            style_path = APP_ROOT / "Workspace" / "Style_Profiles" / STYLE_FILE_MAP.get(mode, "EROS_Style_Review.json")
+                        cmd = [
+                            self._python_exe(), "-u",
+                            str(ENGINE_DIR / "pipeline.py"),
+                            "--source", str(src),
+                            "--mode", mode,
+                            "--style", str(style_path),
+                            "--out", str(out_json),
+                            "--luts-dir", str(get_luts_dir()),
+                            "--lang", "auto",
+                            "--skip-local-vlm",
+                        ]
+                        if brief:
+                            cmd.extend(["--brief", brief])
+                        export_env["EDITORLO_SKIP_LOCAL_VLM"] = "1"
+                        export_env["EDITORLO_FAST_SCAN"] = "1"
+                        rc = self._run_subprocess_streaming(cmd, export_env, parse_pipeline=True)
+                        if self._cancel_requested:
+                            self.agent_status = "READY"
+                            return
+                        if rc != 0:
+                            raise RuntimeError(f"Phân tích footage lỗi (mã {rc}).")
+                    self._sync_log_status_from_file(out_json)
+                    self.contact_sheets = sorted(str(s) for s in cache_dir.glob("director_contact_sheet*.jpg")) if cache_dir.is_dir() else []
+
+                    self.current_phase = "Auto Chain · Đạo diễn Gemini đang dựng kịch bản"
+                    self.current_stage = f"Đọc lời thoại + {len(self.contact_sheets)} ảnh Contact Sheet..."
+                    p_res = self.build_prompt("ai_chat", str(src), mode, brief, theme_pack_id, agent_tool="antigravity", no_script_mode=no_script_mode)
+                    raw_reply = self._call_gemini_api(str(p_res.get("prompt") or ""), self.contact_sheets)
+                    if self._cancel_requested:
+                        self.agent_status = "READY"
+                        return
+                    plan_obj = _extract_json_object(raw_reply, folder_path=src)
+                    if plan_obj is None:
+                        raise RuntimeError("Gemini trả về nội dung chưa đúng JSON timeline.")
+                    if (bool(opts.get("do_judge", self.judge_2pass))) and not self._cancel_requested:
+                        plan_obj = self._run_judge_2nd_pass(plan_obj, mode=mode, brief=brief, folder_path=src)
+                        report.append("[OK] Đã soi chéo Judge (Vòng 2: A-Roll / B-Roll / Nhịp cắt)")
+                    plan_json_str = json.dumps(plan_obj, ensure_ascii=False, indent=2)
+                    with self._lock:
+                        self.generated_plan_json = plan_json_str
+                        self.generated_plan_seq += 1
+                    step_done += 1
+                    self.progress_current = step_done
+                    report.append(f"[OK] Đã dựng kịch bản AI: {plan_obj.get('project_name')}")
+                else:
+                    plan_obj = _extract_json_object(plan_json_str, folder_path=src)
+                    if plan_obj is None:
+                        raise RuntimeError("Kịch bản JSON hiện tại không hợp lệ.")
+
+                # Step B: Tidy up Storyboard
+                if do_tidy and not self._cancel_requested:
+                    self.current_phase = "Auto Chain · Dọn gọn Storyboard (Tidy up)"
+                    self.current_stage = "Lọc cảnh trùng, bỏ đoạn lỗi & áp dụng B-Roll đã loại..."
+                    sel = load_broll_selection(str(src)) if (src and src.is_dir()) else {"pinned": [], "excluded": []}
+                    t_res = tidy_plan_segments(plan_obj, excluded_files=sel.get("excluded") or [])
+                    if t_res.get("ok"):
+                        plan_obj = t_res["plan"]
+                        plan_json_str = t_res["plan_json"]
+                        with self._lock:
+                            self.generated_plan_json = plan_json_str
+                            self.generated_plan_seq += 1
+                        report.append(f"[OK] {t_res['summary']}")
+                    step_done += 1
+                    self.progress_current = step_done
+
+                out_dir = (src / "Analysis_Cache") if (src and src.is_dir()) else (self.data_root / "Exports")
+                out_dir.mkdir(parents=True, exist_ok=True)
+                proj_safe = re.sub(r"[^A-Za-z0-9_\-]+", "_", str(plan_obj.get("project_name") or "EditorLo_Project")).strip("_") or "EditorLo_Project"
+                tmp_plan = Path(tempfile.gettempdir()) / f"editorlo_chain_plan_{os.getpid()}.json"
+                tmp_plan.write_text(plan_json_str, encoding="utf-8")
+
+                # Step C: Export CapCut Desktop
+                if do_capcut and not self._cancel_requested:
+                    self.current_phase = "Auto Chain · Xuất dự án sang CapCut Desktop"
+                    self.current_stage = f"Tạo draft {proj_safe}..."
+                    tpl_path = self._resolve_sample_draft()
+                    out_root = get_capcut_drafts_root()
+                    out_root.mkdir(parents=True, exist_ok=True)
+                    exp_cmd = [
+                        self._python_exe(), "-u",
+                        str(ENGINE_DIR / "capcut_engine.py"),
+                        "--plan", str(tmp_plan),
+                        "--template", str(tpl_path),
+                        "--output-root", str(out_root),
+                        "--live",
+                    ]
+                    rc2 = self._run_subprocess_streaming(exp_cmd, export_env, parse_pipeline=False)
+                    if rc2 != 0:
+                        raise RuntimeError(f"Xuất dự án CapCut lỗi (mã {rc2}).")
+                    self.export_seq += 1
+                    try:
+                        self._write_session_md(plan_obj, capcut_draft_name=proj_safe)
+                    except Exception:
+                        pass
+                    step_done += 1
+                    self.progress_current = step_done
+                    report.append(f"[OK] Đã tạo dự án CapCut: {proj_safe}")
+
+                # Step D: Optional MP4 render with -14 LUFS voice cleanup
+                if do_mp4 and not self._cancel_requested:
+                    self.current_phase = "Auto Chain · Xuất MP4 (Lọc ồn -14 LUFS)"
+                    out_mp4 = out_dir / f"{proj_safe}_EditorLo_final.mp4"
+                    mp4_cmd = [
+                        self._python_exe(), "-u",
+                        str(ENGINE_DIR / "videouse_render.py"),
+                        "--plan", str(tmp_plan),
+                        "--out", str(out_mp4),
+                        "--grade", grade_mode,
+                        "--captions", caption_style,
+                    ]
+                    if do_lufs:
+                        mp4_cmd.append("--voice-clean")
+                    rc3 = self._run_subprocess_streaming(mp4_cmd, export_env, parse_pipeline=True)
+                    if rc3 == 0 and out_mp4.is_file():
+                        self.mp4_export_seq += 1
+                        self.last_mp4_path = str(out_mp4)
+                        report.append(f"[OK] Đã xuất MP4: {out_mp4}")
+                    else:
+                        report.append(f"[WARN] Xuất MP4 lỗi (mã {rc3})")
+                    step_done += 1
+                    self.progress_current = step_done
+
+                # Step E: Extract 9:16 Highlights
+                if do_highlights and not self._cancel_requested:
+                    self.current_phase = "Auto Chain · Tách Highlight dọc 9:16"
+                    h_res = extract_highlights_16_to_916(plan_obj, max_highlights=3, target_sec=45)
+                    if h_res.get("ok"):
+                        for hl in h_res.get("highlights") or []:
+                            (out_dir / f"{hl['name']}.json").write_text(hl["plan_json"], encoding="utf-8")
+                        report.append(f"[OK] Đã tách {h_res['count']} clip Highlight 9:16 -> {out_dir}")
+                    else:
+                        report.append(f"[INFO] Tách 9:16: {h_res.get('error')}")
+                    step_done += 1
+                    self.progress_current = step_done
+
+                # Step F: YouTube Upload Package
+                if do_youtube and not self._cancel_requested:
+                    self.current_phase = "Auto Chain · Tạo gói đăng YouTube"
+                    yt_p = out_dir / f"{proj_safe}_youtube_package.txt"
+                    y_res = generate_youtube_package(plan_obj, out_path=yt_p)
+                    if y_res.get("ok"):
+                        report.append(f"[OK] Gói YouTube ({y_res['chapters_count']} chương): {yt_p}")
+                    step_done += 1
+                    self.progress_current = step_done
+
+                # Step G: Premiere / DaVinci XML
+                if do_xml and not self._cancel_requested:
+                    self.current_phase = "Auto Chain · Xuất Timeline .XML"
+                    xml_p = out_dir / f"{proj_safe}_timeline.xml"
+                    x_res = export_premiere_xml(plan_obj, xml_p)
+                    if x_res.get("ok"):
+                        report.append(f"[OK] Timeline XML (DaVinci/Premiere): {xml_p}")
+                    step_done += 1
+                    self.progress_current = step_done
+
+                self.last_chain_report = "\n".join(report)
+                self.agent_status = "DONE"
+                self.agent_status_note = f"Auto Chain hoàn tất ({step_done}/{self.progress_total} bước)"
+                self.current_phase = "HOÀN TẤT · Auto Chain đã xử lý xong toàn bộ!"
+                self.current_stage = f"Xong {step_done} bước — sẵn sàng mở CapCut hoặc DaVinci"
+                self._append_log("[AUTO-CHAIN] HOÀN TẤT:\n" + self.last_chain_report)
+            except Exception as exc:
+                self.last_error = str(exc)
+                self.agent_status = "NEEDS_REVIEW"
+                self.agent_status_note = str(exc)[:120]
+                self.last_chain_report = "\n".join(report + [f"[LỖI] {exc}"])
+                self.current_phase = "CẦN KIỂM TRA · Auto Chain gặp lỗi"
+                self.current_stage = str(exc)[:140]
+                self._append_log(f"[AUTO-CHAIN ERROR] {exc}")
+            finally:
+                if tmp_plan is not None:
+                    tmp_plan.unlink(missing_ok=True)
+                self.active_proc = None
+                self.is_running = False
+
+        threading.Thread(target=_chain_worker, daemon=True).start()
+        return {"ok": True, "steps": step_count}
+
     def open_project_md(self) -> Dict[str, Any]:
         candidates = []
         if self.last_project_md:
@@ -1803,8 +2577,10 @@ LOCAL AI CONTEXT DATA:
             "--plan", str(tmp_plan),
             "--out", str(out_mp4),
             "--grade", str(grade_mode or "auto"),
-            "--captions", str(caption_style or "2word_upper"),
+            "--captions", str(caption_style or "2word_auto"),
         ]
+        if self.voice_clean:
+            cmd.append("--voice-clean")
         self.is_running = True
         self.progress_current = 0
         self.progress_total = 0
@@ -1821,6 +2597,8 @@ LOCAL AI CONTEXT DATA:
                     self.last_mp4_path = str(out_mp4)
                     self.last_project_md = str(out_mp4.parent / "project.md")
                     self.last_error = ""
+                    self.agent_status = "DONE"
+                    self.agent_status_note = f"Đã xuất {out_mp4.name}"
                     self.current_phase = "Xuất MP4 hoàn tất"
                     self.current_stage = out_mp4.name
                     self._append_log(f"[OK] Đã xuất MP4 thành công: {out_mp4}")

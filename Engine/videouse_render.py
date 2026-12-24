@@ -150,6 +150,7 @@ def render_plan_to_mp4(
     grade_mode: str = "auto",
     caption_style: str = "2word_upper",
     fps: int = 30,
+    voice_clean: Optional[bool] = None,
 ) -> Path:
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
     tl = plan.get("timeline") or {}
@@ -226,6 +227,15 @@ def render_plan_to_mp4(
             ]
             if speed != 1.0:
                 vf_parts.append(f"setpts=PTS/{speed:.4f}")
+            lut_raw = str(seg.get("lut_file_path") or "").strip()
+            if lut_raw and Path(lut_raw).is_file():
+                try:
+                    from editorial_judge import safe_stage_lut_cube
+                    staged = safe_stage_lut_cube(lut_raw, segs_dir, short_name=f"lut_{idx:03d}.cube")
+                    if staged:
+                        vf_parts.append(staged[1])
+                except Exception:
+                    pass
             if grade_vf:
                 vf_parts.append(grade_vf)
             vf_parts.append("format=yuv420p")
@@ -242,6 +252,27 @@ def render_plan_to_mp4(
             if has_audio:
                 vol = float(seg.get("volume", 1.0))
                 af_parts = [f"volume={vol:.3f}"]
+                _do_vc = (
+                    bool(voice_clean)
+                    if voice_clean is not None
+                    else (str(os.environ.get("EDITORLO_VOICE_CLEAN", "0")).strip().lower() in ("1", "true", "yes"))
+                )
+                # Auto-fix stereo L/R mic imbalance if detected (or when Voice Clean is ON)
+                if _do_vc or str(seg.get("track") or "a_roll") == "a_roll":
+                    try:
+                        from editorial_judge import detect_lr_channel_mismatch
+                        lr_chk = detect_lr_channel_mismatch(str(src), probe_sec=18.0)
+                        if lr_chk.get("fix_filter"):
+                            af_parts.insert(0, str(lr_chk["fix_filter"]))
+                            log("Audio L/R", f"{src.name}: {lr_chk.get('note')}")
+                    except Exception:
+                        pass
+                if _do_vc:
+                    af_parts.extend([
+                        "highpass=f=80",
+                        "acompressor=threshold=-20dB:ratio=3:attack=15:release=180:makeup=2",
+                        "loudnorm=I=-14:TP=-1.5:LRA=11",
+                    ])
                 if speed != 1.0 and 0.5 <= speed <= 2.0:
                     af_parts.append(f"atempo={speed:.4f}")
                 # video-use Hard Rule #3: 30ms audio fades at every cut boundary
@@ -268,7 +299,7 @@ def render_plan_to_mp4(
                     str(seg_out),
                 ])
 
-            subprocess.run(cmd, check=True, creationflags=_win_flags())
+            subprocess.run(cmd, check=True, cwd=str(segs_dir), creationflags=_win_flags())
             concat_lines.append(f"file '{seg_out.name}'")
             valid_segments.append({"out_start": out_cursor_s, "dur": eff_dur})
             out_cursor_s += eff_dur
@@ -371,6 +402,7 @@ def main() -> None:
     parser.add_argument("--grade", default="auto", choices=["auto", "salon_glow", "subtle", "neutral_punch", "warm_cinematic", "none"])
     parser.add_argument("--captions", default="2word_auto", choices=["2word_auto", "2word_upper", "2word_169", "2word_916", "clean_sentence", "clean_169", "clean_916", "none"])
     parser.add_argument("--fps", type=int, default=30)
+    parser.add_argument("--voice-clean", action="store_true", help="Highpass 80Hz + compression + YouTube -14 LUFS")
     args = parser.parse_args()
 
     render_plan_to_mp4(
@@ -379,6 +411,7 @@ def main() -> None:
         grade_mode=args.grade,
         caption_style=args.captions,
         fps=args.fps,
+        voice_clean=True if args.voice_clean else None,
     )
 
 

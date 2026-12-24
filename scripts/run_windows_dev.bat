@@ -14,5 +14,5 @@ if %errorlevel% neq 0 (
     echo [SETUP] Dang cai thu vien giao dien Windows (pywebview, psutil, pillow)...
     python -m pip install --upgrade pywebview psutil pillow
 )
-python Windows\caedit_win.py
+python Windows\editorlo_launcher.py
 if %errorlevel% neq 0 pause

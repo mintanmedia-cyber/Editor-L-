@@ -69,6 +69,7 @@ class MediaMetadata:
     lut_file_path: Optional[str]
     lut_missing: bool
     has_audio: bool
+    real_capture_ts: float = 0.0
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -238,6 +239,14 @@ def _parse_fps(rate_str: str) -> float:
         return 30.0
 
 
+
+def _calc_real_capture_ts(creation_time: str, mtime: float, duration_sec: float) -> float:
+    try:
+        from editorial_judge import parse_safe_capture_timestamp
+        return parse_safe_capture_timestamp(creation_time, mtime, duration_sec)
+    except Exception:
+        return max(0.0, float(mtime or 0.0) - max(0.0, float(duration_sec or 0.0)))
+
 def inspect_media(file_path: Path, luts_dir: Optional[Path] = None) -> MediaMetadata:
     ext = file_path.suffix.lower()
     media_type = "audio" if ext in AUDIO_EXTENSIONS else "video"
@@ -371,4 +380,5 @@ def inspect_media(file_path: Path, luts_dir: Optional[Path] = None) -> MediaMeta
         lut_file_path=lut_path,
         lut_missing=lut_missing,
         has_audio=a_stream is not None,
+        real_capture_ts=_calc_real_capture_ts(creation_time, stat.st_mtime, duration_sec),
     )

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 from difflib import SequenceMatcher
+import os
 import re
 import subprocess
 import threading
@@ -534,9 +535,15 @@ def transcribe_in_memory_mlx(
         whisper_lang = "vi"
         sys_prompt = "Tiếng Việt, giữ chuẩn tên riêng."
 
-    hotwords = _extract_hotwords(initial_prompt)
+    _user_dict = str(os.environ.get("EDITORLO_WHISPER_DICT") or "").strip()
+    _merged_prompt = ", ".join([x for x in (initial_prompt.strip(), _user_dict) if x])
+    hotwords = _extract_hotwords(_merged_prompt)
     clean_hint = re.sub(r"^\d{6,8}[_\-\s]*", "", initial_prompt.strip()) if initial_prompt else ""
     clean_hint = re.sub(r"[_/\-]+", " ", clean_hint).strip()
+    if _user_dict:
+        _dict_terms = [t.strip() for t in re.split(r"[,;\n]+", _user_dict) if t.strip()]
+        if _dict_terms:
+            clean_hint = (clean_hint + ", " if clean_hint else "") + ", ".join(_dict_terms[:24])
 
     pcm_chunks = _split_pcm_by_silence(pcm, sr=16000, min_chunk_s=8.0, max_chunk_s=22.0)
     words: List[dict] = []
@@ -581,8 +588,15 @@ def transcribe_in_memory_mlx(
                             cands = [c for c in prefs if c in sup] or ["default", "float32"]
                             for ct in cands:
                                 try:
+                                    _req_sz = str(_os.environ.get("EDITORLO_WHISPER_SIZE") or "auto").strip().lower()
+                                    if _req_sz in ("tiny", "base", "small", "medium", "large-v3-turbo"):
+                                        _w_model = _req_sz
+                                    else:
+                                        # CPU-fast default: 'small' (~460MB, 6x faster on Ryzen/Intel CPU, strong Vietnamese!)
+                                        # CUDA GPU uses full 'large-v3-turbo'
+                                        _w_model = "large-v3-turbo" if dev_name == "cuda" else "small"
                                     return WhisperModel(
-                                        "large-v3-turbo",
+                                        _w_model,
                                         device=dev_name,
                                         compute_type=ct,
                                         cpu_threads=w_threads,
@@ -600,11 +614,11 @@ def transcribe_in_memory_mlx(
                         raise RuntimeError("Failed to initialize WhisperModel")
 
                     try:
-                        print(f"[Whisper] Loading faster-whisper large-v3-turbo (local cache - offline, device={_dev}, compute={_compute_type}, cpu_threads={w_threads})...", flush=True)
+                        print(f"[Whisper] Loading faster-whisper (local cache, device={_dev}, compute={_compute_type}, threads={w_threads})...", flush=True)
                         _asr_model_cache = _init_whisper(local_only=True)
                     except Exception:
-                        print("[PHASE] 1/2 Đang tải model Whisper lần đầu (~1.6 GB)...", flush=True)
-                        print(f"[Whisper] Downloading faster-whisper large-v3-turbo (first-time setup, device={_dev}, compute={_compute_type}, cpu_threads={w_threads})...", flush=True)
+                        print("[PHASE] 1/2 Đang tải model giọng nói Whisper lần đầu...", flush=True)
+                        print(f"[Whisper] Downloading faster-whisper model (first-time setup, device={_dev}, compute={_compute_type})...", flush=True)
                         _asr_model_cache = _init_whisper(local_only=False)
                         print("[PHASE] 1/2 Quét & đánh giá chất lượng cảnh", flush=True)
                 # Keep initial_prompt strictly to clean folder/topic keywords (never conversational boilerplate
@@ -902,9 +916,32 @@ def classify_roll_and_vad_with_pcm(
     # Never let loud ambient street/restaurant noise (`noise_floor = 0.09..0.16`) raise `noise_floor * 2.5`
     # above the Host's voice and blind VAD! Whenever a clip has real audible audio (`p90_rms >= 0.008`)
     # and isn't explicitly named ambient/nature/sfx, run fast Qwen3-ASR directly to detect true speech!
-    is_explicit_ambient = any(k in lower for k in ("ambient", "nature", "sfx", "rain", "bgm", "music"))
-    is_explicit_aroll = any(k in lower for k in ("aroll", "a_roll", "host"))
-    if is_explicit_aroll or (p90_rms >= 0.008 and not is_explicit_ambient):
+    is_explicit_ambient = any(k in lower for k in ("ambient", "nature", "sfx", "rain", "bgm", "music", "broll", "b_roll"))
+    is_explicit_aroll = any(k in lower for k in ("aroll", "a_roll", "host", "talk", "voice", "interview"))
+    dur_sec_clip = float(duration_ms) / 1000.0
+    fast_scan_on = str(os.environ.get("EDITORLO_FAST_SCAN", "1")).strip() not in ("0", "false", "no")
+
+    # Fast Speech Modulation Check: human speech rises & falls (high dynamic range);
+    # steady salon hairdryer / AC / street hum has flat RMS (p90/noise_floor < 1.85) or very short B-Roll (< 4.5s)
+    dyn_ratio = p90_rms / max(1e-4, noise_floor)
+    likely_steady_noise_broll = (
+        fast_scan_on
+        and not is_explicit_aroll
+        and (
+            (dur_sec_clip < 4.8 and speech_ratio < 0.25)
+            or (dur_sec_clip < 16.0 and dyn_ratio < 1.80 and speech_ratio < 0.12)
+        )
+    )
+
+    if is_explicit_aroll or (p90_rms >= 0.008 and not is_explicit_ambient and not likely_steady_noise_broll):
+        # Fast Probe on uncertain clips (<= 22s, not explicitly A-Roll): probe first 10s first!
+        # Prevents Whisper from burning CPU minutes on 20-second noisy B-Roll clips with zero speech.
+        if fast_scan_on and not is_explicit_aroll and dur_sec_clip > 12.0 and dur_sec_clip <= 28.0:
+            probe_pcm = pcm[: int(sr * 10.0)]
+            probe_segs = transcribe_in_memory_mlx(probe_pcm, filename + " [probe 10s]", initial_prompt=initial_prompt, speech_lang=speech_lang)
+            probe_words = sum(len(s.text.split()) for s in probe_segs if s.take_status == "KEEP")
+            if probe_words < 3:
+                return ("ambient_roll" if (speech_ratio >= 0.08 or p90_rms >= 0.025) else "b_roll_mute"), [], pcm
         asr_segs = transcribe_in_memory_mlx(pcm, filename, initial_prompt=initial_prompt, speech_lang=speech_lang)
         keep_segs = [s for s in asr_segs if s.take_status == "KEEP"]
         total_words = sum(len(s.text.split()) for s in keep_segs)
@@ -1006,6 +1043,43 @@ def extract_beat_grid(audio_path: str, duration_ms: int) -> Dict[str, object]:
         beats_ms = [int(round(t * 1000)) for t in beat_times]
         bpm = float(tempo[0]) if hasattr(tempo, "__len__") else float(tempo)
         return {"bpm": round(bpm, 1), "beat_grid_ms": beats_ms, "source": "librosa"}
+
+    if np is not None and pcm is not None and len(pcm) > 22050:
+        try:
+            sr = 22050
+            hop = 512
+            sig = np.asarray(pcm, dtype=np.float32)
+            n_frames = len(sig) // hop
+            if n_frames > 16:
+                frames = sig[: n_frames * hop].reshape((n_frames, hop))
+                energy = np.sqrt(np.mean(frames ** 2, axis=1) + 1e-12)
+                onset = np.maximum(0.0, np.diff(energy, prepend=energy[0]))
+                onset_smooth = np.convolve(onset, np.ones(3, dtype=np.float32) / 3.0, mode="same")
+                fps = sr / float(hop)
+                min_lag = max(4, int(round(fps * 60.0 / 175.0)))
+                max_lag = min(n_frames // 2, int(round(fps * 60.0 / 70.0)))
+                centered = onset_smooth - float(np.mean(onset_smooth))
+                ac = np.correlate(centered, centered, mode="full")[len(centered) - 1 :]
+                if max_lag > min_lag:
+                    best_lag = int(np.argmax(ac[min_lag:max_lag]) + min_lag)
+                    bpm = round(60.0 * fps / max(1, best_lag), 1)
+                    step_ms = int(round(60000.0 / max(70.0, min(175.0, bpm))))
+                    thresh = float(np.percentile(onset_smooth, 72))
+                    peaks: List[int] = []
+                    min_gap = max(3, int(round(best_lag * 0.58)))
+                    for i in range(1, len(onset_smooth) - 1):
+                        if onset_smooth[i] >= thresh and onset_smooth[i] >= onset_smooth[i - 1] and onset_smooth[i] >= onset_smooth[i + 1]:
+                            if not peaks or (i - peaks[-1]) >= min_gap:
+                                peaks.append(i)
+                    if len(peaks) >= 4:
+                        beats_ms = [int(round((p / fps) * 1000.0)) for p in peaks]
+                        return {"bpm": bpm, "beat_grid_ms": beats_ms, "source": "numpy_onset"}
+                    phase_idx = int(np.argmax(onset_smooth[: min(len(onset_smooth), best_lag * 2)]))
+                    phase_ms = int(round((phase_idx / fps) * 1000.0))
+                    beats_ms = list(range(phase_ms, max(duration_ms, 5000), step_ms))
+                    return {"bpm": bpm, "beat_grid_ms": beats_ms, "source": "numpy_autocorr"}
+        except Exception:
+            pass
 
     step_ms = 500
     beats_ms = list(range(0, max(duration_ms, 5000), step_ms))
