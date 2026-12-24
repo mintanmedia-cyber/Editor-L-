@@ -1,4 +1,4 @@
-# Editor Lo v2.8: RealCore AI Auto-Editor for CapCut Desktop & FFmpeg (macOS & Windows)
+# Editor Lỏ v2.8: AI Auto-Editor for CapCut & Final Cut Pro
 
 [English](#english) | [Tiếng Việt](#tiếng-việt)
 
@@ -6,9 +6,19 @@
 
 ## English
 
-### What's New in v2.8 (Core CapCut Quality & Reliability Upgrades)
-All 5 existing modes and v2.7 features are preserved without adding extra bloated modes.
+### Overview: AI Auto-Editor for CapCut & Final Cut Pro
+**Editor Lo** is an automated post-production assistant built to take over 70-80% of repetitive video editing work: from scanning raw footage, filtering shaky or bad takes, transcribing dialogue, cutting silences, and balancing audio, to placing B-Roll and subtitles. Instead of rendering a locked video file that is hard to tweak, Editor Lo exports clean native project files so you can open and fine-tune immediately in **CapCut Desktop** or **Final Cut Pro**.
 
+### Core Highlights of v2.8
+- **Flexible Native Project Export (No Software Lock-In):** Generates CapCut drafts directly with full A-Roll, B-Roll, subtitles, Vietnamese fonts, LUTs, and SFX; includes a dedicated **Editor Lo FCP** edition on macOS that outputs Apple FCPXML v1.10 following Magnetic Timeline structure and opens straight into a Final Cut Pro Library in 1 click. Also supports complete MP4 export (auto color balance, 30ms anti-pop audio fades) and `.XML` export for DaVinci Resolve / Premiere Pro.
+- **Lightweight Hybrid Local + Cloud Architecture (Adapts to Your Style):** Heavy processing (source scanning, local Whisper transcription with custom terminology dictionary, B-Roll scoring, Contact Sheet generation) runs locally and caches on disk before sending compact payloads to Gemini (3.8 Flash / Gemini 4). Includes an optional **Judge Cross-Check (Pass 2)** toggle to catch face-covering Hook mistakes and repetitive angles, plus **Per-Cut Reverse Learning** that compares against your manual edits and locks habits after >= 2 projects.
+- **Background Post-Production Reliability Fixes (0 Tokens):** Automatically detects and balances L/R Mic channel mismatches to dual-channel stereo, offers optional low-end rumble filtering (<80Hz) & YouTube -14 LUFS loudness normalization, syncs dual-camera / external mic waveforms with 3-point Audio Drift warnings (Start, Middle, End), sorts clips by true recording time, and safely handles `.cube` LUT paths on Windows.
+- **Full Multi-Channel Toolkit & 1-Click Automation:** Comes with 5 built-in themes (Review, Vlog, Recap, Food, Beauty & Salon), Beat-Sync Auto Cut to music rhythm, automatic 16:9 -> 9:16 Highlight extraction, and YouTube Publish Pack generation (00:00 Chapters, title, description, hashtags). Includes Quick Command / Voice bar, reference image role tagging (color / layout), Top B-Roll Quick Picker grid, Storyboard + Tidy up, and 1-Click Auto Chain ready to work with Skydive.
+- **Cross-Device Support & Hot OTA Updates Without Reinstalling:** Supports Windows and MacBook (CapCut and Final Cut Pro editions install side by side independently) with 1-click GitHub OTA updates, plus a Mobile edition (iOS / Android) running as a Web App (PWA) via GitHub Pages that updates in 2 seconds alongside an offline HTML build.
+
+Editor Lo v2.8 is built for creators, reviewers, shop/salon owners, and videographers who want to cut rough-edit time to a minimum and focus on creative storytelling, color grading, and final polish.
+
+### Technical Details in v2.8
 1. **Optional Judge Cross-Check (Pass 2: `Engine/editorial_judge.py`):**
    - Toggle freely in **Settings** or directly inside **Auto Chain** (off by default for fast short-form edits; turn on for longer or high-stakes videos).
    - Uses only 1 text-only Gemini call to cross-check the draft: prevents B-Roll from covering key talking-head lines, removes repetitive B-Roll angles, and preserves natural breathing pauses (~0.2s) and ending facial expressions. Automatically falls back to Pass 1 if a network error occurs.
@@ -33,8 +43,19 @@ All 5 existing modes and v2.7 features are preserved without adding extra bloate
 
 ## Tiếng Việt
 
-### Mới trong v2.8 (Giữ nguyên 5 chế độ cũ & toàn bộ tính năng v2.7, không thêm chế độ thừa)
+### Editor Lỏ v2.8: Trợ lý AI dựng video tự động cho CapCut & Final Cut Pro
+**Editor Lỏ** là công cụ hỗ trợ hậu kỳ tự động được xây dựng để gánh 70-80% các khâu lặp đi lặp lại khi dựng video: từ quét nguồn, lọc cảnh rung lỗi, bóc thoại, cắt im lặng, cân âm thanh cho đến xếp B-Roll và phụ đề. Thay vì render ra một file video đóng kín khó chỉnh sửa, Editor Lỏ xuất thẳng dự án gốc sạch gọn để bạn mở lên tinh chỉnh ngay trên **CapCut Desktop** hoặc **Final Cut Pro**.
 
+### Những điểm cốt lõi của phiên bản v2.8
+- **Xuất dự án gốc linh hoạt, không khóa cứng phần mềm:** Tạo trực tiếp draft CapCut đầy đủ A-Roll, B-Roll, phụ đề, font tiếng Việt, LUT và SFX; có riêng bản **Editor Lỏ FCP** trên macOS xuất chuẩn Apple FCPXML v1.10 đúng cấu trúc Magnetic Timeline và mở thẳng vào Library Final Cut Pro trong 1 chạm. Ngoài ra hỗ trợ xuất MP4 hoàn chỉnh (cân màu tự động, fade 30ms chống bụp tiếng) và `.XML` sang DaVinci Resolve / Premiere Pro.
+- **Kiến trúc lai Local + Cloud gọn nhẹ, dựng càng lâu càng hợp gu:** Khâu nặng (quét source, Whisper bóc thoại kèm từ điển thuật ngữ riêng, chấm điểm B-Roll, tạo Contact Sheet) chạy cục bộ lưu sẵn trong máy rồi mới gửi dữ liệu tinh gọn lên Gemini (3.8 Flash / Gemini 4). Tích hợp công tắc **Soi chéo Judge (Vòng 2)** rà lỗi che mặt ở Hook và lặp góc, cùng cơ chế **Học ngược từng nhát cắt** đối chiếu với dự án bạn tự sửa tay (tự khóa thành thói quen dựng sau >= 2 dự án).
+- **Tự xử lý lỗi kỹ thuật hậu kỳ chạy ngầm (0 token):** Tự phát hiện và cân đều 2 tai các clip bị lệch kênh Mic Trái/Phải, tùy chọn lọc ồn trầm <80Hz & chuẩn âm YouTube -14 LUFS, đồng bộ sóng âm 2 góc máy / mic rời kèm cảnh báo trôi nhịp **Audio Drift** 3 mốc Đầu-Giữa-Cuối, sắp xếp clip theo giờ quay thật và xử lý an toàn đường dẫn LUT `.cube` trên Windows.
+- **Đầy đủ công cụ hậu kỳ đa kênh & tự động hóa 1 chạm:** Có sẵn 5 chủ đề (Review, Vlog, Recap, Ẩm thực, Làm đẹp & Salon), Beat-Sync Auto Cut cắt khớp nhịp nhạc, tự tách Highlight 16:9 -> 9:16, tự tạo Gói đăng YouTube (Chapters 00:00, tiêu đề, mô tả, hashtag). Đi kèm thanh Lệnh nhanh / Giọng nói, gắn vai trò ảnh tham chiếu (màu sắc / bố cục), lưới Chọn nhanh Top B-Roll, Storyboard + Dọn gọn (Tidy up) và nút Chạy chuỗi 1 chạm (Auto Chain) sẵn sàng phối hợp với Skydive.
+- **Chạy đa thiết bị, cập nhật nóng không cần cài lại:** Hỗ trợ Windows, MacBook (bản CapCut và bản Final Cut Pro cài song song độc lập) với nút Cập nhật OTA 1 chạm từ GitHub, và bản Điện thoại (iOS / Android) chạy dạng Web App (PWA) qua GitHub Pages tự cập nhật trong 2 giây kèm bản HTML chạy ngoại tuyến.
+
+Editor Lỏ v2.8 phù hợp cho creator, reviewer, chủ tiệm/salon và dân quay dựng muốn rút ngắn tối đa thời gian sơ dựng để tập trung vào khâu sáng tạo, kéo màu và hoàn thiện cuối cùng.
+
+### Chi tiết nâng cấp kỹ thuật v2.8
 1. **Tùy chọn Soi chéo Judge (Vòng 2: `Engine/editorial_judge.py`):**
    - Bật/tắt linh hoạt trong **Cài đặt** hoặc ngay trong **Auto Chain** (mặc định tắt để dựng clip ngắn siêu tốc; bật khi dựng clip dài/quan trọng).
    - Chỉ tốn 1 lượt gọi Gemini text-only để rà chéo lại bản nháp: không chèn B-Roll đè mặt lúc nói ý đinh, bỏ B-Roll lặp góc, giữ khoảng thở tự nhiên (~0.2s) và dư âm biểu cảm cuối câu. Tự fallback về Vòng 1 nếu gặp lỗi mạng.
