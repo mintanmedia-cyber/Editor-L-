@@ -270,7 +270,10 @@ def render_plan_to_mp4(
                 if _do_vc:
                     af_parts.extend([
                         "highpass=f=80",
-                        "acompressor=threshold=-20dB:ratio=3:attack=15:release=180:makeup=2",
+                        "afftdn=nf=-25:tn=1",
+                        "equalizer=f=180:t=q:w=1.2:g=1.5",
+                        "equalizer=f=3200:t=q:w=1.4:g=2.0",
+                        "acompressor=threshold=-20dB:ratio=2.5:attack=10:release=120:makeup=1",
                         "loudnorm=I=-14:TP=-1.5:LRA=11",
                     ])
                 if speed != 1.0 and 0.5 <= speed <= 2.0:
@@ -352,21 +355,49 @@ def render_plan_to_mp4(
             except Exception as _sfx_exc:
                 log("SFX", f"Bỏ qua trộn SFX MP4 ({_sfx_exc})")
 
-        # Build aligned master SRT from text_segments (output timeline offsets)
+        # Build aligned master SRT from text_segments (output timeline offsets + v3.3 Keyword Highlight & Key Layout)
+        try:
+            from editorial_qc import extract_vietnamese_keywords
+        except Exception:
+            extract_vietnamese_keywords = None
+
+        def _apply_kw_highlight(raw_text: str, explicit_kws: Any = None) -> str:
+            kws = list(explicit_kws) if isinstance(explicit_kws, list) and explicit_kws else (
+                extract_vietnamese_keywords(raw_text) if extract_vietnamese_keywords else []
+            )
+            res = raw_text
+            for kw in kws[:2]:
+                k = str(kw or "").strip()
+                if not k:
+                    continue
+                res = re.sub(
+                    rf"(?i)\b({re.escape(k)})\b",
+                    r'<font color="#FFD60A">\1</font>',
+                    res,
+                    count=1,
+                )
+            return res
+
         srt_entries: List[Tuple[float, float, str]] = []
         for ts in tsegs:
             txt = str(ts.get("text") or "").strip()
             if not txt:
                 continue
-            st_s = max(0.0, float(ts.get("start_ms", 0)) / 1000.0)
-            dur_s = max(0.5, float(ts.get("duration_ms", 2000)) / 1000.0)
+            st_s = max(0.0, float(ts.get("start_ms", 0) or (float(ts.get("start", 0)) * 1000.0)) / 1000.0)
+            dur_s = max(0.5, float(ts.get("duration_ms", 0) or (float(ts.get("duration", 2.0)) * 1000.0)) / 1000.0)
             if st_s >= out_cursor_s:
                 continue
             dur_s = min(dur_s, max(0.3, out_cursor_s - st_s))
-            if is_2word:
-                srt_entries.extend(_chunk_2word_upper(txt, st_s, dur_s))
+            role = str(ts.get("role") or ts.get("archetype") or "").lower()
+            if role == "key_main":
+                srt_entries.append((st_s, st_s + dur_s, '{\\an8}<font color="#FFD60A">' + txt.upper() + "</font>"))
+            elif role == "key_sub":
+                srt_entries.append((st_s, st_s + dur_s, '{\\an2}<font color="#64D2FF">' + txt + "</font>"))
+            elif is_2word:
+                for t0, t1, ck in _chunk_2word_upper(txt, st_s, dur_s):
+                    srt_entries.append((t0, t1, _apply_kw_highlight(ck, ts.get("keywords"))))
             else:
-                srt_entries.append((st_s, st_s + dur_s, txt))
+                srt_entries.append((st_s, st_s + dur_s, _apply_kw_highlight(txt, ts.get("keywords"))))
 
         srt_entries.sort(key=lambda x: x[0])
 

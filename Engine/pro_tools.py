@@ -109,12 +109,33 @@ def clean_audio_file_lufs(
             lr_note = str(lr_res.get("note") or "")
     except Exception:
         pass
-    af = (
-        lr_prefix
-        + f"highpass=f={int(highpass_hz)},"
-        "acompressor=threshold=-20dB:ratio=3:attack=15:release=180:makeup=2,"
-        f"loudnorm=I={float(target_lufs):.1f}:TP=-1.5:LRA=11"
-    )
+    # v3.3: 5-step Broadcast Voice Polish (Highpass 80Hz -> FFT Denoise -> EQ 180Hz/3.2kHz -> Compressor -> 2-pass -14 LUFS)
+    measured = None
+    try:
+        from editorial_qc import build_broadcast_voice_filter
+        pre_chain = build_broadcast_voice_filter(
+            denoise=True, highpass_hz=int(highpass_hz), target_lufs=float(target_lufs), measured=None, lr_prefix=lr_prefix
+        ) + ":print_format=json"
+        probe_res = subprocess.run(
+            [ffmpeg, "-hide_banner", "-nostats", "-i", str(src), "-vn", "-af", pre_chain, "-f", "null", "-"],
+            capture_output=True, text=True, check=False, creationflags=_win_flags(),
+        )
+        m_json = re.search(r"\{\s*\"input_i\"[\s\S]*?\}", probe_res.stderr or "")
+        if m_json:
+            measured = json.loads(m_json.group(0))
+        af = build_broadcast_voice_filter(
+            denoise=True, highpass_hz=int(highpass_hz), target_lufs=float(target_lufs), measured=measured, lr_prefix=lr_prefix
+        )
+    except Exception:
+        af = (
+            lr_prefix
+            + f"highpass=f={int(highpass_hz)},"
+            "afftdn=nf=-25:tn=1,"
+            "equalizer=f=180:t=q:w=1.2:g=1.5,"
+            "equalizer=f=3200:t=q:w=1.4:g=2.0,"
+            "acompressor=threshold=-20dB:ratio=2.5:attack=10:release=120:makeup=1,"
+            f"loudnorm=I={float(target_lufs):.1f}:TP=-1.5:LRA=11"
+        )
     if is_video:
         cmd = [
             ffmpeg, "-y", "-hide_banner", "-loglevel", "error",

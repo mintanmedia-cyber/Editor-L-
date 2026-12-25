@@ -30,7 +30,7 @@ import traceback
 from typing import Any, Dict, List, Optional
 import webbrowser
 
-APP_VERSION = "3.2.0-fcp"
+APP_VERSION = "3.3.0-fcp"
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 
@@ -2452,11 +2452,79 @@ LOCAL AI CONTEXT DATA:
         sel = load_broll_selection(str(self.current_folder)) if self.current_folder else {"pinned": [], "excluded": []}
         res = tidy_plan_segments(obj, excluded_files=sel.get("excluded") or [])
         if res.get("ok"):
+            extra_notes = []
+            try:
+                from editorial_qc import apply_dead_weight_trim_to_plan, enrich_karaoke_keywords_and_key_layout
+                cleaned_obj = json.loads(str(res["plan_json"]))
+                cleaned_obj, dw_rep = apply_dead_weight_trim_to_plan(cleaned_obj)
+                cleaned_obj, kw_n = enrich_karaoke_keywords_and_key_layout(cleaned_obj, enable_keyword_hl=True, enable_key_layout=False)
+                res["plan_json"] = json.dumps(cleaned_obj, ensure_ascii=False, indent=2)
+                if dw_rep.get("removed_segments") or dw_rep.get("cleaned_captions"):
+                    extra_notes.append(f"Lọc mỡ thừa: -{dw_rep.get('removed_segments', 0)} cảnh, sửa {dw_rep.get('cleaned_captions', 0)} câu")
+                if kw_n:
+                    extra_notes.append(f"Tô {kw_n} từ khóa")
+            except Exception:
+                pass
+            if extra_notes:
+                res["summary"] = str(res.get("summary") or "") + " · " + " · ".join(extra_notes)
             with self._lock:
                 self.generated_plan_json = str(res["plan_json"])
                 self.generated_plan_seq += 1
             self._append_log(f"[TIDY] {res['summary']}")
         return res
+
+    def run_auto_qc(self, raw_json: str) -> Dict[str, Any]:
+        obj = _extract_json_object(raw_json, folder_path=self.current_folder)
+        if obj is None:
+            return {"ok": False, "error": "Chưa có kịch bản JSON hợp lệ để kiểm tra Auto-QC."}
+        try:
+            from editorial_qc import run_timeline_auto_qc
+            res = run_timeline_auto_qc(obj, source_dir=str(self.current_folder or ""))
+            self._append_log(f"[AUTO-QC] {res.get('summary_vi', '')}")
+            return res
+        except Exception as exc:
+            return {"ok": False, "error": f"Lỗi chạy Auto-QC: {exc}"}
+
+    def auto_fix_qc_and_dead_weight(self, raw_json: str) -> Dict[str, Any]:
+        obj = _extract_json_object(raw_json, folder_path=self.current_folder)
+        if obj is None:
+            return {"ok": False, "error": "Chưa có kịch bản JSON hợp lệ để sửa tự động."}
+        try:
+            from editorial_qc import auto_fix_timeline_qc
+            fixed, qc_rep = auto_fix_timeline_qc(obj, source_dir=str(self.current_folder or ""))
+            plan_json = json.dumps(fixed, ensure_ascii=False, indent=2)
+            with self._lock:
+                self.generated_plan_json = plan_json
+                self.generated_plan_seq += 1
+            fixes = qc_rep.get("fixes_applied") or []
+            msg = " · ".join(fixes) if fixes else "Timeline đã sạch chuẩn, không cần sửa thêm."
+            self._append_log(f"[AUTO-QC FIX] {msg} -> {qc_rep.get('summary_vi', '')}")
+            return {"ok": True, "plan_json": plan_json, "qc": qc_rep, "summary": msg}
+        except Exception as exc:
+            return {"ok": False, "error": f"Lỗi sửa Auto-QC: {exc}"}
+
+    def apply_key_layout_and_keywords(self, raw_json: str, enable_key_layout: bool = True, main_key: str = "") -> Dict[str, Any]:
+        obj = _extract_json_object(raw_json, folder_path=self.current_folder)
+        if obj is None:
+            return {"ok": False, "error": "Chưa có kịch bản JSON hợp lệ."}
+        try:
+            from editorial_qc import enrich_karaoke_keywords_and_key_layout
+            enriched, kw_n = enrich_karaoke_keywords_and_key_layout(
+                obj, enable_keyword_hl=True, enable_key_layout=bool(enable_key_layout), main_key=str(main_key or "")
+            )
+            plan_json = json.dumps(enriched, ensure_ascii=False, indent=2)
+            with self._lock:
+                self.generated_plan_json = plan_json
+                self.generated_plan_seq += 1
+            msg = (
+                f"Đã bật Key Layout (Main Key trên + Sub Key dưới) & tô {kw_n} từ khóa Karaoke."
+                if enable_key_layout
+                else f"Đã tắt Key Layout & giữ tô {kw_n} từ khóa Karaoke."
+            )
+            self._append_log(f"[KEY-LAYOUT] {msg}")
+            return {"ok": True, "plan_json": plan_json, "keywords_count": kw_n, "summary": msg}
+        except Exception as exc:
+            return {"ok": False, "error": f"Lỗi Key Layout: {exc}"}
 
     def get_skydive_playbook(self) -> Dict[str, Any]:
         return {"ok": True, "text": build_skydive_playbook(APP_VERSION)}
