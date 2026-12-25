@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Editor Lỏ FCP v3.0 - AI Auto-Editor for Final Cut Pro (macOS)</title>
+  <title>Editor Lỏ FCP v3.2: AI Auto-Editor for Final Cut Pro (macOS)</title>
   <style>
     /* =====================================================================
-       Editor Lo Desktop v3.1.1 - Apple Pro / Linear Studio Design System
+       Editor Lo FCP v3.2.0 - Apple Pro / Linear Studio Design System
        ===================================================================== */
     :root {
       --bg: #09090B;
@@ -70,7 +70,42 @@
     }
 
     * { box-sizing: border-box; }
-    input[type="checkbox"] { accent-color: var(--accent); }
+    /* Sleek macOS/iOS Pill Toggle Switches (Zero ugly white checkbox squares!) */
+    input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 34px;
+      height: 19px;
+      flex-shrink: 0;
+      border-radius: 999px;
+      background: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      position: relative;
+      cursor: pointer;
+      margin: 0;
+      outline: none;
+      transition: background 0.18s var(--ease), border-color 0.18s var(--ease);
+    }
+    input[type="checkbox"]::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      transition: transform 0.18s var(--ease);
+    }
+    input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    input[type="checkbox"]:checked::after {
+      transform: translateX(15px);
+    }
+
     html, body {
       margin: 0;
       padding: 0;
@@ -89,20 +124,172 @@
     input, textarea, .console { user-select: text; }
 
     /* ---- Scrollbars ---- */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
 
-    /* ---- App Frame ---- */
+    /* ---- Pro Studio Shell: Left Sidebar Rail + Main Column ---- */
     .app-shell {
+      display: flex;
+      flex-direction: row;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 212px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px 10px 12px;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 4px 8px;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--cta-bg);
+      color: var(--cta-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: -0.04em;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.025em;
+    }
+
+    .brand-ver {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    .status-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+    .status-pulse.running {
+      background: var(--accent);
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.55; }
+    }
+
+    /* Linear-Style Vertical Sidebar Navigation */
+    .seg-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 550;
+      padding: 8px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      text-align: left;
+      transition: color 0.14s var(--ease), background 0.14s var(--ease);
+    }
+    .seg-btn svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.78; }
+    .seg-btn:hover { color: var(--ink); background: var(--surface-2); }
+    .seg-btn.active {
+      background: var(--surface-2);
+      color: var(--ink);
+      font-weight: 650;
+      border-color: var(--border);
+    }
+    .seg-btn.active svg { opacity: 1; color: var(--ink); }
+
+    .draft-count-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .side-util-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      transition: background 0.14s, color 0.14s;
+    }
+    .side-util-btn:hover { background: var(--surface-2); color: var(--ink); }
+
+    .side-mini-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 4px 0;
+    }
+
+    /* Main Column (Slim Topbar + Workspace) */
+    .main-col {
+      flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       height: 100vh;
+      overflow: hidden;
     }
 
-    /* ---- Frosted Hairline Topbar ---- */
     .topbar {
-      height: 52px;
+      height: 50px;
       padding: 0 18px;
       display: flex;
       align-items: center;
@@ -115,155 +302,77 @@
       flex-shrink: 0;
     }
 
-    .brand {
+    .top-cmd-pill {
       display: flex;
       align-items: center;
-      gap: 9px;
-      min-width: 150px;
-    }
-
-    .brand-mark {
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
-      background: var(--cta-bg);
-      color: var(--cta-ink);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 11px;
-      letter-spacing: -0.04em;
-    }
-
-    .brand-name {
-      font-weight: 700;
-      font-size: 14px;
-      letter-spacing: -0.025em;
-    }
-
-    .brand-ver {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      color: var(--muted);
-      padding: 2px 6px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-    }
-
-    .status-pulse {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 0 3px var(--emerald-soft);
-      transition: background 0.2s;
-    }
-    .status-pulse.running {
-      background: var(--accent);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
-      animation: pulse 1.2s infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.3); opacity: 0.55; }
-    }
-
-    /* Construct-style Segmented Nav */
-    .seg-nav {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      padding: 3px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-pill);
-    }
-
-    .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 5px 14px;
-      border-radius: var(--radius-pill);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: color 0.15s var(--ease), background 0.15s var(--ease);
-    }
-    .seg-btn:hover { color: var(--ink); }
-    .seg-btn.active {
+      gap: 7px;
+      flex: 1;
+      max-width: 520px;
+      padding: 4px 6px 4px 8px;
+      border-radius: 10px;
       background: var(--surface);
-      color: var(--ink);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s var(--ease);
     }
-
-    .draft-count-badge {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      padding: 1px 5px;
-      border-radius: 999px;
-      background: var(--surface-3);
-      color: var(--muted);
+    .top-cmd-pill:focus-within { border-color: var(--border-strong); }
+    .top-cmd-pill input {
+      flex: 1;
+      border: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      padding: 4px 4px;
+      font-size: 12.5px;
+      color: var(--ink);
     }
 
     .top-right {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
     }
 
     .cmd-trigger {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
-      border-radius: var(--radius-sm);
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 7px;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 500;
+      font-size: 11px;
+      font-weight: 550;
       cursor: pointer;
-      transition: border-color 0.15s, color 0.15s;
     }
     .cmd-trigger:hover { border-color: var(--border-strong); color: var(--ink); }
     .kbd {
       font-family: var(--font-mono);
       font-size: 10px;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: var(--surface);
-      border: 1px solid var(--border);
       color: var(--muted);
     }
 
-    /* Compact Tabular Hardware Telemetry */
+    /* Compact Tabular Hardware Telemetry (inside Sidebar footer) */
     .telemetry {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 5px 10px;
-      border-radius: var(--radius-sm);
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--surface-2);
+      background: var(--bg);
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 11px;
+      font-size: 10px;
     }
-    .tele-item { display: inline-flex; align-items: center; gap: 4px; }
-    .tele-k { color: var(--muted-2); font-size: 9.5px; font-weight: 600; }
+    .tele-item { display: inline-flex; align-items: center; gap: 3px; }
+    .tele-k { color: var(--muted-2); font-size: 9px; font-weight: 600; }
     .tele-v { color: var(--ink-2); font-weight: 600; }
 
     .icon-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: var(--radius-sm);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--ink-2);
@@ -271,14 +380,14 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      transition: border-color 0.15s, background 0.15s, color 0.15s;
+      transition: border-color 0.14s, background 0.14s, color 0.14s;
     }
     .icon-btn:hover { border-color: var(--border-strong); background: var(--surface-3); color: var(--ink); }
-    .icon-btn.text-pill { width: auto; padding: 0 9px; font-size: 11px; font-family: var(--font-mono); }
+    .icon-btn.text-pill { width: auto; padding: 0 8px; font-size: 10.5px; font-family: var(--font-mono); }
 
-    /* ---- Knowns-Style Live Agent HUD Strip ---- */
+    /* ---- Live Agent HUD Strip ---- */
     .live-strip {
       display: none;
       align-items: center;
@@ -339,20 +448,40 @@
       flex-direction: column;
     }
 
-    /* 2-Column Studio Grid */
+    /* PRO CREATIVE STUDIO GRID: Spacious Center Stage (1fr) + Calm Right Inspector (348px) */
     .studio-grid {
       display: grid;
-      grid-template-columns: minmax(360px, 0.94fr) minmax(420px, 1.06fr);
+      grid-template-columns: minmax(0, 1fr) 348px;
       gap: 16px;
       height: 100%;
       min-height: 0;
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      min-width: 0;
     }
 
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 16px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      box-shadow: var(--shadow-card);
+    }
+
+    .inspector-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 15px;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -380,70 +509,71 @@
 
     .panel-title {
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 650;
       letter-spacing: -0.02em;
       display: flex;
       align-items: center;
       gap: 7px;
     }
 
-    .step-badge {
-      font-family: var(--font-mono);
-      font-size: 10px;
+    .sec-kicker {
+      font-size: 10.5px;
       font-weight: 700;
-      width: 20px;
-      height: 20px;
-      border-radius: 6px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
       color: var(--muted);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
 
-    /* ---- Folder Picker Card ---- */
+    /* ---- Compact Horizontal Footage Source Bar (Top of Center Stage) ---- */
+    .folder-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 13px;
+      border-radius: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      flex-shrink: 0;
+    }
+
     .folder-card {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px;
-      border-radius: var(--radius-md);
-      border: 1px dashed var(--border-strong);
-      background: var(--surface-2);
+      gap: 11px;
+      flex: 1;
+      min-width: 0;
       cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
+      padding: 2px 4px;
+      border-radius: 8px;
+      transition: background 0.14s;
     }
-    .folder-card:hover {
-      border-color: var(--ink);
-      background: var(--surface-3);
-    }
-    .folder-card.has-folder { border-style: solid; border-color: var(--border); }
+    .folder-card:hover { background: var(--surface-2); }
 
     .folder-ic {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       border-radius: 9px;
-      background: var(--surface);
+      background: var(--surface-2);
       border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      color: var(--ink-2);
+      color: var(--ink);
     }
 
     .folder-body { flex: 1; min-width: 0; }
     .folder-title-row { display: flex; align-items: center; gap: 7px; }
     .folder-name {
-      font-weight: 600;
+      font-weight: 650;
       font-size: 13px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .folder-meta {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--muted);
       margin-top: 1px;
       white-space: nowrap;
@@ -453,25 +583,26 @@
 
     .pill-tag {
       font-size: 10px;
-      font-weight: 600;
-      padding: 2px 7px;
+      font-weight: 650;
+      padding: 2px 8px;
       border-radius: var(--radius-pill);
-      background: var(--emerald-soft);
-      color: var(--emerald);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
       display: none;
       flex-shrink: 0;
     }
     .pill-tag.show { display: inline-block; }
 
-    /* ---- Mode Segmented Row & Theme Pack Select ---- */
+    /* ---- Mode Segmented Row ---- */
     .seg-modes {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 3px;
+      gap: 2px;
       padding: 3px;
-      background: var(--surface-2);
+      background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: var(--radius-md);
+      border-radius: 10px;
     }
 
     .mode-btn {
@@ -479,18 +610,18 @@
       background: transparent;
       color: var(--muted);
       font-family: inherit;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 6px 8px;
+      padding: 6px 4px;
       border-radius: 7px;
       cursor: pointer;
       transition: all 0.14s var(--ease);
     }
     .mode-btn:hover { color: var(--ink); }
     .mode-btn.active {
-      background: var(--surface);
+      background: var(--surface-2);
       color: var(--ink);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.22);
     }
 
     .inline-row {
@@ -509,14 +640,13 @@
       border-radius: var(--radius-sm);
       padding: 8px 10px;
       outline: none;
-      transition: border-color 0.15s;
+      transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
     }
     select:focus, input:focus, textarea:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft);
     }
 
-    /* ---- Script / Brief Editor ---- */
     .field-hdr {
       display: flex;
       align-items: center;
@@ -537,14 +667,15 @@
       font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
-      padding: 2px 5px;
-      border-radius: 5px;
+      padding: 2px 6px;
+      border-radius: 6px;
     }
     .link-btn:hover { color: var(--ink); background: var(--surface-2); }
     .link-btn.danger:hover { color: var(--rose); }
 
     .brief-box {
-      min-height: 112px;
+      min-height: 92px;
+      max-height: 165px;
       resize: vertical;
       line-height: 1.5;
     }
@@ -555,22 +686,14 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 12px;
+      padding: 9px 12px;
       border-radius: var(--radius-md);
       font-size: 12px;
       font-weight: 600;
     }
     .delog-card.show { display: flex; }
-    .delog-card.warn {
-      background: var(--amber-soft);
-      border: 1px solid rgba(245, 158, 11, 0.28);
-      color: var(--amber);
-    }
-    .delog-card.ready {
-      background: var(--emerald-soft);
-      border: 1px solid rgba(34, 197, 94, 0.24);
-      color: var(--emerald);
-    }
+    .delog-card.warn { background: var(--amber-soft); border: 1px solid rgba(255, 159, 10, 0.28); color: var(--amber); }
+    .delog-card.ready { background: var(--emerald-soft); border: 1px solid rgba(48, 209, 88, 0.24); color: var(--emerald); }
 
     /* ---- Buttons ---- */
     .btn {
@@ -591,56 +714,43 @@
       transition: all 0.14s var(--ease);
     }
     .btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-3); }
-    .btn:active:not(:disabled) { transform: scale(0.985); }
-    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn-sm { padding: 5px 10px; font-size: 11.5px; }
 
-    /* Signature Construct / Knowns High-Contrast Inverted Primary CTA */
-    .btn-cta {
+    .btn-cta, .btn-emerald {
       background: var(--cta-bg);
       color: var(--cta-ink);
-      border-color: var(--cta-bg);
-      padding: 10px 16px;
-      font-size: 13px;
-      font-weight: 700;
-      border-radius: var(--radius-md);
-    }
-    .btn-cta:hover:not(:disabled) {
-      background: var(--cta-hover);
-      border-color: var(--cta-hover);
-      color: var(--cta-ink);
-    }
-
-    .btn-emerald {
-      background: var(--cta-bg);
       border-color: transparent;
-      color: var(--cta-ink);
-      padding: 10px 16px;
-      font-size: 13px;
+      padding: 9px 16px;
+      font-size: 12.5px;
       font-weight: 700;
       letter-spacing: -0.01em;
-      border-radius: var(--radius-md);
+      border-radius: 10px;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
     }
-    .btn-emerald:hover:not(:disabled) { background: var(--cta-hover); color: var(--cta-ink); }
+    .btn-cta:hover:not(:disabled), .btn-emerald:hover:not(:disabled) {
+      background: var(--cta-hover);
+      color: var(--cta-ink);
+    }
 
     .btn-stop {
-      width: 40px;
-      height: 40px;
+      width: 34px;
+      height: 34px;
       padding: 0;
-      border-radius: var(--radius-md);
+      border-radius: 9px;
       background: var(--rose-soft);
-      border: 1px solid rgba(244, 63, 94, 0.25);
+      border: 1px solid rgba(255, 69, 58, 0.28);
       color: var(--rose);
       display: none;
     }
     .btn-stop.show { display: inline-flex; }
 
-    /* ---- Collapsible Terminal Log Drawer ---- */
+    /* ---- Collapsible Minimal Log Bar ---- */
     .log-drawer {
       border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      background: var(--surface-2);
+      border-radius: 10px;
+      background: var(--surface);
       overflow: hidden;
       flex-shrink: 0;
     }
@@ -649,9 +759,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 7px 10px;
+      padding: 6px 12px;
       cursor: pointer;
-      font-size: 11.5px;
+      font-size: 11px;
     }
     .log-latest {
       flex: 1;
@@ -660,14 +770,14 @@
       overflow: hidden;
       text-overflow: ellipsis;
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--muted);
     }
     .console {
       display: none;
-      max-height: 120px;
+      max-height: 110px;
       overflow-y: auto;
-      padding: 8px 10px;
+      padding: 8px 12px;
       border-top: 1px solid var(--border);
       background: var(--bg);
       font-family: var(--font-mono);
@@ -679,88 +789,58 @@
     }
     .console.open { display: block; }
 
-    /* ---- Right Column: 3-Way AI Mode Switch ---- */
+    /* ---- Right Inspector: AI Mode Switch & Collapsible Advanced ---- */
     .director-switch {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-      padding: 4px;
-      background: var(--surface-2);
+      gap: 3px;
+      padding: 3px;
+      background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: var(--radius-md);
+      border-radius: 10px;
     }
 
     .dir-opt {
-      border: 1px solid transparent;
+      border: none;
       background: transparent;
       color: var(--muted);
-      padding: 8px 8px;
+      padding: 6px 6px;
       border-radius: 7px;
       cursor: pointer;
-      text-align: left;
+      text-align: center;
       transition: all 0.14s var(--ease);
     }
     .dir-opt:hover { color: var(--ink); }
     .dir-opt.active {
-      background: var(--surface);
-      border-color: var(--border);
+      background: var(--surface-2);
       color: var(--ink);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.22);
     }
-    .dir-title { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
-    .dir-sub { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+    .dir-title { font-size: 11.5px; font-weight: 650; display: inline-flex; align-items: center; gap: 5px; }
+    .dir-sub { display: none; }
 
-    .api-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--muted-2);
-    }
+    .api-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted-2); }
     .api-dot.ready { background: var(--emerald); }
 
-    /* ---- Cosmos-Inspired Contact Sheet Strip ---- */
-    .sheets-strip {
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-    }
+    .sheets-strip { display: none; flex-direction: column; gap: 6px; }
     .sheets-strip.show { display: flex; }
+    .sheets-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .sheet-thumb { width: 112px; height: 64px; border-radius: 8px; border: 1px solid var(--border); object-fit: cover; cursor: pointer; background: var(--surface-2); flex-shrink: 0; }
 
-    .sheets-row {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-    }
-
-    .sheet-thumb {
-      width: 112px;
-      height: 64px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      object-fit: cover;
-      cursor: pointer;
-      background: var(--surface-2);
-      flex-shrink: 0;
-      transition: transform 0.15s var(--ease), border-color 0.15s;
-    }
-    .sheet-thumb:hover { transform: translateY(-1px); border-color: var(--ink); }
-
-    /* ---- Mode Context Cards ---- */
     .auto-gemini-box {
       display: flex;
       flex-direction: column;
       gap: 10px;
       padding: 12px;
-      border-radius: var(--radius-md);
-      background: var(--surface-2);
+      border-radius: 12px;
+      background: var(--bg);
       border: 1px solid var(--border);
     }
 
     .check-inline {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 9px;
       font-size: 12px;
       color: var(--ink-2);
       cursor: pointer;
@@ -768,27 +848,75 @@
 
     .hint-box {
       padding: 10px 12px;
-      border-radius: var(--radius-md);
-      background: var(--surface-2);
+      border-radius: 10px;
+      background: var(--bg);
       border: 1px solid var(--border);
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.48;
     }
 
-    /* ---- Knowns-Style Plan Approval / Empty State Card ---- */
+    details.desk-adv {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      padding: 10px 12px;
+    }
+    details.desk-adv summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+    details.desk-adv summary::-webkit-details-marker { display: none; }
+    .desk-adv-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 11px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ---- Center Visual Stage: Empty State & Timeline Plan Canvas ---- */
+    .stage-canvas {
+      flex: 1;
+      min-height: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .stage-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
     .empty-plan {
       flex: 1;
-      min-height: 150px;
-      border-radius: var(--radius-md);
+      min-height: 220px;
+      border-radius: 12px;
       border: 1px dashed var(--border-strong);
-      background: var(--surface-2);
+      background: var(--bg);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 20px;
+      padding: 28px;
       gap: 10px;
     }
 
@@ -796,262 +924,142 @@
       display: none;
       flex: 1;
       flex-direction: column;
-      gap: 12px;
-      padding: 14px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border);
-      background: var(--surface-2);
+      gap: 13px;
     }
     .plan-card.show { display: flex; }
 
+    /* Sleek Horizontal Metrics Bar (Replaces 4 heavy boxy tiles!) */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+      border-radius: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
     }
 
     .stat-box {
-      padding: 10px 8px;
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      text-align: center;
+      padding: 10px 12px;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 6px;
     }
+    .stat-box + .stat-box { border-left: 1px solid var(--border); }
     .stat-n {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
-    .stat-l { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+    .stat-l { font-size: 11px; color: var(--muted); }
 
     .raw-json-wrap {
       display: none;
       flex: 1;
       flex-direction: column;
       gap: 8px;
-      min-height: 160px;
+      min-height: 180px;
     }
     .raw-json-wrap.show { display: flex; }
-    .raw-json-wrap textarea {
-      flex: 1;
-      min-height: 140px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-    }
+    .raw-json-wrap textarea { flex: 1; min-height: 160px; font-family: var(--font-mono); font-size: 11px; }
 
-    .action-bar {
+    /* Docked Clean Export Footer of Center Stage */
+    .stage-export-dock {
+      padding: 11px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
       display: flex;
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
-      padding-top: 4px;
     }
-    .action-bar .grow { flex: 1; }
-
-    /* ---- Tab 2: Theme Packs Specimen Grid (Mobbin / ScreensDesign style) ---- */
-    .packs-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-      overflow-y: auto;
-      padding-bottom: 10px;
+    .stage-export-dock select {
+      width: auto;
+      max-width: 190px;
+      padding: 6px 9px;
+      font-size: 11.5px;
     }
 
-    .pack-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      box-shadow: var(--shadow-card);
-      transition: border-color 0.15s;
-    }
+    /* ---- Tab 2: Theme Packs Specimen Grid ---- */
+    .packs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; overflow-y: auto; padding-bottom: 10px; }
+    .pack-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow-card); transition: border-color 0.15s; }
     .pack-card:hover { border-color: var(--border-strong); }
     .pack-card.selected { border-color: var(--ink); }
-
     .swatch-row { display: flex; gap: 6px; align-items: center; }
-    .swatch {
-      width: 18px;
-      height: 18px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-    }
-
+    .swatch { width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--border); }
     .role-tags { display: flex; flex-wrap: wrap; gap: 5px; }
-    .role-tag {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      padding: 2px 7px;
-      border-radius: 5px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
+    .role-tag { font-family: var(--font-mono); font-size: 10px; padding: 2px 7px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
 
     /* ---- Tab 3: CapCut Drafts List ---- */
-    .draft-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      overflow-y: auto;
-      flex: 1;
-    }
+    .draft-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; }
+    .draft-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 15px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); }
 
-    .draft-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 11px 14px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      transition: border-color 0.15s;
-    }
-    .draft-row:hover { border-color: var(--border-strong); }
-
-    /* ---- Modals (Settings, Command Palette Ctrl+K, DeLog, Lightbox) ---- */
-    .modal-bg {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.58);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 1000;
-    }
+    /* ---- Modals ---- */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.58); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 1000; }
     .modal-bg.open { display: flex; }
-
-    .modal-card {
-      width: 100%;
-      max-width: 480px;
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-lg);
-      padding: 18px;
-      box-shadow: var(--shadow-modal);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .cmd-card {
-      max-width: 520px;
-      padding: 10px;
-      gap: 8px;
-    }
-    .cmd-list {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      max-height: 290px;
-      overflow-y: auto;
-    }
-    .cmd-item {
-      border: none;
-      background: transparent;
-      color: var(--ink);
-      width: 100%;
-      text-align: left;
-      padding: 9px 11px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 500;
-    }
+    .modal-card { width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 16px; padding: 18px; box-shadow: var(--shadow-modal); display: flex; flex-direction: column; gap: 14px; }
+    .cmd-card { max-width: 520px; padding: 10px; gap: 8px; }
+    .cmd-list { display: flex; flex-direction: column; gap: 3px; max-height: 290px; overflow-y: auto; }
+    .cmd-item { border: none; background: transparent; color: var(--ink); width: 100%; text-align: left; padding: 9px 11px; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-family: inherit; font-size: 12.5px; font-weight: 500; }
     .cmd-item:hover { background: var(--surface-2); }
+    .lightbox-img { max-width: 92vw; max-height: 84vh; border-radius: var(--radius-md); border: 1px solid var(--border-strong); box-shadow: var(--shadow-modal); }
 
-    .lightbox-img {
-      max-width: 92vw;
-      max-height: 84vh;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border-strong);
-      box-shadow: var(--shadow-modal);
-    }
-
-    /* ---- Toast ---- */
-    .toast {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      padding: 9px 14px;
-      border-radius: var(--radius-md);
-      background: var(--cta-bg);
-      color: var(--cta-ink);
-      font-size: 12px;
-      font-weight: 600;
-      box-shadow: var(--shadow-modal);
-      opacity: 0;
-      transform: translateY(8px);
-      pointer-events: none;
-      transition: all 0.2s var(--ease);
-      z-index: 1500;
-    }
+    .toast { position: fixed; right: 18px; bottom: 18px; padding: 9px 15px; border-radius: 99px; background: var(--cta-bg); color: var(--cta-ink); font-size: 12px; font-weight: 650; box-shadow: var(--shadow-modal); opacity: 0; transform: translateY(8px); pointer-events: none; transition: all 0.2s var(--ease); z-index: 1500; }
     .toast.show { opacity: 1; transform: translateY(0); }
 
-    @media (max-width: 960px) {
+    @media (max-width: 1020px) {
+      .sidebar { width: 180px; }
       .studio-grid { grid-template-columns: 1fr; overflow-y: auto; }
-      .telemetry { display: none; }
       .packs-grid { grid-template-columns: 1fr; }
     }
 
-    .mini-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 9px; background: var(--bg); border: 1px solid var(--border); }
-    .mini-seg-btn { border: none; background: transparent; color: var(--muted); padding: 6px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all 0.14s var(--ease); }
+    .mini-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 3px; border-radius: 9px; background: var(--bg); border: 1px solid var(--border); }
+    .mini-seg-btn { border: none; background: transparent; color: var(--muted); padding: 5px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all 0.14s var(--ease); }
     .mini-seg-btn:hover { color: var(--ink); }
-    .mini-seg-btn.active { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 1px 2px rgba(0,0,0,0.24); }
-    .noscript-pill { display: none; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+    .mini-seg-btn.active { background: var(--surface-2); color: var(--ink); }
+    .noscript-pill { display: none; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); font-size: 11.5px; line-height: 1.5; color: var(--muted); }
     .noscript-pill.show { display: block; }
-    .vu-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 7px 9px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); margin-bottom: 6px; }
-    .vu-bar select { width: auto; flex: 1; min-width: 110px; font-size: 11.5px; padding: 5px 7px; }
 
-    .v22-box { display: flex; flex-direction: column; gap: 6px; padding: 10px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); }
+    .v22-box { display: flex; flex-direction: column; gap: 7px; }
     .v22-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .ref-pill { display: none; font-size: 11.5px; line-height: 1.45; padding: 8px 10px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); color: var(--ink-2); }
     .ref-pill.show { display: block; }
 
-    .pro-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; overflow-y: auto; flex: 1; padding: 2px; align-content: start; }
-    .pro-card { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 15px 16px; display: flex; flex-direction: column; gap: 9px; box-shadow: var(--shadow-card); }
+    .pro-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; overflow-y: auto; flex: 1; padding: 2px; align-content: start; }
+    .pro-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow-card); }
     .pro-card-title { font-weight: 650; font-size: 13.5px; color: var(--ink); letter-spacing: -0.018em; }
     .pro-card-desc { font-size: 11.5px; color: var(--muted); line-height: 1.48; }
     .pro-out { font-family: var(--font-mono); font-size: 11px; line-height: 1.45; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; color: var(--ink-2); max-height: 170px; overflow-y: auto; display: none; }
     .pro-out.show { display: block; }
     .pro-hl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); font-size: 11.5px; }
 
-    .ota-btn { position: relative; gap: 5px; }
+    .ota-btn { position: relative; gap: 6px; }
     .ota-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); display: none; }
-    .ota-btn.has-update { border-color: var(--border-strong); color: var(--ink); }
+    .ota-btn.has-update { color: var(--ink); }
     .ota-btn.has-update .ota-dot { display: inline-block; }
     .ota-status-card { padding: 11px 13px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; line-height: 1.5; }
 
-    .agent-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 650; letter-spacing: 0.02em; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+    .agent-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 650; letter-spacing: 0.02em; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); white-space: nowrap; }
     .agent-pill .adot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
     .agent-pill.st-running { border-color: rgba(255,159,10,0.38); background: var(--amber-soft); color: var(--amber); }
     .agent-pill.st-running .adot { background: var(--amber); }
-    .agent-pill.st-done { border-color: var(--border); background: var(--surface-2); color: var(--ink); }
+    .agent-pill.st-done { border-color: var(--border); background: var(--surface); color: var(--ink); }
     .agent-pill.st-done .adot { background: var(--emerald); }
     .agent-pill.st-review { border-color: rgba(255,69,58,0.38); background: var(--rose-soft); color: var(--rose); }
     .agent-pill.st-review .adot { background: var(--rose); }
-    .voice-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 8px; }
-    .voice-bar input { flex: 1; background: transparent; border: none; color: var(--ink); font-size: 12px; outline: none; padding: 2px 4px; box-shadow: none !important; }
     .btn-mic.listening { background: var(--rose-soft); border-color: rgba(255,69,58,0.45); color: var(--rose); }
-    .sb-wrap { display: none; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1; max-height: 360px; padding-right: 2px; }
+
+    .sb-wrap { display: none; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1; max-height: 300px; padding-right: 2px; }
     .sb-wrap.show { display: flex; }
-    .sb-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); font-size: 11.5px; }
-    .sb-tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: var(--surface-3); color: var(--ink-2); white-space: nowrap; }
+    .sb-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); font-size: 12px; }
+    .sb-tag { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--surface-3); color: var(--ink-2); white-space: nowrap; }
     .sb-tag.aroll { background: var(--accent-soft); color: #64B5FF; }
     .sb-tag.broll { background: var(--emerald-soft); color: #6EE798; }
     [data-theme="light"] .sb-tag.aroll { color: #0071E3; }
     [data-theme="light"] .sb-tag.broll { color: #248A3D; }
+
     .broll-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-height: 460px; overflow-y: auto; padding: 2px; }
     .broll-item { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); overflow: hidden; display: flex; flex-direction: column; }
     .broll-item.is-pinned { border-color: var(--emerald); }
@@ -1059,43 +1067,46 @@
     .broll-thumb { width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #000; display: block; }
     .broll-meta { padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
     .chain-hero { grid-column: 1 / -1; background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-card); }
-    .chain-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 14px; }
+    .chain-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 16px; }
 
-    /* Apple Pro / Linear Smart UI Components */
-    .hw-details-wrap { display: none; align-items: center; gap: 6px; }
-    .hw-details-wrap.open { display: inline-flex; }
+    .hw-details-wrap { display: none; flex-direction: column; gap: 5px; padding: 2px 4px 4px; }
+    .hw-details-wrap.open { display: flex; }
+
     .ai-receipt-desk {
-      display: none; align-items: center; gap: 8px; padding: 8px 11px; border-radius: 10px;
-      background: var(--surface); border: 1px solid var(--border);
+      display: none; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px;
+      background: var(--bg); border: 1px solid var(--border);
       font-size: 11.5px; color: var(--ink-2); line-height: 1.38;
     }
     .ai-receipt-desk.show { display: flex; }
+
     .mini-tl {
-      display: flex; flex-direction: column; gap: 6px;
-      padding: 9px 11px; border-radius: 11px;
+      display: flex; flex-direction: column; gap: 7px;
+      padding: 12px 13px; border-radius: 12px;
       background: var(--bg); border: 1px solid var(--border);
     }
-    .mini-tl-row { display: grid; grid-template-columns: 54px 1fr; align-items: center; gap: 8px; }
-    .mini-tl-lbl { font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .mini-tl-lane { position: relative; height: 22px; border-radius: 6px; background: var(--surface); overflow: hidden; }
-    .mini-tl-lane.thin { height: 12px; }
+    .mini-tl-row { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 10px; }
+    .mini-tl-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .mini-tl-lane { position: relative; height: 26px; border-radius: 7px; background: var(--surface); overflow: hidden; }
+    .mini-tl-lane.thin { height: 14px; }
     .mini-tl-blk {
       position: absolute; top: 2px; bottom: 2px; border-radius: 5px; cursor: pointer;
-      display: flex; align-items: center; padding: 0 5px; font-size: 9.5px; font-weight: 600;
+      display: flex; align-items: center; padding: 0 7px; font-size: 10px; font-weight: 600;
       overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transition: filter 0.12s var(--ease);
     }
     .mini-tl-blk:hover { filter: brightness(1.16); }
-    .mini-tl-blk.aroll { background: rgba(10, 132, 255, 0.17); border: 1px solid rgba(10, 132, 255, 0.48); color: var(--ink); }
-    .mini-tl-blk.broll { background: rgba(48, 209, 88, 0.14); border: 1px solid rgba(48, 209, 88, 0.44); color: var(--ink); }
-    .mini-tl-blk.locked { border-color: rgba(255, 159, 10, 0.72); box-shadow: inset 0 0 0 1px rgba(255, 159, 10, 0.35); }
-    .mini-tl-tick { position: absolute; top: 2px; bottom: 2px; min-width: 3px; border-radius: 2px; background: var(--amber); opacity: 0.8; }
-    .mini-tl-tick.sfx { background: var(--rose); top: 4px; bottom: 4px; opacity: 0.85; }
+    .mini-tl-blk.aroll { background: rgba(10, 132, 255, 0.18); border: 1px solid rgba(10, 132, 255, 0.48); color: var(--ink); }
+    .mini-tl-blk.broll { background: rgba(48, 209, 88, 0.15); border: 1px solid rgba(48, 209, 88, 0.44); color: var(--ink); }
+    .mini-tl-blk.locked { border-color: rgba(255, 159, 10, 0.78); box-shadow: inset 0 0 0 1px rgba(255, 159, 10, 0.35); }
+    .mini-tl-tick { position: absolute; top: 2px; bottom: 2px; min-width: 3px; border-radius: 2px; background: var(--amber); opacity: 0.82; }
+    .mini-tl-tick.sfx { background: var(--rose); top: 4px; bottom: 4px; opacity: 0.88; }
+
     .sb-lock-btn { padding: 2px 6px; font-size: 10.5px; }
     .sb-lock-btn.locked { background: var(--amber-soft); border-color: rgba(255, 159, 10, 0.42); color: var(--amber); }
-    .pro-cat-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px 2px; }
+
+    .pro-cat-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 18px 2px; }
     .pro-cat-pill {
-      padding: 5px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border);
-      background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer;
+      padding: 6px 13px; border-radius: var(--radius-pill); border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer;
       transition: all 0.14s var(--ease);
     }
     .pro-cat-pill:hover { color: var(--ink); border-color: var(--border-strong); }
@@ -1104,51 +1115,87 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- TOP BAR (v3.1 Clean & Uncluttered) -->
-    <header class="topbar">
+    <!-- SLIM LEFT SIDEBAR RAIL (Linear / Figma / Final Cut Pro Architecture) -->
+    <aside class="sidebar">
       <div class="brand">
-        <span class="status-pulse" id="statusPulse"></span>
         <div class="brand-mark">EL</div>
         <span class="brand-name">Editor Lỏ</span>
-        <span class="brand-ver" id="verBadge">v3.1.1 FCP</span>
+        <span class="brand-ver" id="verBadge">v3.2 FCP</span>
       </div>
 
       <nav class="seg-nav">
-        <button class="seg-btn active" id="navStudio" onclick="switchTab('studio', this)">Studio</button>
-        <button class="seg-btn" id="navPacks" onclick="switchTab('packs', this)">Bộ Chủ Đề</button>
+        <button class="seg-btn active" id="navStudio" onclick="switchTab('studio', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span id="lblNavStudio">Studio</span>
+        </button>
+        <button class="seg-btn" id="navPacks" onclick="switchTab('packs', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span id="lblNavPacks">Bộ Chủ Đề</span>
+        </button>
         <button class="seg-btn" id="navDrafts" onclick="switchTab('drafts', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
           <span id="lblNavDrafts">Dự án Final Cut</span>
           <span class="draft-count-badge" id="draftCountBadge">0</span>
         </button>
-        <button class="seg-btn" id="navPro" onclick="switchTab('pro', this)">Công cụ Pro</button>
+        <button class="seg-btn" id="navPro" onclick="switchTab('pro', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span id="lblNavPro">Công cụ Pro</span>
+        </button>
       </nav>
 
-      <div class="top-right">
-        <div class="agent-pill" id="agentStatusBadge" title="Trạng thái chuẩn cho người dùng &amp; Skydive theo dõi">
-          <span class="adot"></span>
-          <span id="agentStatusText">SẴN SÀNG</span>
-        </div>
-        <button class="cmd-trigger" onclick="openCmdPalette()" title="Lệnh nhanh">
-          <span id="lblQuickCmd">Lệnh nhanh</span>
-          <span class="kbd">Ctrl K</span>
+      <div class="sidebar-foot">
+        <button class="side-util-btn" id="btnHwToggle" onclick="toggleHwMetrics()" title="Xem/ẩn thông số CPU, GPU, RAM &amp; Ổ đĩa">
+          <span class="status-pulse" id="statusPulse"></span>
+          <span>Tình trạng máy</span>
         </button>
-
-        <button class="icon-btn text-pill" id="btnHwToggle" onclick="toggleHwMetrics()" title="Xem/ẩn thông số CPU, GPU, RAM &amp; Ổ đĩa">⚡ Máy</button>
         <div class="hw-details-wrap" id="hwDetailsWrap">
           <div class="telemetry" id="telemetryPill" title="Thông số phần cứng thời gian thực">
             <span class="tele-item"><span class="tele-k">CPU</span><span class="tele-v" id="tCpu">--%</span></span>
             <span class="tele-item"><span class="tele-k">GPU</span><span class="tele-v" id="tGpu">--</span></span>
             <span class="tele-item"><span class="tele-k">RAM</span><span class="tele-v" id="tRam">--%</span></span>
           </div>
-          <button class="icon-btn text-pill" id="btnDisk" onclick="openDataRoot()" title="Mở Documents/CAedit_Data">-- GB</button>
+          <button class="side-util-btn" id="btnDisk" onclick="openDataRoot()" style="font-family:var(--font-mono);font-size:10.5px;">Ổ đĩa: -- GB</button>
         </div>
 
-        <button class="icon-btn text-pill ota-btn" id="btnOtaTop" onclick="openOtaModal()" title="Cập nhật nóng 1 chạm từ GitHub (không cần cài lại)"><span class="ota-dot" id="otaDot"></span><span id="lblOtaTop">↻ Cập nhật</span></button>
-        <button class="icon-btn" id="btnThemeToggle" onclick="toggleTheme()" title="Sáng / Tối">◐</button>
-        <button class="icon-btn text-pill" id="btnLangToggle" onclick="toggleLang()" title="VI / EN">VI</button>
-        <button class="icon-btn" id="btnOpenSettings" onclick="openSettings()" title="Cài đặt AI &amp; Gemini API">⚙</button>
+        <button class="side-util-btn ota-btn" id="btnOtaTop" onclick="openOtaModal()" title="Cập nhật nóng 1 chạm từ GitHub">
+          <span class="ota-dot" id="otaDot"></span>
+          <span id="lblOtaTop">↻ Cập nhật OTA</span>
+        </button>
+        <button class="side-util-btn" id="btnOpenSettings" onclick="openSettings()" title="Cài đặt AI &amp; Gemini API">
+          <span>⚙ Cài đặt &amp; API</span>
+        </button>
+        <button class="side-util-btn" onclick="openDataRoot()">
+          <span>↗</span><span id="lblDataDir">Thư mục Data</span>
+        </button>
+
+        <div class="side-mini-row">
+          <button class="icon-btn" style="flex:1;" id="btnThemeToggle" onclick="toggleTheme()" title="Sáng / Tối">☀ Sáng</button>
+          <button class="icon-btn text-pill" id="btnLangToggle" onclick="toggleLang()" title="VI / EN">VI</button>
+        </div>
       </div>
-    </header>
+    </aside>
+
+    <!-- MAIN COLUMN: SERENE 50px HEADER + WORKSPACE -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="top-cmd-pill" title="Nói hoặc gõ lệnh nhanh tiếng Việt (vd: dựng salon 9:16 bật -14 lufs)">
+          <button class="icon-btn btn-mic" id="btnVoiceMic" type="button" onclick="toggleVoiceInput()" title="Ra lệnh bằng giọng nói" style="border:none;background:transparent;">🎤</button>
+          <input type="text" id="inpVoiceCmd" placeholder="Ra lệnh nhanh cho AI (vd: dựng review 9:16, bật -14 lufs)..." onkeydown="if(event.key==='Enter')runQuickCommand()" />
+          <button class="btn btn-sm" type="button" id="btnRunVoiceCmd" onclick="runQuickCommand()">Chạy</button>
+          <button class="cmd-trigger" onclick="openCmdPalette()" title="Bảng lệnh nhanh">
+            <span id="lblQuickCmd" style="display:none;">Lệnh nhanh</span>
+            <span class="kbd">Ctrl K</span>
+          </button>
+        </div>
+
+        <div class="top-right">
+          <div class="agent-pill" id="agentStatusBadge" title="Trạng thái chuẩn cho người dùng &amp; Skydive theo dõi">
+            <span class="adot"></span>
+            <span id="agentStatusText">SẴN SÀNG</span>
+          </div>
+          <button class="btn btn-sm" onclick="launchFcp()" id="btnQuickLaunchFcp">Mở Final Cut Pro ↗</button>
+        </div>
+      </header>
 
     <!-- KNOWNS-STYLE LIVE THINKING / AGENT HUD STRIP -->
     <div class="live-strip" id="liveStrip">
@@ -1169,40 +1216,168 @@
       <!-- TAB 1: STUDIO (2-Column Editorial Flow) -->
       <section id="tab-studio" class="tab-panel active">
         <div class="studio-grid">
-          <!-- LEFT COLUMN: FOOTAGE, SCRIPT & DELOG -->
-          <div class="panel">
-            <div class="panel-head">
-              <div class="panel-title"><span class="step-badge">01</span><span id="lblCol1">Nguồn Footage &amp; Kịch bản</span></div>
-              <button class="link-btn" onclick="openDataRoot()" id="lblDataDir">Thư mục Data ↗</button>
-            </div>
-
-            <div class="panel-scroll">
-              <!-- v2.7 Voice & Quick Command Bar -->
-              <div class="voice-bar" title="Nói hoặc gõ lệnh nhanh tiếng Việt (vd: dựng salon 9:16 tắt sfx bật -14 lufs)">
-                <button class="btn btn-sm btn-mic" id="btnVoiceMic" type="button" onclick="toggleVoiceInput()" title="Ra lệnh bằng giọng nói">🎤</button>
-                <input type="text" id="inpVoiceCmd" placeholder="Lệnh nhanh / Giọng nói: vd 'dựng review 16:9 bật -14 lufs'..." onkeydown="if(event.key==='Enter')runQuickCommand()" />
-                <button class="btn btn-sm" type="button" id="btnRunVoiceCmd" onclick="runQuickCommand()">Chạy</button>
-              </div>
-
-              <!-- Folder Picker -->
+          <!-- CENTER VISUAL STAGE: Footage Strip -> Big Timeline & Storyboard Canvas -> Docked Export Bar -->
+          <div class="stage-col">
+            <!-- 1. Compact Horizontal Footage Source Strip -->
+            <div class="folder-strip">
               <div class="folder-card" id="folderCard" onclick="pickFolder()">
                 <div class="folder-ic">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                 </div>
                 <div class="folder-body">
                   <div class="folder-title-row">
                     <div class="folder-name" id="folderNameLbl">Chọn thư mục chứa video quay</div>
                     <span class="pill-tag" id="cachePill">Đã phân tích</span>
                   </div>
-                  <div class="folder-meta" id="folderMeta">MP4, MOV, MXF, WAV · Lọc source &amp; cắt im lặng cục bộ</div>
+                  <div class="folder-meta" id="folderMeta">MP4, MOV, MXF, WAV · Quét nguồn &amp; cắt im lặng cục bộ</div>
                 </div>
-                <button class="btn btn-sm" type="button" id="btnPickFolder">Chọn</button>
               </div>
               <input type="hidden" id="folderInput" value="" />
+              <button class="btn btn-sm" type="button" id="btnPickFolder" onclick="pickFolder()">Chọn thư mục</button>
+              <button class="btn btn-sm" id="btnAnalyze" onclick="startAnalysis()" disabled>Phân tích cục bộ</button>
+              <button class="btn btn-stop" id="btnStop" onclick="stopActive()" title="Dừng tiến trình">■</button>
+            </div>
 
-              <!-- Mode Segmented Control -->
-              <div>
-                <div class="field-hdr"><span class="field-lbl" id="lblMode">Chế độ dựng</span></div>
+            <!-- Smart DeLog Banners (Visible automatically only for LOG footage) -->
+            <div id="delogMissingBanner" class="delog-card warn">
+              <span id="delogMissingText">Phát hiện video LOG · Thiếu file .cube</span>
+              <button class="btn btn-sm" onclick="importDeLog(true)" id="btnInstallDelog">Cài .cube</button>
+            </div>
+            <div id="delogReadyBanner" class="delog-card ready">
+              <span id="delogReadyText">Video LOG · DeLog LUT sẵn sàng</span>
+              <button class="btn btn-sm" onclick="importDeLog(false)" id="btnSwapDelog">Đổi DeLog</button>
+            </div>
+
+            <!-- 2. Main Visual Timeline & Storyboard Canvas -->
+            <div class="stage-canvas">
+              <div class="stage-body">
+                <div class="sheets-strip" id="sheetsStrip" style="display:none !important;">
+                  <div class="field-hdr" style="margin-bottom:0;">
+                    <span class="field-lbl" id="lblSheets">Contact Sheets đã phân tích</span>
+                    <button class="link-btn" onclick="revealContactSheets()" id="btnRevealSheets">Mở thư mục ảnh ↗</button>
+                  </div>
+                  <div class="sheets-row" id="sheetsRow"></div>
+                </div>
+
+                <!-- Empty Stage -->
+                <div id="pasteZone" class="empty-plan">
+                  <div style="width:42px;height:42px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--muted);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                  </div>
+                  <div style="font-size:14px;font-weight:650;letter-spacing:-0.015em;" id="emptyPlanTitle">Chưa có bản dựng trên Timeline</div>
+                  <div style="font-size:12px;color:var(--muted);max-width:340px;" id="pasteHint">
+                    Chọn thư mục quay ở trên rồi bấm "Tự động Dựng" bên phải, hoặc dán kịch bản JSON từ AI vào đây.
+                  </div>
+                  <div style="display:flex;gap:8px;margin-top:4px;">
+                    <button class="btn btn-sm" id="btnPasteClip" onclick="pasteFromClipboard()">Dán từ Clipboard</button>
+                    <button class="btn btn-sm" id="btnEditJson" onclick="showRawJsonEditor(true)">Nhập JSON tay</button>
+                  </div>
+                </div>
+
+                <!-- Active Timeline Plan Stage -->
+                <div id="planPreview" class="plan-card">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                    <div>
+                      <div id="planProjName" style="font-size:16px;font-weight:700;letter-spacing:-0.025em;">Project</div>
+                      <div style="font-size:11.5px;color:var(--muted);" id="planSubNote">Đã kiểm tra cấu trúc timeline hợp lệ</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <span class="pill-tag show" id="planAspectBadge">9:16</span>
+                      <button class="btn btn-sm" id="btnToggleStoryboard" type="button" onclick="toggleStoryboardView()">Storyboard</button>
+                      <button class="btn btn-sm" id="btnTidyPlan" type="button" onclick="runTidyStoryboard()" title="Bỏ B-Roll trùng, xóa lỗi &lt;0.35s &amp; giữ cảnh khóa 🔒">✨ Dọn gọn</button>
+                      <button class="btn btn-sm" id="btnPullMcp" type="button" onclick="pullFromMcp()" title="Nạp thay đổi từ MCP">↻ MCP</button>
+                    </div>
+                  </div>
+
+                  <div class="ai-receipt-desk" id="aiReceiptDesk">
+                    <span style="width:6px;height:6px;border-radius:99px;background:var(--emerald);flex-shrink:0;"></span>
+                    <span id="aiReceiptDeskText">Đã kiểm tra cấu trúc timeline</span>
+                  </div>
+
+                  <!-- Sleek Horizontal Metrics Strip -->
+                  <div class="stats-grid">
+                    <div class="stat-box"><div class="stat-n" id="stAroll">0</div><div class="stat-l" id="lblStAroll">Cảnh chính</div></div>
+                    <div class="stat-box"><div class="stat-n" id="stBroll">0</div><div class="stat-l" id="lblStBroll">B-Roll phủ</div></div>
+                    <div class="stat-box"><div class="stat-n" id="stText">0</div><div class="stat-l" id="lblStText">Phụ đề</div></div>
+                    <div class="stat-box"><div class="stat-n" id="stSfx">0</div><div class="stat-l" id="lblStSfx">SFX</div></div>
+                  </div>
+
+                  <!-- Prominent Interactive 3-Lane Timeline -->
+                  <div class="mini-tl" id="miniTimeline3Lane" title="Bấm trực tiếp vào từng đoạn để Khóa/Mở khóa cảnh 🔒">
+                    <div class="mini-tl-row"><span class="mini-tl-lbl">A-Roll</span><div class="mini-tl-lane" id="tlLaneA"></div></div>
+                    <div class="mini-tl-row"><span class="mini-tl-lbl">B-Roll</span><div class="mini-tl-lane" id="tlLaneB"></div></div>
+                    <div class="mini-tl-row"><span class="mini-tl-lbl">Chữ/SFX</span><div class="mini-tl-lane thin" id="tlLaneT"></div></div>
+                  </div>
+
+                  <!-- Storyboard Cards -->
+                  <div class="sb-wrap" id="storyboardList"></div>
+
+                  <div style="display:flex;gap:6px;margin-top:auto;padding-top:4px;">
+                    <button class="link-btn" id="btnPasteNew" onclick="pasteFromClipboard()">Dán bản mới</button>
+                    <button class="link-btn" id="btnViewJson" onclick="showRawJsonEditor(true)">Xem JSON</button>
+                    <button class="link-btn" id="btnOpenProjectMd" onclick="openProjectMd()">Ghi chú</button>
+                    <button class="link-btn danger" style="margin-left:auto;" id="btnClearJson" onclick="clearPlanJson()">Xóa bản dựng</button>
+                  </div>
+                </div>
+
+                <!-- Raw JSON Editor -->
+                <div id="rawJsonWrap" class="raw-json-wrap">
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <button class="btn btn-sm" onclick="pasteFromClipboard()" id="btnRawPaste">Dán JSON</button>
+                    <button class="btn btn-sm" id="btnBackSummary" style="display:none;" onclick="showRawJsonEditor(false)">Xem Timeline</button>
+                    <button class="link-btn danger" style="margin-left:auto;" onclick="clearPlanJson()" id="btnRawClear">Xóa</button>
+                  </div>
+                  <textarea id="jsonInput" oninput="onJsonChanged()" placeholder='{"project_name": "...", "timeline": {...}}'></textarea>
+                </div>
+              </div>
+
+              <!-- 3. Docked Clean Export Footer -->
+              <div class="stage-export-dock">
+                <select id="selVuGrade" title="Chỉnh màu tự động khi xuất MP4">
+                  <option value="auto">Màu: Tự cân sáng đẹp</option>
+                  <option value="salon_glow">Màu: Salon sáng trong</option>
+                  <option value="subtle">Màu: Nhẹ tự nhiên</option>
+                  <option value="neutral_punch">Màu: Rõ nét trong trẻo</option>
+                  <option value="warm_cinematic">Màu: Ấm điện ảnh</option>
+                  <option value="none">Giữ màu gốc</option>
+                </select>
+                <select id="selVuCaptions" title="Kiểu phụ đề">
+                  <option value="2word_auto">Chữ: Karaoke / 2 từ</option>
+                  <option value="2word_169">Chữ: 2 từ 16:9</option>
+                  <option value="2word_916">Chữ: 2 từ 9:16</option>
+                  <option value="clean_169">Chữ: Câu đầy đủ 16:9</option>
+                  <option value="clean_916">Chữ: Câu đầy đủ 9:16</option>
+                  <option value="none">Không gắn chữ</option>
+                </select>
+                <div style="flex:1;"></div>
+                <button class="btn" id="btnExportMp4" onclick="exportMp4VideoUse()" disabled title="Xuất MP4 hoàn chỉnh">Xuất MP4</button>
+                <button class="btn btn-emerald" id="btnExportCapcut" onclick="exportFcp()" disabled>Xuất Final Cut (.fcpxml)</button>
+                <button class="btn btn-sm" id="btnOpenCapcutDone" onclick="launchFcp()" style="display:none;">Mở Final Cut Pro ↗</button>
+                <button class="btn btn-sm" id="btnOpenMp4Done" onclick="openLastMp4()" style="display:none;">Mở MP4 ↗</button>
+              </div>
+            </div>
+
+            <!-- 4. Ultra-Slim 1-Line Log Bar -->
+            <div class="log-drawer">
+              <div class="log-trigger" onclick="toggleConsole()">
+                <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
+                <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
+              </div>
+              <div class="console" id="consoleBox">Editor Lỏ FCP v3.2 Studio sẵn sàng...</div>
+            </div>
+          </div>
+
+          <!-- RIGHT INSPECTOR: Calm Figma/Final Cut Pro Control Rail (348px) -->
+          <aside class="inspector-panel">
+            <div class="panel-head">
+              <span class="sec-kicker" id="lblCol1">Thiết lập dựng</span>
+              <span class="sec-kicker" id="lblCol2" style="display:none;">Đạo diễn AI</span>
+            </div>
+
+            <div class="panel-scroll">
+              <!-- Style & Theme Pack -->
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div class="field-hdr" style="margin-bottom:0;"><span class="field-lbl" id="lblMode">Chế độ dựng</span></div>
                 <div class="seg-modes">
                   <button class="mode-btn active" data-mode="review" onclick="selectMode('review', this)">Review</button>
                   <button class="mode-btn" data-mode="recap" onclick="selectMode('recap', this)">Recap</button>
@@ -1210,280 +1385,137 @@
                   <button class="mode-btn" data-mode="food_silent" id="btnModeFood" onclick="selectMode('food_silent', this)">Ẩm thực</button>
                   <button class="mode-btn" data-mode="salon" id="btnModeSalon" onclick="selectMode('salon', this)">Salon</button>
                 </div>
+                <div class="inline-row">
+                  <select id="packSelect">
+                    <option id="optPackAuto" value="auto">Bộ Chủ Đề: AI tự đề xuất</option>
+                  </select>
+                  <button class="btn btn-sm" id="btnManagePacks" onclick="switchTab('packs', document.getElementById('navPacks'))">Mẫu</button>
+                </div>
               </div>
 
-              <!-- Theme Pack Selector -->
-              <div class="inline-row">
-                <select id="packSelect">
-                  <option value="auto">Bộ Chủ Đề: Để AI tự đề xuất theo footage</option>
-                </select>
-                <button class="btn btn-sm" id="btnManagePacks" onclick="switchTab('packs', document.getElementById('navPacks'))">Xem mẫu</button>
-              </div>
-
-              <!-- Flexible 2-Mode: Script vs No-Script Theme Pack -->
-              <div style="display:flex;flex-direction:column;gap:6px;flex:1;min-height:145px;">
+              <!-- Script / Brief -->
+              <div style="display:flex;flex-direction:column;gap:7px;">
                 <div class="mini-seg">
-                  <button class="mini-seg-btn active" id="btnScriptModeOn" type="button" onclick="setNoScriptMode(false)">Có Kịch bản / Brief</button>
-                  <button class="mini-seg-btn" id="btnScriptModeOff" type="button" onclick="setNoScriptMode(true)">Không cần Kịch bản (Theo Chủ đề)</button>
+                  <button class="mini-seg-btn active" id="btnScriptModeOn" type="button" onclick="setNoScriptMode(false)">Có Brief / Kịch bản</button>
+                  <button class="mini-seg-btn" id="btnScriptModeOff" type="button" onclick="setNoScriptMode(true)">Tự động theo Chủ đề</button>
                 </div>
 
-                <div id="briefInputWrap" style="display:flex;flex-direction:column;flex:1;">
+                <div id="briefInputWrap" style="display:flex;flex-direction:column;">
                   <div class="field-hdr">
-                    <span class="field-lbl" id="lblBrief">Kịch bản / Ghi chú dựng (Brief)</span>
+                    <span class="field-lbl" id="lblBrief">Ghi chú / Kịch bản</span>
                     <div style="display:flex;gap:4px;">
                       <button class="link-btn" id="btnImportBrief" onclick="importBriefFile()">Nạp .TXT/.SRT</button>
                       <button class="link-btn danger" id="btnClearBrief" onclick="clearBrief()" style="display:none;">Xóa</button>
                     </div>
                   </div>
-                  <textarea id="briefInput" class="brief-box" style="flex:1;" oninput="toggleClearBrief()" placeholder="Dán kịch bản, ý chính cần giữ, sản phẩm cần nhấn mạnh... (Hoặc chọn 'Không dùng Bộ Chủ Đề' ở trên để dựng thuần theo kịch bản)"></textarea>
+                  <textarea id="briefInput" class="brief-box" oninput="toggleClearBrief()" placeholder="Ghi nhanh ý chính, sản phẩm cần nhấn mạnh hoặc dán kịch bản..."></textarea>
                 </div>
 
                 <div id="noScriptInfoBox" class="noscript-pill">
-                  <strong>Chế độ Không cần Kịch bản:</strong> AI sẽ tự xem lời thoại bóc tách + ảnh Contact Sheet và dựng hoàn toàn theo <strong>Bộ Chủ Đề</strong> đã chọn (Review / Vlog / Recap / Ẩm thực), không bắt buộc nhập kịch bản.
+                  AI tự bóc thoại + quét hình và dựng hoàn toàn theo Bộ Chủ Đề đã chọn.
                 </div>
               </div>
 
-              <!-- v2.2: Anti-Fade Text Style + Expanded Final Cut Pro Fonts + Custom/No SFX -->
-              <div class="v22-box">
-                <div class="field-hdr" style="margin-bottom:0;">
-                  <span class="field-lbl">Chữ chống chìm, Font macOS / FCP &amp; Âm thanh (SFX)</span>
-                  <button class="link-btn" type="button" id="btnScanFonts" onclick="scanFcpFonts()">↻ Quét font macOS / FCP</button>
+              <!-- AI Director Card -->
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div class="director-switch">
+                  <button class="dir-opt active" id="optAutoGemini" onclick="setTarget('auto_gemini')">
+                    <div class="dir-title"><span class="api-dot" id="apiStatusDot"></span><span>Gemini AI</span></div>
+                    <div class="dir-sub">1-Click</div>
+                  </button>
+                  <button class="dir-opt" id="optAgent" onclick="setTarget('ai_agent')">
+                    <div class="dir-title">AI Agent</div>
+                    <div class="dir-sub">Antigravity</div>
+                  </button>
+                  <button class="dir-opt" id="optChat" onclick="setTarget('ai_chat')">
+                    <div class="dir-title">AI Chat</div>
+                    <div class="dir-sub">Web</div>
+                  </button>
                 </div>
-                <div class="v22-grid">
-                  <select id="selTextContrast" onchange="saveStylePrefs()" title="Kiểu hiển thị chống chìm chữ vào nền">
-                    <option value="high_box">Chữ: Nền mờ chống chìm (Khuyên dùng)</option>
-                    <option value="strong_outline">Chữ: Viền đen dày + Bóng sâu</option>
-                    <option value="clean">Chữ: Mỏng nhẹ (Bản cũ)</option>
-                  </select>
-                  <select id="selFontOverride" onchange="saveStylePrefs()" title="Chọn font Final Cut Pro đa dạng">
-                    <option value="auto">Font: Tự động đa dạng Final Cut Pro</option>
-                  </select>
-                </div>
-                <select id="selSfxMode" onchange="onSfxModeChange()" title="Chính sách hiệu ứng âm thanh SFX">
-                  <option value="auto">SFX: Tự động theo Bộ Chủ Đề</option>
-                  <option value="none">SFX: Không chèn (Để editor tự điền trong Final Cut Pro)</option>
-                  <option value="custom">SFX: Chỉ dùng các tiếng tôi nhập bên dưới</option>
-                </select>
-                <input type="text" id="inpCustomSfx" style="display:none;" oninput="saveStylePrefs()" placeholder="Nhập tên SFX mong muốn (vd: pop, ding, swish, Magic reveal)..." />
-              </div>
 
-              <!-- v2.2: Reference Video (YouTube Link / Local Video) to Learn Rhythm & Smoothness -->
-              <div class="v22-box">
-                <div class="field-hdr" style="margin-bottom:0;">
-                  <span class="field-lbl">Video tham khảo (Học nhịp cắt &amp; độ mượt)</span>
-                  <div style="display:flex;gap:6px;">
-                    <button class="link-btn" type="button" id="btnPickRefFile" onclick="pickRefVideoFile()">Chọn file mẫu</button>
-                    <button class="link-btn danger" type="button" id="btnClearRef" onclick="clearRefVideo()" style="display:none;">Xóa</button>
+                <!-- Mode A: Auto Gemini -->
+                <div id="modeAutoGemini" class="auto-gemini-box">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <div style="font-size:11.5px;color:var(--muted);" id="geminiKeyHint">1 chạm: Phân tích → Dựng AI → Xuất Final Cut Pro.</div>
+                    <button class="link-btn" onclick="openSettings()" id="btnConfigKey">API Key</button>
                   </div>
-                </div>
-                <div class="inline-row">
-                  <input type="text" id="inpRefUrl" placeholder="Dán link YouTube (Shorts/Video) hoặc chọn file .mp4..." />
-                  <button class="btn btn-sm" type="button" id="btnAnalyzeRef" onclick="analyzeRefVideo()">Học nhịp</button>
-                </div>
-                <input type="text" id="inpRefNote" placeholder="Ghi chú thêm (vd: học nhịp mở đầu nhanh 3s rồi chuyển cảnh mượt)..." />
-                <div class="ref-pill" id="refSummaryPill"></div>
-                <!-- v2.7 Multi-Role Reference Images (Color Ref + Subject/Composition Ref) & Top B-Roll Picker -->
-                <div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:5px;">
-                  <div class="inline-row" style="justify-content:space-between;">
-                    <span style="font-size:11px;color:var(--muted);">Gắn vai trò ảnh tham chiếu (Màu / Bố cục) &amp; Chọn B-Roll</span>
-                    <button class="link-btn" type="button" id="btnOpenBrollPicker" onclick="openBrollModal()">Chọn Top B-Roll</button>
-                  </div>
-                  <div class="inline-row">
-                    <button class="btn btn-sm" style="flex:1;font-size:11px;" type="button" id="btnPickColorRef" onclick="pickRefRoleImage('color_image')">+ Ảnh Tông Màu</button>
-                    <button class="btn btn-sm" style="flex:1;font-size:11px;" type="button" id="btnPickSubjRef" onclick="pickRefRoleImage('subject_image')">+ Ảnh Chủ Thể / Bố Cục</button>
-                    <button class="btn btn-sm" style="font-size:11px;" type="button" id="btnClearRoleRefs" onclick="clearRefRoleImages()" title="Xóa ảnh vai trò">✕</button>
-                  </div>
-                  <div id="lblRefRolesSummary" style="font-size:10.5px;color:var(--muted);display:none;"></div>
-                </div>
-              </div>
-
-              <!-- Smart DeLog Banners (Visible automatically for LOG footage) -->
-              <div id="delogMissingBanner" class="delog-card warn">
-                <span id="delogMissingText">Phát hiện video LOG · Thiếu file .cube</span>
-                <button class="btn btn-sm" onclick="importDeLog(true)" id="btnInstallDelog">Cài .cube</button>
-              </div>
-              <div id="delogReadyBanner" class="delog-card ready">
-                <span id="delogReadyText">Video LOG · DeLog LUT sẵn sàng</span>
-                <button class="btn btn-sm" onclick="importDeLog(false)" id="btnSwapDelog">Đổi file DeLog</button>
-              </div>
-
-              <!-- Collapsible Minimal Log Drawer -->
-              <div class="log-drawer">
-                <div class="log-trigger" onclick="toggleConsole()">
-                  <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
-                  <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
-                </div>
-                <div class="console" id="consoleBox">Editor Lỏ FCP v3.1 (2-Pass Director + Video Proxy + Face-Track 9:16 + MCP Server) sẵn sàng...</div>
-              </div>
-            </div>
-
-            <!-- Left Bottom Action -->
-            <div class="action-bar">
-              <button class="btn grow" id="btnAnalyze" onclick="startAnalysis()" disabled>Phân tích Footage cục bộ</button>
-              <button class="btn btn-stop" id="btnStop" onclick="stopActive()" title="Dừng tiến trình">■</button>
-            </div>
-          </div>
-
-          <!-- RIGHT COLUMN: AI DIRECTOR, VISUAL SHEETS & CAPCUT EXPORT -->
-          <div class="panel">
-            <div class="panel-head">
-              <div class="panel-title"><span class="step-badge">02</span><span id="lblCol2">Đạo diễn AI &amp; Xuất Final Cut Pro</span></div>
-              <button class="link-btn" onclick="launchFcp()" id="btnQuickLaunchFcp">Mở Final Cut Pro ↗</button>
-            </div>
-
-            <!-- 3-Way Segmented Director Mode -->
-            <div class="director-switch">
-              <button class="dir-opt active" id="optAutoGemini" onclick="setTarget('auto_gemini')">
-                <div class="dir-title"><span class="api-dot" id="apiStatusDot"></span><span>Tự động AI</span></div>
-                <div class="dir-sub">1-Click Gemini API</div>
-              </button>
-              <button class="dir-opt" id="optAgent" onclick="setTarget('ai_agent')">
-                <div class="dir-title">AI Agent</div>
-                <div class="dir-sub">Antigravity · Claude</div>
-              </button>
-              <button class="dir-opt" id="optChat" onclick="setTarget('ai_chat')">
-                <div class="dir-title">AI Chat</div>
-                <div class="dir-sub">Gemini · ChatGPT Web</div>
-              </button>
-            </div>
-
-            <div class="panel-scroll">
-              <!-- Contact Sheet Strip (hidden to keep workspace clean; AI still uses frames automatically in background) -->
-              <div class="sheets-strip" id="sheetsStrip" style="display:none !important;">
-                <div class="field-hdr" style="margin-bottom:0;">
-                  <span class="field-lbl" id="lblSheets">Contact Sheets đã phân tích</span>
-                  <button class="link-btn" onclick="revealContactSheets()" id="btnRevealSheets">Mở thư mục ảnh ↗</button>
-                </div>
-                <div class="sheets-row" id="sheetsRow"></div>
-              </div>
-
-              <!-- MODE A: 1-CLICK AUTO GEMINI -->
-              <div id="modeAutoGemini" class="auto-gemini-box">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <div style="font-size:12px;color:var(--muted);" id="geminiKeyHint">
-                    Chạy trọn gói: Phân tích video → Gửi Gemini dựng kịch bản → Tự cắt sẵn trong Final Cut Pro.
-                  </div>
-                  <button class="btn btn-sm" onclick="openSettings()" id="btnConfigKey">API Key</button>
-                </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                  <label class="check-inline">
+                  <label class="check-inline" style="justify-content:space-between;width:100%;">
+                    <span id="lblAutoExport" style="font-size:11.5px;">Tự động xuất thẳng vào Final Cut Pro</span>
                     <input type="checkbox" id="chkAutoExport" checked onchange="onAutoExportToggle()" />
-                    <span id="lblAutoExport">Tự động xuất thẳng vào Final Cut Pro ngay khi dựng xong</span>
                   </label>
+                  <button class="btn btn-cta" style="width:100%;" id="btnRunAutoGemini" onclick="runGeminiDirect()" disabled>
+                    ▶ Tự động Dựng &amp; Xuất Final Cut Pro
+                  </button>
                 </div>
-                <button class="btn btn-cta" id="btnRunAutoGemini" onclick="runGeminiDirect()" disabled>
-                  ▶ Tự động Dựng &amp; Xuất Final Cut Pro
-                </button>
-              </div>
 
-              <!-- MODE B: AI AGENT / MODE C: AI CHAT -->
-              <div id="modeManualBox" style="display:none;flex-direction:column;gap:8px;">
-                <div class="mini-seg" id="agentToolSeg">
-                  <button class="mini-seg-btn active" id="btnAgentAntigravity" type="button" onclick="setAgentTool('antigravity')">Antigravity</button>
-                  <button class="mini-seg-btn" id="btnAgentClaude" type="button" onclick="setAgentTool('claude')">Claude Code</button>
-                </div>
-                <button class="btn btn-cta" id="btnCopyPrompt" onclick="copyPrompt()">Copy Lệnh AI Agent (Antigravity)</button>
-                <div class="hint-box" id="manualHintText">
-                  Dán lệnh vào Antigravity hoặc Claude: Agent tự đọc file phân tích, soi Contact Sheet, dựng timeline và xuất thẳng Final Cut Pro.
-                </div>
-                <button class="btn btn-sm" id="btnChatSheets" onclick="revealContactSheets()" style="display:none;">
-                  Mở ảnh khung hình (tùy chọn gửi thêm cho AI Chat)
-                </button>
-              </div>
-
-              <!-- KNOWNS-STYLE APPROVAL / PLAN REVIEW AREA -->
-              <div id="pasteZone" class="empty-plan">
-                <div style="font-size:13px;font-weight:600;" id="emptyPlanTitle">Chưa có kịch bản dựng (Timeline JSON)</div>
-                <div style="font-size:11.5px;color:var(--muted);max-width:320px;" id="pasteHint">
-                  Bấm "Tự động Dựng" phía trên, hoặc dán JSON kịch bản từ AI vào đây để rà soát trước khi xuất Final Cut Pro.
-                </div>
-                <div style="display:flex;gap:8px;margin-top:4px;">
-                  <button class="btn btn-sm" id="btnPasteClip" onclick="pasteFromClipboard()">Dán từ Clipboard</button>
-                  <button class="btn btn-sm" id="btnEditJson" onclick="showRawJsonEditor(true)">Nhập JSON tay</button>
-                </div>
-              </div>
-
-              <!-- PLAN SUMMARY CARD -->
-              <div id="planPreview" class="plan-card">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <div>
-                    <div id="planProjName" style="font-size:14px;font-weight:700;letter-spacing:-0.015em;">Project</div>
-                    <div style="font-size:11px;color:var(--muted);" id="planSubNote">Đã kiểm tra cấu trúc timeline hợp lệ</div>
+                <!-- Mode B/C: Agent / Chat -->
+                <div id="modeManualBox" style="display:none;flex-direction:column;gap:8px;">
+                  <div class="mini-seg" id="agentToolSeg">
+                    <button class="mini-seg-btn active" id="btnAgentAntigravity" type="button" onclick="setAgentTool('antigravity')">Antigravity</button>
+                    <button class="mini-seg-btn" id="btnAgentClaude" type="button" onclick="setAgentTool('claude')">Claude Code</button>
                   </div>
-                  <span class="pill-tag show" id="planAspectBadge">9:16</span>
-                </div>
-
-                <div class="ai-receipt-desk" id="aiReceiptDesk">
-                  <span style="color:var(--emerald);font-weight:800;">✓</span>
-                  <span id="aiReceiptDeskText">Đã kiểm tra cấu trúc timeline</span>
-                </div>
-
-                <div class="stats-grid">
-                  <div class="stat-box"><div class="stat-n" id="stAroll">0</div><div class="stat-l" id="lblStAroll">Cảnh chính</div></div>
-                  <div class="stat-box"><div class="stat-n" id="stBroll">0</div><div class="stat-l" id="lblStBroll">B-Roll phủ</div></div>
-                  <div class="stat-box"><div class="stat-n" id="stText">0</div><div class="stat-l" id="lblStText">Chữ &amp; Callout</div></div>
-                  <div class="stat-box"><div class="stat-n" id="stSfx">0</div><div class="stat-l" id="lblStSfx">Âm thanh SFX</div></div>
-                </div>
-
-                <!-- v3.1 Visual 3-Lane Mini-Timeline (A-Roll / B-Roll / Text & SFX, click to Lock 🔒) -->
-                <div class="mini-tl" id="miniTimeline3Lane" title="Bấm trực tiếp vào từng đoạn để Khóa/Mở khóa cảnh 🔒">
-                  <div class="mini-tl-row"><span class="mini-tl-lbl">A-Roll</span><div class="mini-tl-lane" id="tlLaneA"></div></div>
-                  <div class="mini-tl-row"><span class="mini-tl-lbl">B-Roll</span><div class="mini-tl-lane" id="tlLaneB"></div></div>
-                  <div class="mini-tl-row"><span class="mini-tl-lbl">Chữ/SFX</span><div class="mini-tl-lane thin" id="tlLaneT"></div></div>
-                </div>
-
-                <div class="sb-wrap" id="storyboardList"></div>
-
-                <div style="display:flex;gap:6px;margin-top:auto;flex-wrap:wrap;">
-                  <button class="btn btn-sm" id="btnToggleStoryboard" type="button" onclick="toggleStoryboardView()">Storyboard</button>
-                  <button class="btn btn-sm btn-emerald" id="btnTidyPlan" type="button" onclick="runTidyStoryboard()" title="Tự bỏ B-Roll trùng, xóa đoạn lỗi &lt;0.35s &amp; giữ cảnh đã khóa 🔒">Dọn gọn (Tidy up)</button>
-                  <button class="btn btn-sm" id="btnPullMcp" type="button" onclick="pullFromMcp()" title="Nạp thay đổi vừa chỉnh qua MCP Server (Antigravity/Claude/Cursor)">↻ MCP</button>
-                  <button class="btn btn-sm" id="btnPasteNew" onclick="pasteFromClipboard()">Dán bản mới</button>
-                  <button class="btn btn-sm" id="btnViewJson" onclick="showRawJsonEditor(true)">Xem JSON</button>
-                  <button class="btn btn-sm" style="margin-left:auto;color:var(--rose);" id="btnClearJson" onclick="clearPlanJson()">Xóa</button>
+                  <button class="btn btn-cta" style="width:100%;" id="btnCopyPrompt" onclick="copyPrompt()">Copy Lệnh AI Agent</button>
+                  <div class="hint-box" id="manualHintText">Dán lệnh vào Antigravity hoặc Claude để dựng trực tiếp timeline.</div>
+                  <button class="btn btn-sm" id="btnChatSheets" onclick="revealContactSheets()" style="display:none;">Mở ảnh Contact Sheet</button>
                 </div>
               </div>
 
-              <!-- RAW JSON EDITOR -->
-              <div id="rawJsonWrap" class="raw-json-wrap">
-                <div style="display:flex;gap:6px;align-items:center;">
-                  <button class="btn btn-sm" onclick="pasteFromClipboard()" id="btnRawPaste">Dán JSON</button>
-                  <button class="btn btn-sm" id="btnBackSummary" style="display:none;" onclick="showRawJsonEditor(false)">Xem tóm tắt</button>
-                  <button class="link-btn danger" style="margin-left:auto;" onclick="clearPlanJson()" id="btnRawClear">Xóa</button>
+              <!-- Collapsible Advanced Drawer (Removes 60% clutter from main screen!) -->
+              <details class="desk-adv">
+                <summary>
+                  <span>Tùy chọn nâng cao (Font, SFX, Video mẫu)</span>
+                  <span style="color:var(--muted);">▾</span>
+                </summary>
+                <div class="desk-adv-body">
+                  <div class="v22-box">
+                    <div class="field-hdr" style="margin-bottom:0;">
+                      <span class="field-lbl">Chữ, Font &amp; SFX</span>
+                      <button class="link-btn" type="button" id="btnScanFonts" onclick="scanFcpFonts()">↻ Quét font macOS</button>
+                    </div>
+                    <div class="v22-grid">
+                      <select id="selTextContrast" onchange="saveStylePrefs()">
+                        <option value="high_box">Chữ: Nền mờ chống chìm</option>
+                        <option value="strong_outline">Chữ: Viền đen + Bóng</option>
+                        <option value="clean">Chữ: Mỏng nhẹ</option>
+                      </select>
+                      <select id="selFontOverride" onchange="saveStylePrefs()">
+                        <option value="auto">Font: Tự động</option>
+                      </select>
+                    </div>
+                    <select id="selSfxMode" onchange="onSfxModeChange()">
+                      <option value="auto">SFX: Tự động theo Chủ đề</option>
+                      <option value="none">SFX: Tắt</option>
+                      <option value="custom">SFX: Tùy chọn bên dưới</option>
+                    </select>
+                    <input type="text" id="inpCustomSfx" style="display:none;" oninput="saveStylePrefs()" placeholder="Vd: pop, ding, swish..." />
+                  </div>
+
+                  <div class="v22-box" style="padding-top:8px;border-top:1px solid var(--border);">
+                    <div class="field-hdr" style="margin-bottom:0;">
+                      <span class="field-lbl">Video &amp; Ảnh tham khảo</span>
+                      <div style="display:flex;gap:4px;">
+                        <button class="link-btn" type="button" id="btnPickRefFile" onclick="pickRefVideoFile()">File mẫu</button>
+                        <button class="link-btn danger" type="button" id="btnClearRef" onclick="clearRefVideo()" style="display:none;">Xóa</button>
+                      </div>
+                    </div>
+                    <div class="inline-row">
+                      <input type="text" id="inpRefUrl" placeholder="Link YouTube học nhịp..." />
+                      <button class="btn btn-sm" type="button" id="btnAnalyzeRef" onclick="analyzeRefVideo()">Học</button>
+                    </div>
+                    <input type="text" id="inpRefNote" placeholder="Ghi chú học nhịp cắt..." />
+                    <div class="ref-pill" id="refSummaryPill"></div>
+                    <div class="inline-row">
+                      <button class="btn btn-sm" style="flex:1;font-size:11px;" type="button" id="btnPickColorRef" onclick="pickRefRoleImage('color_image')">+ Ảnh Màu</button>
+                      <button class="btn btn-sm" style="flex:1;font-size:11px;" type="button" id="btnPickSubjRef" onclick="pickRefRoleImage('subject_image')">+ Bố cục</button>
+                      <button class="btn btn-sm" style="font-size:11px;" type="button" id="btnClearRoleRefs" onclick="clearRefRoleImages()">✕</button>
+                    </div>
+                    <button class="btn btn-sm" style="width:100%;" type="button" id="btnOpenBrollPicker" onclick="openBrollModal()">Chọn nhanh Top B-Roll</button>
+                    <div id="lblRefRolesSummary" style="font-size:10.5px;color:var(--muted);display:none;"></div>
+                  </div>
                 </div>
-                <textarea id="jsonInput" oninput="onJsonChanged()" placeholder='{"project_name": "...", "timeline": {...}}'></textarea>
-              </div>
+              </details>
             </div>
-
-            <!-- Right Bottom Export Bar: Final Cut Pro (Real Sample_Draft) + video-use MP4 (6 Hard Rules) -->
-            <div style="padding:8px 14px 12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
-              <div class="vu-bar">
-                <select id="selVuGrade" title="Chỉnh màu tự động khi xuất MP4">
-                  <option value="auto">Màu MP4: Tự cân sáng &amp; màu đẹp</option>
-                  <option value="salon_glow">Màu Salon: Sáng trong, chuẩn tóc &amp; da</option>
-                  <option value="subtle">Màu: Sáng nhẹ tự nhiên</option>
-                  <option value="neutral_punch">Màu: Rõ nét, trong trẻo</option>
-                  <option value="warm_cinematic">Màu: Ấm áp điện ảnh</option>
-                  <option value="none">Giữ nguyên màu gốc</option>
-                </select>
-                <select id="selVuCaptions" title="Kiểu phụ đề cho cả 16:9 ngang & 9:16 dọc">
-                  <option value="2word_auto">Chữ 2 từ IN HOA / Karaoke (Tự căn 9:16 &amp; 16:9)</option>
-                  <option value="2word_169">Chữ 2 từ IN HOA — 16:9 Ngang (YouTube)</option>
-                  <option value="2word_916">Chữ 2 từ IN HOA — 9:16 Dọc (TikTok/Reels)</option>
-                  <option value="clean_169">Phụ đề câu đầy đủ — 16:9 Ngang (YouTube)</option>
-                  <option value="clean_916">Phụ đề câu đầy đủ — 9:16 Dọc (TikTok/Reels)</option>
-                  <option value="none">Không gắn phụ đề (Video sạch)</option>
-                </select>
-                <button class="btn btn-sm" id="btnOpenProjectMd" onclick="openProjectMd()" title="Mở ghi chú phiên làm việc">Ghi chú</button>
-              </div>
-              <div style="display:flex;gap:6px;align-items:center;">
-                <button class="btn btn-emerald grow" id="btnExportCapcut" onclick="exportFcp()" disabled>Xuất Final Cut (.fcpxml)</button>
-                <button class="btn" id="btnExportMp4" onclick="exportMp4VideoUse()" disabled title="Xuất MP4 chuẩn video-use (30ms fade, nối lossless, phụ đề đốt cuối)">Xuất MP4</button>
-                <button class="btn" id="btnOpenCapcutDone" onclick="launchFcp()" style="display:none;">Mở Final Cut Pro ↗</button>
-                <button class="btn" id="btnOpenMp4Done" onclick="openLastMp4()" style="display:none;">Mở MP4 ↗</button>
-              </div>
-            </div>
-          </div>
+          </aside>
         </div>
       </section>
 
@@ -1511,7 +1543,7 @@
       <section id="tab-pro" class="tab-panel">
         <div class="panel" style="flex:1;">
           <div class="panel-head">
-            <div class="panel-title">Công cụ Pro — Nâng cấp chất lượng &amp; tốc độ hậu kỳ</div>
+            <div class="panel-title">Công cụ Pro: Nâng cấp chất lượng &amp; tốc độ hậu kỳ</div>
             <span style="font-size:11.5px;color:var(--muted);">Gom theo nhóm gọn gàng · Không làm rối luồng dựng chính</span>
           </div>
 
@@ -1525,12 +1557,12 @@
           <div class="pro-grid">
             <!-- v2.7 HERO: 1-Click Auto Chain (Skydive-Ready + Fast Batch Workflow) -->
             <div class="pro-card chain-hero" data-pro-cat="auto">
-              <div class="inline-row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
-                <div>
-                  <div class="pro-card-title">⚡ Chạy chuỗi 1 chạm (Auto Chain — Tối ưu cho người dùng &amp; Skydive)</div>
+              <div class="inline-row" style="justify-content:space-between;align-items:flex-start;gap:14px;">
+                <div style="flex:1;min-width:260px;">
+                  <div class="pro-card-title">⚡ Chạy chuỗi 1 chạm (Auto Chain: Tối ưu cho người dùng &amp; Skydive)</div>
                   <div class="pro-card-desc">Gom toàn bộ quy trình vào đúng 1 nút bấm. Khi chạy xong, nhãn trạng thái góc trên đổi xanh <strong>HOÀN TẤT</strong> để bạn hoặc Skydive bàn giao ngay sang Final Cut Pro / DaVinci Resolve.</div>
                 </div>
-                <div class="inline-row">
+                <div class="inline-row" style="flex-shrink:0;">
                   <button class="btn btn-sm" type="button" id="btnOpenPlaybook" onclick="openPlaybookModal()">Xem Skydive Playbook</button>
                   <button class="btn btn-sm btn-emerald" style="padding:7px 14px;font-weight:700;" type="button" id="btnRunAutoChain" onclick="startAutoChain()">▶ CHẠY CHUỖI 1 CHẠM</button>
                 </div>
@@ -1538,10 +1570,10 @@
               <div class="chain-checks">
                 <label class="check-inline"><input type="checkbox" id="chkChainAi" checked /><span>1. Phân tích &amp; Tự động dựng AI (Gemini)</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainJudge" /><span>1b. Soi chéo Judge (Vòng 2 · B-Roll &amp; biểu cảm)</span></label>
-                <label class="check-inline"><input type="checkbox" id="chkChainTidy" checked /><span>2. Dọn gọn Storyboard (Tidy up — giữ cảnh khóa 🔒)</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainTidy" checked /><span>2. Dọn gọn Storyboard (Tidy up - giữ cảnh khóa 🔒)</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainCapcut" checked /><span>3. Xuất Final Cut (.fcpxml) Desktop</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainMp4" /><span>4. Xuất MP4 kèm lọc ồn &amp; -14 LUFS</span></label>
-                <label class="check-inline"><input type="checkbox" id="chkChainHl" checked /><span>5. Tách 2–3 Highlight dọc 9:16 (Bám mặt người nói)</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainHl" checked /><span>5. Tách 2-3 Highlight dọc 9:16 (Bám mặt người nói)</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainYt" checked /><span>6. Xuất Gói đăng YouTube (.txt)</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainXml" checked /><span>7. Xuất Timeline .XML (DaVinci / Premiere)</span></label>
               </div>
@@ -1663,10 +1695,10 @@
               <div class="pro-out" id="proOutXml"></div>
             </div>
 
-            <!-- 9. Smart Peak-Aligned SFX Library & External Packs -> Final Cut Lane -2 (v2.9) -->
+            <!-- 9. Smart Peak-Aligned SFX Library & External Packs (v2.9) -->
             <div class="pro-card" data-pro-cat="audio" style="grid-column: 1 / -1;">
-              <div class="pro-card-title">9. Kho SFX cá nhân, Gói mở rộng (.zip) &amp; Canh đỉnh sóng âm (Final Cut Lane -2)</div>
-              <div class="pro-card-desc">Tự tách tiếng rời theo khoảng lặng (&ge;360ms), chống trùng SHA-256, đo đỉnh peak và <strong>gắn file WAV thật trực tiếp lên Lane -2 (audioRole=effects) trong Final Cut Pro</strong> (cùng trộn SFX khi Xuất MP4). Thả gói <code>.zip</code> SFX rời vào thư mục <strong>SFX_Packs</strong> để dùng ngay.</div>
+              <div class="pro-card-title">9. Kho SFX cá nhân, Gói mở rộng (.zip) &amp; Canh đỉnh sóng âm (Peak-Aligned)</div>
+              <div class="pro-card-desc">Tự cắt tách âm thanh rời theo khoảng lặng (&ge;360ms), chống trùng SHA-256, tự phân loại motion &amp; canh chính xác đỉnh sóng âm (<em>whoosh / impact / click</em> khớp điểm chạm hình). Bạn cũng có thể thả gói <code>.zip</code> SFX rời vào thư mục <strong>SFX_Packs</strong> để app tự nhận mà không dính bản quyền vào repo.</div>
               <label class="check-inline">
                 <input type="checkbox" id="chkSfxPeakAlign" checked onchange="saveSfxPeakPref()" />
                 <span>Canh mốc SFX theo đỉnh sóng âm (<strong>Peak-Aligned Anchor</strong> — tiếng gió/vuốt tự lấy đà trước điểm cắt)</span>
@@ -1695,6 +1727,7 @@
         </div>
       </section>
     </main>
+    </div>
   </div>
 
   <!-- TOP B-ROLL PICKER MODAL (v2.7) -->
@@ -1774,7 +1807,7 @@
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this)closeSettings()">
     <div class="modal-card">
       <div class="panel-head">
-        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ FCP v3.1</div>
+        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ FCP v3.2</div>
         <button class="icon-btn" onclick="closeSettings()">✕</button>
       </div>
 
@@ -1970,7 +2003,8 @@
     function applyTheme(t) {
       state.theme = t === 'light' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', state.theme);
-      $('btnThemeToggle').textContent = state.theme === 'dark' ? '☀' : '☾';
+      const tb = $('btnThemeToggle');
+      if (tb) tb.textContent = state.theme === 'dark' ? '☀ Sáng' : '☾ Tối';
       try { localStorage.setItem('caedit_theme', state.theme); } catch (_) {}
     }
 
@@ -1982,31 +2016,32 @@
 
     function applyLanguage(lang) {
       state.lang = lang === 'en' ? 'en' : 'vi';
-      $('btnLangToggle').textContent = state.lang.toUpperCase();
-      $('navStudio').textContent = tr('navStudio');
-      $('navPacks').textContent = tr('navPacks');
-      $('lblNavDrafts').textContent = tr('navDrafts');
-      $('lblQuickCmd').textContent = tr('quickCmd');
-      $('lblCol1').textContent = tr('col1');
-      $('lblCol2').textContent = tr('col2');
-      $('lblDataDir').textContent = tr('dataDir');
-      $('btnPickFolder').textContent = tr('pickFolder');
-      if (!state.folder) $('folderNameLbl').textContent = tr('pickHint');
-      $('lblMode').textContent = tr('modeLbl');
-      $('btnModeFood').textContent = tr('food');
-      $('optPackAuto').textContent = tr('packAuto');
-      $('btnManagePacks').textContent = tr('viewPacks');
-      $('lblBrief').textContent = tr('briefLbl');
-      $('btnImportBrief').textContent = tr('importBrief');
-      $('btnClearBrief').textContent = tr('clear');
-      $('btnExportCapcut').textContent = tr('exportBtn');
-      $('btnQuickLaunchFcp').textContent = tr('openCapcut');
-      $('emptyPlanTitle').textContent = tr('emptyPlan');
-      $('lblStAroll').textContent = tr('stAroll');
-      $('lblStBroll').textContent = tr('stBroll');
-      $('lblStText').textContent = tr('stText');
-      $('lblStSfx').textContent = tr('stSfx');
-      $('lblDraftsTitle').textContent = tr('draftsTitle');
+      const setTxt = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+      setTxt('btnLangToggle', state.lang.toUpperCase());
+      setTxt('lblNavStudio', tr('navStudio'));
+      setTxt('lblNavPacks', tr('navPacks'));
+      setTxt('lblNavDrafts', tr('navDrafts'));
+      setTxt('lblQuickCmd', tr('quickCmd'));
+      setTxt('lblCol1', tr('col1'));
+      setTxt('lblCol2', tr('col2'));
+      setTxt('lblDataDir', tr('dataDir'));
+      setTxt('btnPickFolder', tr('pickFolder'));
+      if (!state.folder) setTxt('folderNameLbl', tr('pickHint'));
+      setTxt('lblMode', tr('modeLbl'));
+      setTxt('btnModeFood', tr('food'));
+      setTxt('optPackAuto', tr('packAuto'));
+      setTxt('btnManagePacks', tr('viewPacks'));
+      setTxt('lblBrief', tr('briefLbl'));
+      setTxt('btnImportBrief', tr('importBrief'));
+      setTxt('btnClearBrief', tr('clear'));
+      setTxt('btnExportCapcut', tr('exportBtn'));
+      setTxt('btnQuickLaunchFcp', tr('openCapcut'));
+      setTxt('emptyPlanTitle', tr('emptyPlan'));
+      setTxt('lblStAroll', tr('stAroll'));
+      setTxt('lblStBroll', tr('stBroll'));
+      setTxt('lblStText', tr('stText'));
+      setTxt('lblStSfx', tr('stSfx'));
+      setTxt('lblDraftsTitle', tr('draftsTitle'));
       refreshButtons();
       renderDrafts();
     }
