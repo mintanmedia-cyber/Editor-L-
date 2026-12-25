@@ -1,4 +1,4 @@
-name: Build Editor Lo FCP v3.0 macOS RealCore
+name: Build Editor Lo FCP v3.1 macOS RealCore
 
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             v="${GITHUB_REF_NAME#v}"
           else
-            v="3.0.0"
+            v="3.1.0"
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
@@ -99,7 +99,7 @@ jobs:
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             v="${GITHUB_REF_NAME#v}"
           else
-            v="3.0.0"
+            v="3.1.0"
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
 

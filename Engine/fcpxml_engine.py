@@ -191,6 +191,11 @@ def build_fcpxml_project(
     vsegs = list(tl.get("video_segments") or [])
     asegs = list(tl.get("audio_segments") or [])
     tsegs = list(tl.get("text_segments") or [])
+    try:
+        from vad_and_scenes import expand_karaoke_text_segments
+        tsegs = expand_karaoke_text_segments(tsegs)
+    except Exception:
+        pass
     sfxs = list(tl.get("sfx_events") or [])
 
     arolls = [dict(v) for v in vsegs if (v.get("track") or "a_roll") == "a_roll"]

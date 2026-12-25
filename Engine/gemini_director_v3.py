@@ -658,7 +658,7 @@ def apply_deterministic_qc_gate(
 
         spd = max(0.25, min(4.0, float(seg.get("speed") or 1.0)))
         eff_dur = int(round((out_ms - in_ms) / spd))
-        if eff_dur < 450:
+        if eff_dur < 450 and not seg.get("locked"):
             dropped_glitch += 1
             continue
 
@@ -679,7 +679,7 @@ def apply_deterministic_qc_gate(
         cursor += eff_dur
     total_ms = cursor
 
-    # Clean B-Roll: protect 2.5s Hook in talking modes, remove overlap & back-to-back duplicates
+    # Clean B-Roll: protect 2.5s Hook in talking modes, remove overlap & back-to-back duplicates (keep locked!)
     brolls.sort(key=lambda x: int(x.get("timeline_start_ms") or 0))
     clean_brolls: List[Dict[str, Any]] = []
     last_b_end = -1
@@ -692,6 +692,13 @@ def apply_deterministic_qc_gate(
         spd = float(b.get("speed") or 1.0)
         eff_dur = max(450, int(round((b["out_ms"] - b["in_ms"]) / spd)))
         fn_key = Path(str(b.get("file_path") or "")).name.lower()
+
+        if b.get("locked"):
+            b["timeline_start_ms"] = st
+            clean_brolls.append(b)
+            last_b_end = max(last_b_end, st + eff_dur)
+            last_b_fn = fn_key
+            continue
 
         # Protect speaker face in first 2.5s Hook when A-Roll exists and mode is not silent food
         if arolls and mode != "food_silent" and st < 2500 and total_ms > 5000:

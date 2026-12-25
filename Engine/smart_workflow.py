@@ -374,6 +374,12 @@ def tidy_plan_segments(plan: Dict[str, Any], excluded_files: Optional[List[str]]
     for seg in vsegs:
         if not isinstance(seg, dict):
             continue
+        if seg.get("locked"):
+            if (seg.get("track") or "a_roll") == "b_roll":
+                brolls.append(seg)
+            else:
+                arolls.append(seg)
+            continue
         fp = str(seg.get("file_path") or "").strip()
         fn_low = Path(fp).name.lower() if fp else ""
         if exc_norm and (fp.lower() in exc_norm or fn_low in exc_norm):
@@ -402,7 +408,7 @@ def tidy_plan_segments(plan: Dict[str, Any], excluded_files: Optional[List[str]]
         cursor += eff_dur
     total_ms = cursor
 
-    # Deduplicate B-Roll: drop overlapping B-Roll or exact duplicate file+window within 2s
+    # Deduplicate B-Roll: drop overlapping B-Roll or exact duplicate file+window within 2s (keep locked!)
     brolls.sort(key=lambda x: int(x.get("timeline_start_ms") or 0))
     clean_brolls: List[Dict[str, Any]] = []
     seen_windows: List[Tuple[str, int, int]] = []
@@ -412,6 +418,11 @@ def tidy_plan_segments(plan: Dict[str, Any], excluded_files: Optional[List[str]]
         st = max(0, int(b.get("timeline_start_ms") or 0))
         spd = max(0.25, float(b.get("speed") or 1.0))
         eff_dur = max(350, int(round((b["out_ms"] - b["in_ms"]) / spd)))
+        if b.get("locked"):
+            b["timeline_start_ms"] = st
+            clean_brolls.append(b)
+            last_broll_end = max(last_broll_end, st + eff_dur)
+            continue
         if total_ms > 0 and st >= total_ms - 250:
             removed_glitch += 1
             continue

@@ -532,6 +532,15 @@ def extract_highlights_16_to_916(
             cp["in_ms"] = int(seg.get("in_ms", 0)) + trim_head
             cp["out_ms"] = cp["in_ms"] + trim_dur
             cp["timeline_start_ms"] = t_cur
+            try:
+                from vad_and_scenes import detect_active_face_crop_x
+                face_info = detect_active_face_crop_x(str(cp.get("file_path") or ""), cp["in_ms"], cp["out_ms"])
+                if face_info.get("found"):
+                    cp["crop_x_norm"] = face_info["crop_x_norm"]
+                    cp["transform_x"] = face_info["capcut_transform_x"]
+                    cp["reframe_mode"] = "face_tracked"
+            except Exception:
+                pass
             cp.pop("srt_from", None)
             cp.pop("srt_to", None)
             new_vsegs.append(cp)

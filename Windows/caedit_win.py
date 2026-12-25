@@ -30,7 +30,7 @@ import traceback
 from typing import Any, Dict, List, Optional
 import webbrowser
 
-APP_VERSION = "3.0.0-fcp"
+APP_VERSION = "3.1.0-fcp"
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 
@@ -107,6 +107,7 @@ from gemini_director_v3 import (  # noqa: E402
     rank_live_gemini_models,
     run_pass1_shot_logger,
 )
+from mcp_server import get_active_plan_file, get_mcp_client_config_json  # noqa: E402
 from sfx_engine import get_sfx_library_summary, get_sfx_packs_dir, import_sfx_source  # noqa: E402
 from fcpxml_engine import build_fcpxml_project, get_fcp_projects_root, learn_from_fcp_xml  # noqa: E402
 from ota_updater import (  # noqa: E402
@@ -1900,7 +1901,13 @@ LOCAL AI CONTEXT DATA:
 
         plan_obj, qc_notes = apply_deterministic_qc_gate(plan_obj, analysis_data=analysis_data, mode=mode)
         if qc_notes:
-            self._append_log("[QC GATE v3.0] Tự chuẩn hóa: " + " | ".join(qc_notes))
+            self._append_log("[QC GATE v3.1] Tự chuẩn hóa: " + " | ".join(qc_notes))
+        try:
+            pf = get_active_plan_file()
+            pf.parent.mkdir(parents=True, exist_ok=True)
+            pf.write_text(json.dumps(plan_obj, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
         return plan_obj
 
     def run_gemini_direct(
@@ -2334,6 +2341,51 @@ LOCAL AI CONTEXT DATA:
         if res.get("ok"):
             self._append_log(f"[OTA] {res.get('message')}")
         return res
+
+    def get_mcp_config(self) -> Dict[str, Any]:
+        """Return ready-to-paste MCP server config for Antigravity, Claude Code & Cursor."""
+        try:
+            cfg_json = get_mcp_client_config_json(self._python_exe(), ENGINE_DIR)
+            plan_file = get_active_plan_file()
+            return {
+                "ok": True,
+                "config_json": cfg_json,
+                "active_plan_file": str(plan_file),
+                "has_active_plan": plan_file.is_file(),
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def sync_active_plan_for_mcp(self, raw_json: str) -> Dict[str, Any]:
+        """Mirror current Studio timeline JSON to Documents/CAedit_Data/active_timeline_plan.json for MCP tools."""
+        try:
+            obj = _extract_json_object(raw_json, folder_path=self.current_folder)
+            if obj is None:
+                return {"ok": False, "error": "JSON timeline chưa hợp lệ."}
+            pf = get_active_plan_file()
+            pf.parent.mkdir(parents=True, exist_ok=True)
+            pf.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+            return {"ok": True, "path": str(pf)}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def read_active_plan_from_mcp(self) -> Dict[str, Any]:
+        """Load the latest timeline edits written by an external MCP client (Antigravity / Claude / Cursor)."""
+        try:
+            pf = get_active_plan_file()
+            if not pf.is_file():
+                return {"ok": False, "error": "Chưa có file timeline hoạt động từ MCP."}
+            txt = pf.read_text(encoding="utf-8")
+            obj = _extract_json_object(txt, folder_path=self.current_folder)
+            if obj is None:
+                return {"ok": False, "error": "File MCP timeline không hợp lệ."}
+            pretty = json.dumps(obj, ensure_ascii=False, indent=2)
+            with self._lock:
+                self.generated_plan_json = pretty
+                self.generated_plan_seq += 1
+            return {"ok": True, "plan_json": pretty, "project_name": obj.get("project_name", "EditorLo_FCP_Project")}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
 
     def ota_relaunch(self) -> Dict[str, Any]:
         ok = spawn_relaunch_process()

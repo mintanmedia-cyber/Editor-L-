@@ -1045,17 +1045,55 @@
     .broll-meta { padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
     .chain-hero { grid-column: 1 / -1; background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(59,130,246,0.06)); border: 1px solid rgba(16,185,129,0.35); }
     .chain-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+
+    /* v3.1 Smart UI/UX Overhaul (100% Original Dark/Light Color Palette Preserved!) */
+    .hw-details-wrap { display: none; align-items: center; gap: 6px; }
+    .hw-details-wrap.open { display: inline-flex; }
+    .ai-receipt-desk {
+      display: none; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 9px;
+      background: var(--emerald-soft); border: 1px solid rgba(34, 197, 94, 0.28);
+      font-size: 11px; color: var(--ink); line-height: 1.35;
+    }
+    .ai-receipt-desk.show { display: flex; }
+    .mini-tl {
+      display: flex; flex-direction: column; gap: 5px;
+      padding: 8px 10px; border-radius: 10px;
+      background: var(--bg); border: 1px solid var(--border);
+    }
+    .mini-tl-row { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; }
+    .mini-tl-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .mini-tl-lane { position: relative; height: 20px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+    .mini-tl-lane.thin { height: 12px; }
+    .mini-tl-blk {
+      position: absolute; top: 2px; bottom: 2px; border-radius: 4px; cursor: pointer;
+      display: flex; align-items: center; padding: 0 4px; font-size: 9.5px; font-weight: 700;
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transition: filter 0.12s;
+    }
+    .mini-tl-blk:hover { filter: brightness(1.18); }
+    .mini-tl-blk.aroll { background: rgba(59, 130, 246, 0.26); border: 1px solid rgba(59, 130, 246, 0.65); color: var(--ink); }
+    .mini-tl-blk.broll { background: rgba(34, 197, 94, 0.24); border: 1px solid rgba(34, 197, 94, 0.65); color: var(--ink); }
+    .mini-tl-blk.locked { box-shadow: inset 0 0 0 1.5px var(--amber); }
+    .mini-tl-tick { position: absolute; top: 2px; bottom: 2px; min-width: 3px; border-radius: 2px; background: var(--amber); opacity: 0.85; }
+    .mini-tl-tick.sfx { background: var(--rose); top: 4px; bottom: 4px; }
+    .sb-lock-btn { padding: 2px 6px; font-size: 10.5px; }
+    .sb-lock-btn.locked { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+    .pro-cat-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px 0; }
+    .pro-cat-pill {
+      padding: 5px 11px; border-radius: var(--radius-pill); border: 1px solid var(--border-strong);
+      background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .pro-cat-pill.active { background: var(--cta-bg); color: var(--cta-ink); border-color: transparent; }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- TOP BAR -->
+    <!-- TOP BAR (v3.1 Clean & Uncluttered) -->
     <header class="topbar">
       <div class="brand">
         <span class="status-pulse" id="statusPulse"></span>
         <div class="brand-mark">EL</div>
         <span class="brand-name">Editor Lỏ</span>
-        <span class="brand-ver" id="verBadge">v3.0 FCP</span>
+        <span class="brand-ver" id="verBadge">v3.1 FCP</span>
       </div>
 
       <nav class="seg-nav">
@@ -1078,17 +1116,20 @@
           <span class="kbd">Ctrl K</span>
         </button>
 
-        <div class="telemetry" id="telemetryPill" title="Thông số phần cứng thời gian thực">
-          <span class="tele-item"><span class="tele-k">CPU</span><span class="tele-v" id="tCpu">--%</span></span>
-          <span class="tele-item"><span class="tele-k">GPU</span><span class="tele-v" id="tGpu">--</span></span>
-          <span class="tele-item"><span class="tele-k">RAM</span><span class="tele-v" id="tRam">--%</span></span>
+        <button class="icon-btn text-pill" id="btnHwToggle" onclick="toggleHwMetrics()" title="Xem/ẩn thông số CPU, GPU, RAM &amp; Ổ đĩa">⚡ Máy</button>
+        <div class="hw-details-wrap" id="hwDetailsWrap">
+          <div class="telemetry" id="telemetryPill" title="Thông số phần cứng thời gian thực">
+            <span class="tele-item"><span class="tele-k">CPU</span><span class="tele-v" id="tCpu">--%</span></span>
+            <span class="tele-item"><span class="tele-k">GPU</span><span class="tele-v" id="tGpu">--</span></span>
+            <span class="tele-item"><span class="tele-k">RAM</span><span class="tele-v" id="tRam">--%</span></span>
+          </div>
+          <button class="icon-btn text-pill" id="btnDisk" onclick="openDataRoot()" title="Mở Documents/CAedit_Data">-- GB</button>
         </div>
 
         <button class="icon-btn text-pill ota-btn" id="btnOtaTop" onclick="openOtaModal()" title="Cập nhật nóng 1 chạm từ GitHub (không cần cài lại)"><span class="ota-dot" id="otaDot"></span><span id="lblOtaTop">↻ Cập nhật</span></button>
-        <button class="icon-btn text-pill" id="btnDisk" onclick="openDataRoot()" title="Mở Documents/CAedit_Data">-- GB</button>
         <button class="icon-btn" id="btnThemeToggle" onclick="toggleTheme()" title="Sáng / Tối">◐</button>
         <button class="icon-btn text-pill" id="btnLangToggle" onclick="toggleLang()" title="VI / EN">VI</button>
-        <button class="icon-btn" id="btnOpenSettings" onclick="openSettings()" title="Cài đặt AI & Gemini API">⚙</button>
+        <button class="icon-btn" id="btnOpenSettings" onclick="openSettings()" title="Cài đặt AI &amp; Gemini API">⚙</button>
       </div>
     </header>
 
@@ -1255,7 +1296,7 @@
                   <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
                   <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
                 </div>
-                <div class="console" id="consoleBox">Editor Lỏ FCP v3.0 (2-Pass Director + Video Proxy + QC Gate) sẵn sàng...</div>
+                <div class="console" id="consoleBox">Editor Lỏ FCP v3.1 (2-Pass Director + Video Proxy + Face-Track 9:16 + MCP Server) sẵn sàng...</div>
               </div>
             </div>
 
@@ -1355,6 +1396,11 @@
                   <span class="pill-tag show" id="planAspectBadge">9:16</span>
                 </div>
 
+                <div class="ai-receipt-desk" id="aiReceiptDesk">
+                  <span style="color:var(--emerald);font-weight:800;">✓</span>
+                  <span id="aiReceiptDeskText">Đã kiểm tra cấu trúc timeline</span>
+                </div>
+
                 <div class="stats-grid">
                   <div class="stat-box"><div class="stat-n" id="stAroll">0</div><div class="stat-l" id="lblStAroll">Cảnh chính</div></div>
                   <div class="stat-box"><div class="stat-n" id="stBroll">0</div><div class="stat-l" id="lblStBroll">B-Roll phủ</div></div>
@@ -1362,11 +1408,19 @@
                   <div class="stat-box"><div class="stat-n" id="stSfx">0</div><div class="stat-l" id="lblStSfx">Âm thanh SFX</div></div>
                 </div>
 
+                <!-- v3.1 Visual 3-Lane Mini-Timeline (A-Roll / B-Roll / Text & SFX, click to Lock 🔒) -->
+                <div class="mini-tl" id="miniTimeline3Lane" title="Bấm trực tiếp vào từng đoạn để Khóa/Mở khóa cảnh 🔒">
+                  <div class="mini-tl-row"><span class="mini-tl-lbl">A-Roll</span><div class="mini-tl-lane" id="tlLaneA"></div></div>
+                  <div class="mini-tl-row"><span class="mini-tl-lbl">B-Roll</span><div class="mini-tl-lane" id="tlLaneB"></div></div>
+                  <div class="mini-tl-row"><span class="mini-tl-lbl">Chữ/SFX</span><div class="mini-tl-lane thin" id="tlLaneT"></div></div>
+                </div>
+
                 <div class="sb-wrap" id="storyboardList"></div>
 
                 <div style="display:flex;gap:6px;margin-top:auto;flex-wrap:wrap;">
                   <button class="btn btn-sm" id="btnToggleStoryboard" type="button" onclick="toggleStoryboardView()">Storyboard</button>
-                  <button class="btn btn-sm btn-emerald" id="btnTidyPlan" type="button" onclick="runTidyStoryboard()" title="Tự bỏ B-Roll trùng, xóa đoạn lỗi &lt;0.35s &amp; lọc cảnh đã loại">Dọn gọn (Tidy up)</button>
+                  <button class="btn btn-sm btn-emerald" id="btnTidyPlan" type="button" onclick="runTidyStoryboard()" title="Tự bỏ B-Roll trùng, xóa đoạn lỗi &lt;0.35s &amp; giữ cảnh đã khóa 🔒">Dọn gọn (Tidy up)</button>
+                  <button class="btn btn-sm" id="btnPullMcp" type="button" onclick="pullFromMcp()" title="Nạp thay đổi vừa chỉnh qua MCP Server (Antigravity/Claude/Cursor)">↻ MCP</button>
                   <button class="btn btn-sm" id="btnPasteNew" onclick="pasteFromClipboard()">Dán bản mới</button>
                   <button class="btn btn-sm" id="btnViewJson" onclick="showRawJsonEditor(true)">Xem JSON</button>
                   <button class="btn btn-sm" style="margin-left:auto;color:var(--rose);" id="btnClearJson" onclick="clearPlanJson()">Xóa</button>
@@ -1396,7 +1450,7 @@
                   <option value="none">Giữ nguyên màu gốc</option>
                 </select>
                 <select id="selVuCaptions" title="Kiểu phụ đề cho cả 16:9 ngang & 9:16 dọc">
-                  <option value="2word_auto">Chữ 2 từ IN HOA (Tự căn 9:16 &amp; 16:9)</option>
+                  <option value="2word_auto">Chữ 2 từ IN HOA / Karaoke (Tự căn 9:16 &amp; 16:9)</option>
                   <option value="2word_169">Chữ 2 từ IN HOA — 16:9 Ngang (YouTube)</option>
                   <option value="2word_916">Chữ 2 từ IN HOA — 9:16 Dọc (TikTok/Reels)</option>
                   <option value="clean_169">Phụ đề câu đầy đủ — 16:9 Ngang (YouTube)</option>
@@ -1436,17 +1490,24 @@
         </div>
       </section>
 
-      <!-- TAB 4: PRO TOOLS (7+1 Additive Workflow Tools) -->
+      <!-- TAB 4: PRO TOOLS (Categorized + MCP Server v3.1) -->
       <section id="tab-pro" class="tab-panel">
         <div class="panel" style="flex:1;">
           <div class="panel-head">
             <div class="panel-title">Công cụ Pro — Nâng cấp chất lượng &amp; tốc độ hậu kỳ</div>
-            <span style="font-size:11.5px;color:var(--muted);">Tất cả đều là tiện ích bổ sung · Không thay đổi quy trình dựng chính</span>
+            <span style="font-size:11.5px;color:var(--muted);">Gom theo nhóm gọn gàng · Không làm rối luồng dựng chính</span>
+          </div>
+
+          <div class="pro-cat-bar" id="proCatBar">
+            <button type="button" class="pro-cat-pill active" onclick="filterProCategory('all', this)">Tất cả</button>
+            <button type="button" class="pro-cat-pill" onclick="filterProCategory('audio', this)">Âm thanh &amp; SFX</button>
+            <button type="button" class="pro-cat-pill" onclick="filterProCategory('repurpose', this)">Tái chế &amp; Shorts 9:16</button>
+            <button type="button" class="pro-cat-pill" onclick="filterProCategory('auto', this)">Học gu, MCP &amp; Tự động</button>
           </div>
 
           <div class="pro-grid">
             <!-- v2.7 HERO: 1-Click Auto Chain (Skydive-Ready + Fast Batch Workflow) -->
-            <div class="pro-card chain-hero">
+            <div class="pro-card chain-hero" data-pro-cat="auto">
               <div class="inline-row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
                 <div>
                   <div class="pro-card-title">⚡ Chạy chuỗi 1 chạm (Auto Chain — Tối ưu cho người dùng &amp; Skydive)</div>
@@ -1460,17 +1521,17 @@
               <div class="chain-checks">
                 <label class="check-inline"><input type="checkbox" id="chkChainAi" checked /><span>1. Phân tích &amp; Tự động dựng AI (Gemini)</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainJudge" /><span>1b. Soi chéo Judge (Vòng 2 · B-Roll &amp; biểu cảm)</span></label>
-                <label class="check-inline"><input type="checkbox" id="chkChainTidy" checked /><span>2. Dọn gọn Storyboard (Tidy up — bỏ trùng/lỗi)</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainTidy" checked /><span>2. Dọn gọn Storyboard (Tidy up — giữ cảnh khóa 🔒)</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainCapcut" checked /><span>3. Xuất Final Cut (.fcpxml) Desktop</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainMp4" /><span>4. Xuất MP4 kèm lọc ồn &amp; -14 LUFS</span></label>
-                <label class="check-inline"><input type="checkbox" id="chkChainHl" checked /><span>5. Tách 2–3 Highlight dọc 9:16</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainHl" checked /><span>5. Tách 2–3 Highlight dọc 9:16 (Bám mặt người nói)</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainYt" checked /><span>6. Xuất Gói đăng YouTube (.txt)</span></label>
                 <label class="check-inline"><input type="checkbox" id="chkChainXml" checked /><span>7. Xuất Timeline .XML (DaVinci / Premiere)</span></label>
               </div>
               <div class="pro-out" id="proOutChain"></div>
             </div>
 
-            <div class="pro-card">
+            <div class="pro-card" data-pro-cat="audio">
               <div class="pro-card-title">1. Làm sạch giọng &amp; Chuẩn âm YouTube (-14 LUFS)</div>
               <div class="pro-card-desc">Tự lọc dải trầm ù gió/máy sấy (&lt;80Hz), nén đều giọng nói giữa các clip và cân âm lượng chuẩn -14 LUFS (chống vỡ tiếng).</div>
               <label class="check-inline">
@@ -1483,17 +1544,17 @@
               <div class="pro-out" id="proOutVoiceClean"></div>
             </div>
 
-            <div class="pro-card">
+            <div class="pro-card" data-pro-cat="auto">
               <div class="pro-card-title">2. Từ điển riêng cho Whisper &amp; AI</div>
               <div class="pro-card-desc">Ghi các tên sản phẩm, mã máy hoặc thuật ngữ hay bị nghe nhầm (cách nhau bởi dấu phẩy). Tự lưu cố định &amp; nạp vào cả Whisper lẫn Đạo diễn AI.</div>
-              <textarea id="inpWhisperDict" style="min-height:66px;font-size:12px;" placeholder="Ví dụ: Sony ZV-1, S-Log3, gimbal, balayage, keratin, Final Cut Pro Pro..."></textarea>
+              <textarea id="inpWhisperDict" style="min-height:66px;font-size:12px;" placeholder="Ví dụ: Sony ZV-1, S-Log3, gimbal, balayage, keratin, Final Cut Pro..."></textarea>
               <div class="inline-row" style="justify-content:space-between;">
                 <span style="font-size:11px;color:var(--muted);" id="lblDictStatus">Chưa lưu từ điển</span>
                 <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="saveWhisperDict()">Lưu từ điển</button>
               </div>
             </div>
 
-            <div class="pro-card">
+            <div class="pro-card" data-pro-cat="audio">
               <div class="pro-card-title">3. Beat-Sync Auto Cut (Cắt khớp nhịp nhạc)</div>
               <div class="pro-card-desc">Chọn 1 bài nhạc nền (MP3/WAV/M4A) — app tự dò BPM &amp; phách mạnh rồi xếp B-Roll mượt nhất khớp đúng nhịp trống (hợp Recap, cưới hỏi, Salon).</div>
               <div class="inline-row">
@@ -1515,7 +1576,7 @@
               <div class="pro-out" id="proOutBeatSync"></div>
             </div>
 
-            <div class="pro-card">
+            <div class="pro-card" data-pro-cat="auto">
               <div class="pro-card-title">4. Học ngược từ file .fcpxml Final Cut bạn tự sửa tay</div>
               <div class="pro-card-desc">Trong Final Cut Pro chọn File → Export XML... (.fcpxml) sau khi tự sửa xong, rồi nạp vào đây để AI học gu cắt dựng của bạn.</div>
               <div class="inline-row">
@@ -1531,9 +1592,9 @@
               <div class="pro-out" id="proOutLearn"></div>
             </div>
 
-            <div class="pro-card">
-              <div class="pro-card-title">5. Quay 1 lần → Tách Highlight (16:9 ra 9:16)</div>
-              <div class="pro-card-desc">Tự nhặt 2–3 đoạn đắt giá nhất (30–60s) từ kịch bản video dài đang nạp ở tab Studio và chuyển sẵn sang khung dọc 9:16 an toàn cho TikTok/Reels.</div>
+            <div class="pro-card" data-pro-cat="repurpose">
+              <div class="pro-card-title">5. Quay 1 lần → Tách Highlight 9:16 (Bám mặt người nói)</div>
+              <div class="pro-card-desc">Tự nhặt 2–3 đoạn đắt giá nhất (30–60s) từ video dài, dùng nhận diện khuôn mặt OpenCV tự căn khung dọc 9:16 bám người nói mượt mà.</div>
               <div class="inline-row">
                 <select id="selHlCount" style="width:120px;">
                   <option value="2">2 Highlight</option>
@@ -1549,7 +1610,7 @@
               <div id="proHlList" style="display:flex;flex-direction:column;gap:5px;"></div>
             </div>
 
-            <div class="pro-card">
+            <div class="pro-card" data-pro-cat="repurpose">
               <div class="pro-card-title">6. Gói đăng YouTube (Chapters + Tiêu đề + Mô tả)</div>
               <div class="pro-card-desc">Tạo mốc thời gian chia chương 00:00 chuẩn theo timeline thực tế sau khi đã cắt lỗi, kèm 5 gợi ý tiêu đề, mô tả &amp; hashtag.</div>
               <div class="inline-row">
@@ -1560,7 +1621,7 @@
               <div class="pro-out" id="proOutYoutube"></div>
             </div>
 
-            <div class="pro-card">
+            <div class="pro-card" data-pro-cat="audio">
               <div class="pro-card-title">7. Đồng bộ 2 góc máy &amp; mic rời theo sóng âm</div>
               <div class="pro-card-desc">So sóng âm giữa góc máy chính và máy quay phụ / file thu âm rời để tính chính xác độ lệch từng mili-giây trước khi ghép.</div>
               <div class="inline-row">
@@ -1575,7 +1636,7 @@
               <div class="pro-out" id="proOutSync"></div>
             </div>
 
-            <div class="pro-card">
+            <div class="pro-card" data-pro-cat="repurpose">
               <div class="pro-card-title">8. Xuất timeline .XML (DaVinci Resolve / Premiere Pro)</div>
               <div class="pro-card-desc">Xuất kịch bản cắt dựng hiện tại ở tab Studio sang định dạng XML chuẩn để mang qua DaVinci Resolve hoặc Premiere kéo màu chuyên sâu.</div>
               <div class="inline-row">
@@ -1586,7 +1647,7 @@
             </div>
 
             <!-- 9. Smart Peak-Aligned SFX Library & External Packs -> Final Cut Lane -2 (v2.9) -->
-            <div class="pro-card" style="grid-column: 1 / -1;">
+            <div class="pro-card" data-pro-cat="audio" style="grid-column: 1 / -1;">
               <div class="pro-card-title">9. Kho SFX cá nhân, Gói mở rộng (.zip) &amp; Canh đỉnh sóng âm (Final Cut Lane -2)</div>
               <div class="pro-card-desc">Tự tách tiếng rời theo khoảng lặng (&ge;360ms), chống trùng SHA-256, đo đỉnh peak và <strong>gắn file WAV thật trực tiếp lên Lane -2 (audioRole=effects) trong Final Cut Pro</strong> (cùng trộn SFX khi Xuất MP4). Thả gói <code>.zip</code> SFX rời vào thư mục <strong>SFX_Packs</strong> để dùng ngay.</div>
               <label class="check-inline">
@@ -1601,6 +1662,17 @@
                 <span style="font-size:11.5px;color:var(--muted);" id="lblSfxLibStats">Đang kiểm tra kho SFX...</span>
               </div>
               <div class="pro-out" id="proOutSfxLib"></div>
+            </div>
+
+            <!-- 10. Lightweight Local MCP Server (v3.1) -->
+            <div class="pro-card" data-pro-cat="auto" style="grid-column: 1 / -1;">
+              <div class="pro-card-title">10. MCP Server cục bộ cho Antigravity / Claude Code / Cursor (v3.1)</div>
+              <div class="pro-card-desc">Cho phép AI Agent bên ngoài đọc trực tiếp timeline đang dựng, khóa/mở khóa cảnh, cắt tỉa từng đoạn và chạy QC Gate mà không cần copy/paste JSON thủ công.</div>
+              <div class="inline-row" style="flex-wrap:wrap;gap:6px;">
+                <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proCopyMcpConfig()">Copy cấu hình MCP (JSON)</button>
+                <button class="btn btn-sm btn-emerald" type="button" onclick="pullFromMcp()">↻ Nạp thay đổi từ MCP về Studio</button>
+              </div>
+              <div class="pro-out" id="proOutMcp"></div>
             </div>
           </div>
         </div>
@@ -1685,7 +1757,7 @@
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this)closeSettings()">
     <div class="modal-card">
       <div class="panel-head">
-        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ FCP v3.0</div>
+        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ FCP v3.1</div>
         <button class="icon-btn" onclick="closeSettings()">✕</button>
       </div>
 
@@ -2042,6 +2114,7 @@
         const st = countPlanStats(state.validPlan);
         $('planProjName').textContent = state.validPlan.project_name || 'CAedit_Project';
         if (state.storyboardOpen) renderStoryboardCards();
+        renderVisualMiniTimeline();
         $('planAspectBadge').textContent = state.validPlan.project_aspect_ratio || '9:16';
         $('stAroll').textContent = st.aroll;
         $('stBroll').textContent = st.broll;
@@ -3175,6 +3248,154 @@
       if (state.storyboardOpen) renderStoryboardCards();
     }
 
+    function toggleHwMetrics() {
+      const wrap = $('hwDetailsWrap');
+      if (!wrap) return;
+      const open = wrap.classList.toggle('open');
+      const btn = $('btnHwToggle');
+      if (btn) btn.style.borderColor = open ? 'var(--accent)' : '';
+    }
+
+    function filterProCategory(cat, btnEl) {
+      document.querySelectorAll('#proCatBar .pro-cat-pill').forEach((b) => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      document.querySelectorAll('#tab-pro .pro-card[data-pro-cat]').forEach((card) => {
+        const c = card.getAttribute('data-pro-cat') || 'auto';
+        card.style.display = (cat === 'all' || c === cat) ? '' : 'none';
+      });
+    }
+
+    function syncPlanToMcpSilent() {
+      if (!hasApi() || !window.pywebview.api.sync_active_plan_for_mcp) return;
+      const raw = $('jsonInput') ? $('jsonInput').value : '';
+      if (raw && raw.trim().startsWith('{')) {
+        window.pywebview.api.sync_active_plan_for_mcp(raw).catch(() => {});
+      }
+    }
+
+    async function proCopyMcpConfig() {
+      if (!hasApi() || !window.pywebview.api.get_mcp_config) return toast('Chức năng MCP cần chạy trên app Desktop.');
+      const r = await window.pywebview.api.get_mcp_config();
+      const box = $('proOutMcp');
+      if (r && r.ok) {
+        if (box) { box.textContent = r.config_json; box.classList.add('show'); }
+        try { await navigator.clipboard.writeText(r.config_json); toast('Đã copy cấu hình MCP cho Antigravity / Claude / Cursor!'); }
+        catch (_) { toast('Đã hiển thị cấu hình MCP bên dưới.'); }
+      } else {
+        toast((r && r.error) || 'Không tạo được cấu hình MCP.');
+      }
+    }
+
+    async function pullFromMcp() {
+      if (!hasApi() || !window.pywebview.api.read_active_plan_from_mcp) return;
+      const r = await window.pywebview.api.read_active_plan_from_mcp();
+      if (r && r.ok && r.plan_json) {
+        $('jsonInput').value = r.plan_json;
+        state.validPlan = extractValidPlan(r.plan_json);
+        state.rawEditor = false;
+        renderRightCenter();
+        refreshButtons();
+        toast(`Đã nạp bản chỉnh sửa từ MCP (${r.project_name})!`);
+      } else {
+        toast((r && r.error) || 'Chưa có bản chỉnh sửa nào từ MCP.');
+      }
+    }
+
+    function renderVisualMiniTimeline() {
+      const laneA = $('tlLaneA'), laneB = $('tlLaneB'), laneT = $('tlLaneT');
+      const recBox = $('aiReceiptDesk'), recTxt = $('aiReceiptDeskText');
+      const plan = state.validPlan;
+      if (!laneA || !laneB || !laneT || !plan || !plan.timeline) return;
+
+      const vsegs = plan.timeline.video_segments || [];
+      const tsegs = plan.timeline.text_segments || [];
+      const sfxs = plan.timeline.sfx_events || [];
+
+      let totalMs = 0;
+      let lockedCnt = 0;
+      let aCnt = 0, bCnt = 0;
+      vsegs.forEach((s) => {
+        if (s.locked) lockedCnt++;
+        const spd = Math.max(0.25, Number(s.speed) || 1.0);
+        const dur = Math.max(350, Math.round(((Number(s.out_ms) || 0) - (Number(s.in_ms) || 0)) / spd));
+        const end = (Number(s.timeline_start_ms) || 0) + dur;
+        if (end > totalMs) totalMs = end;
+        if ((s.track || 'a_roll') === 'b_roll') bCnt++; else aCnt++;
+      });
+      if (totalMs <= 0) totalMs = 1000;
+
+      if (recBox && recTxt) {
+        const parts = [
+          `${(totalMs / 1000).toFixed(1)}s`,
+          `${aCnt} cảnh chính`,
+          bCnt ? `${bCnt} B-Roll phủ` : null,
+          tsegs.length ? `${tsegs.length} phụ đề` : null,
+          sfxs.length ? `${sfxs.length} SFX` : null,
+          lockedCnt ? `${lockedCnt} cảnh khóa 🔒` : null,
+        ].filter(Boolean);
+        recTxt.textContent = `Tóm tắt dựng: ${parts.join(' · ')}`;
+        recBox.classList.add('show');
+      }
+
+      laneA.innerHTML = '';
+      laneB.innerHTML = '';
+      laneT.innerHTML = '';
+
+      vsegs.forEach((seg, idx) => {
+        const isB = (seg.track || 'a_roll') === 'b_roll';
+        const spd = Math.max(0.25, Number(seg.speed) || 1.0);
+        const st = Math.max(0, Number(seg.timeline_start_ms) || 0);
+        const dur = Math.max(350, Math.round(((Number(seg.out_ms) || 0) - (Number(seg.in_ms) || 0)) / spd));
+        const leftPct = Math.min(99, (st / totalMs) * 100);
+        const widthPct = Math.max(1.8, Math.min(100 - leftPct, (dur / totalMs) * 100));
+        const fn = String(seg.file_path || '').split(/[\\/]/).pop() || `#${idx + 1}`;
+        const blk = document.createElement('div');
+        blk.className = `mini-tl-blk ${isB ? 'broll' : 'aroll'} ${seg.locked ? 'locked' : ''}`;
+        blk.style.left = `${leftPct.toFixed(2)}%`;
+        blk.style.width = `${widthPct.toFixed(2)}%`;
+        blk.title = `${isB ? 'B-Roll' : 'A-Roll'} #${idx + 1}: ${fn} (${(dur / 1000).toFixed(1)}s)${seg.locked ? ' [ĐÃ KHÓA 🔒]' : ' — Bấm để khóa/mở khóa'}`;
+        blk.textContent = `${seg.locked ? '🔒' : ''}${fn}`;
+        blk.onclick = () => toggleStoryboardLock(idx);
+        (isB ? laneB : laneA).appendChild(blk);
+      });
+
+      tsegs.forEach((ts) => {
+        const st = Math.max(0, Number(ts.start_ms || ts.timeline_start_ms) || 0);
+        const ed = Math.max(st + 400, Number(ts.end_ms) || (st + 1200));
+        const leftPct = Math.min(99, (st / totalMs) * 100);
+        const widthPct = Math.max(1.2, Math.min(100 - leftPct, ((ed - st) / totalMs) * 100));
+        const tk = document.createElement('div');
+        tk.className = 'mini-tl-tick';
+        tk.style.left = `${leftPct.toFixed(2)}%`;
+        tk.style.width = `${widthPct.toFixed(2)}%`;
+        tk.title = `Chữ: ${ts.text || ''}`;
+        laneT.appendChild(tk);
+      });
+
+      sfxs.forEach((sx) => {
+        const st = Math.max(0, Number(sx.start_ms || sx.timeline_start_ms) || 0);
+        const leftPct = Math.min(99, (st / totalMs) * 100);
+        const tk = document.createElement('div');
+        tk.className = 'mini-tl-tick sfx';
+        tk.style.left = `${leftPct.toFixed(2)}%`;
+        tk.style.width = '4px';
+        tk.title = `SFX: ${sx.sfx || sx.type || 'sfx'}`;
+        laneT.appendChild(tk);
+      });
+    }
+
+    function toggleStoryboardLock(idx) {
+      if (!state.validPlan || !state.validPlan.timeline) return;
+      const seg = (state.validPlan.timeline.video_segments || [])[idx];
+      if (!seg) return;
+      seg.locked = !seg.locked;
+      $('jsonInput').value = JSON.stringify(state.validPlan, null, 2);
+      state.validPlan = extractValidPlan($('jsonInput').value);
+      syncPlanToMcpSilent();
+      renderRightCenter();
+      toast(seg.locked ? `🔒 Đã khóa cảnh #${idx + 1} (Tidy up & MCP sẽ giữ nguyên).` : `🔓 Đã mở khóa cảnh #${idx + 1}.`);
+    }
+
     function renderStoryboardCards() {
       const box = $('storyboardList');
       if (!box) return;
@@ -3192,19 +3413,25 @@
         card.innerHTML = `
           <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
             <span class="sb-tag ${isB ? 'broll' : 'aroll'}">${isB ? 'B-Roll' : 'A-Roll'}</span>
-            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;" title="${escapeHtml(fn)}">${escapeHtml(fn)}</span>
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;" title="${escapeHtml(fn)}">${seg.locked ? '🔒 ' : ''}${escapeHtml(fn)}</span>
             <span style="color:var(--muted);font-size:10.5px;white-space:nowrap;">@${st}s · ${dur}s</span>
           </div>
-          <button class="btn btn-sm" style="padding:2px 6px;font-size:10.5px;" type="button" onclick="removeStoryboardSegment(${idx})" title="Xóa cảnh này">✕</button>`;
+          <div style="display:flex;gap:4px;">
+            <button class="btn btn-sm sb-lock-btn ${seg.locked ? 'locked' : ''}" type="button" onclick="toggleStoryboardLock(${idx})" title="Khóa/Mở khóa cảnh">${seg.locked ? '🔒' : '🔓'}</button>
+            <button class="btn btn-sm" style="padding:2px 6px;font-size:10.5px;" type="button" onclick="removeStoryboardSegment(${idx})" title="Xóa cảnh này">✕</button>
+          </div>`;
         box.appendChild(card);
       });
     }
 
     function removeStoryboardSegment(idx) {
       if (!state.validPlan || !state.validPlan.timeline) return;
+      const seg = (state.validPlan.timeline.video_segments || [])[idx];
+      if (seg && seg.locked) return toast('Cảnh đang khóa 🔒 — hãy mở khóa trước khi xóa.');
       state.validPlan.timeline.video_segments.splice(idx, 1);
       $('jsonInput').value = JSON.stringify(state.validPlan, null, 2);
       state.validPlan = extractValidPlan($('jsonInput').value);
+      syncPlanToMcpSilent();
       renderRightCenter();
       toast('Đã bỏ cảnh khỏi Storyboard.');
     }
