@@ -1,6 +1,6 @@
 {
-  "version": "3.3.0",
+  "version": "3.3.1",
   "released": "2026-12-25",
   "channel": "stable",
-  "notes": "Editor Lo Desktop v3.3.0: Bo sung 4 nang cap hau ky tu AIEV (0 token AI): (1) Loc mo thua tieng Viet (tu dem a/o/um, noi vap, quay dup repeat-take), (2) Cong Auto-QC truoc khi xuat (chong cut chu 2 mep, lech FPS/VFR, khoang lang Hook, sua nhanh 1 cham), (3) Loc Giong Studio 5 buoc (80Hz + FFT Denoise + EQ 180Hz/3.2kHz + Vocal Compressor + 2-pass -14 LUFS), (4) To mau Tu khoa Karaoke + Bo cuc Key Layout (Main Key tren / Sub Key duoi)."
+  "notes": "Editor Lo Desktop v3.3.1: Sua 4 loi thuc chien tu bai test render MP4 that: (1) Chuyen phu de MP4 sang chuan .ASS toa do tuyet doi -> KeyMain (tren 10%), KeySub (giua duoi) va Karaoke Keyword Highlight khong bao gio de chu, (2) Dong bo hoan toan in_ms/out_ms giua Auto-QC va bo render, (3) Tu dong tinh dung tong thoi luong & noi tiep tung canh KeySub, (4) Viet hoa dau cau sau khi cat tu dem & tranh to nham so don 1 chu so."
 }

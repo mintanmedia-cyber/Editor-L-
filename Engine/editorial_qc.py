@@ -131,6 +131,8 @@ def clean_vietnamese_fillers_text(text: str) -> Tuple[str, List[Dict[str, str]]]
 
     cleaned = " ".join(out_words).strip()
     cleaned = re.sub(r"\s+([,\.!?])", r"\1", cleaned)
+    if cleaned and removed:
+        cleaned = cleaned[0].upper() + cleaned[1:]
     return cleaned, removed
 
 
@@ -374,23 +376,25 @@ def _resolve_clip_path(seg: Dict[str, Any], source_dir: str) -> Optional[Path]:
 
 
 def _seg_times(seg: Dict[str, Any]) -> Tuple[float, float, float]:
-    s_in = seg.get("source_start")
-    if s_in is None:
-        s_in = float(seg.get("source_start_ms") or seg.get("in_ms") or 0) / 1000.0
+    if seg.get("in_ms") is not None:
+        s_in = float(seg.get("in_ms")) / 1000.0
+    elif seg.get("source_start_ms") is not None:
+        s_in = float(seg.get("source_start_ms")) / 1000.0
     else:
-        s_in = float(s_in)
-    s_out = seg.get("source_end")
-    if s_out is None:
-        if seg.get("source_end_ms") is not None:
-            s_out = float(seg.get("source_end_ms")) / 1000.0
-        elif seg.get("duration") is not None:
-            s_out = s_in + float(seg.get("duration"))
-        elif seg.get("duration_ms") is not None:
-            s_out = s_in + float(seg.get("duration_ms")) / 1000.0
-        else:
-            s_out = s_in
+        s_in = float(seg.get("source_start") or 0.0)
+
+    if seg.get("out_ms") is not None:
+        s_out = float(seg.get("out_ms")) / 1000.0
+    elif seg.get("source_end_ms") is not None:
+        s_out = float(seg.get("source_end_ms")) / 1000.0
+    elif seg.get("source_end") is not None:
+        s_out = float(seg.get("source_end"))
+    elif seg.get("duration_ms") is not None:
+        s_out = s_in + float(seg.get("duration_ms")) / 1000.0
+    elif seg.get("duration") is not None:
+        s_out = s_in + float(seg.get("duration"))
     else:
-        s_out = float(s_out)
+        s_out = s_in
     dur = max(0.0, s_out - s_in)
     return s_in, s_out, dur
 
@@ -671,23 +675,29 @@ def auto_fix_timeline_qc(plan: Dict[str, Any], source_dir: str = "") -> Tuple[Di
                 if 0 <= si < len(arolls) and not arolls[si].get("locked"):
                     seg = arolls[si]
                     if hit.get("edge") == "start":
-                        if "source_start" in seg:
-                            seg["source_start"] = max(0.0, round(float(seg["source_start"]) - 0.065, 3))
+                        if "in_ms" in seg:
+                            seg["in_ms"] = max(0, int(seg["in_ms"]) - 65)
                         elif "source_start_ms" in seg:
                             seg["source_start_ms"] = max(0, int(seg["source_start_ms"]) - 65)
+                        elif "source_start" in seg:
+                            seg["source_start"] = max(0.0, round(float(seg["source_start"]) - 0.065, 3))
                         padded += 1
                     elif hit.get("edge") == "end":
-                        if "source_end" in seg:
-                            seg["source_end"] = round(float(seg["source_end"]) + 0.065, 3)
+                        if "out_ms" in seg:
+                            seg["out_ms"] = int(seg["out_ms"]) + 65
                         elif "source_end_ms" in seg:
                             seg["source_end_ms"] = int(seg["source_end_ms"]) + 65
+                        elif "source_end" in seg:
+                            seg["source_end"] = round(float(seg["source_end"]) + 0.065, 3)
                         padded += 1
         if chk.get("id") == "hook-dead-air" and chk.get("status") == "warn" and arolls and not arolls[0].get("locked"):
             h = arolls[0]
-            if "source_start" in h:
-                h["source_start"] = round(float(h["source_start"]) + 0.35, 3)
+            if "in_ms" in h:
+                h["in_ms"] = int(h["in_ms"]) + 350
             elif "source_start_ms" in h:
                 h["source_start_ms"] = int(h["source_start_ms"]) + 350
+            elif "source_start" in h:
+                h["source_start"] = round(float(h["source_start"]) + 0.35, 3)
             fixes_applied.append("Cắt 0.35s khoảng lặng đầu Hook")
 
     if padded:
@@ -754,10 +764,10 @@ VI_POWER_KEYWORDS = {
     "bí quyết", "quan trọng", "miễn phí", "sự thật", "cảnh báo", "sai lầm",
     "duy nhất", "tuyệt đối", "lưu ngay", "đỉnh", "siêu", "cực kỳ", "bất ngờ",
     "đắt giá", "miễn", "tốt nhất", "nhanh nhất", "tiết kiệm", "giảm giá",
-    "chốt", "lưu ý", "đặc biệt", "nguyên nhân", "cách làm", "mẹo", "review",
+    "chốt", "lưu ý", "đặc biệt", "nguyên nhân", "cách làm", "mẹo", "review", "ẩn mình",
 }
 
-_NUM_TOKEN_RE = re.compile(r"^\d+([.,]\d+)?(%|k|tr|triệu|nghìn|đ|vnd|s|giây|phút|h|gb|mb|fps|x|\+)?$", re.IGNORECASE)
+_NUM_TOKEN_RE = re.compile(r"^(?:\d{2,}([.,]\d+)?|\d+([.,]\d+)?(%|k|tr|triệu|nghìn|đ|vnd|s|giây|phút|h|gb|mb|fps|x|\+))$", re.IGNORECASE)
 _ACRONYM_RE = re.compile(r"^[A-Z0-9]{2,6}$")
 
 
@@ -818,14 +828,21 @@ def enrich_karaoke_keywords_and_key_layout(
                 kw_total += len(kws)
 
     if enable_key_layout:
-        # Compute total timeline duration
-        total_dur_ms = 0
-        for seg in (tl.get("video_segments") or []):
-            if not isinstance(seg, dict):
-                continue
-            ts_ms = int(seg.get("timeline_start_ms") or round(float(seg.get("timeline_start") or 0) * 1000))
+        arolls = [s for s in (tl.get("video_segments") or []) if isinstance(s, dict) and str(s.get("track") or "a_roll") == "a_roll"]
+        # Compute accurate sequential A-roll start & total timeline duration
+        aroll_spans: List[Tuple[float, float, Dict[str, Any]]] = []
+        cursor_s = 0.0
+        for seg in arolls:
             _, _, dur_s = _seg_times(seg)
-            total_dur_ms = max(total_dur_ms, ts_ms + int(round(dur_s * 1000)))
+            dur_s = max(0.4, dur_s)
+            explicit_st = seg.get("timeline_start")
+            if explicit_st is None and seg.get("timeline_start_ms") is not None:
+                explicit_st = float(seg.get("timeline_start_ms")) / 1000.0
+            st_s = float(explicit_st) if explicit_st is not None else cursor_s
+            aroll_spans.append((st_s, dur_s, seg))
+            cursor_s = max(cursor_s + dur_s, st_s + dur_s)
+
+        total_dur_ms = int(round(cursor_s * 1000))
         if total_dur_ms <= 0:
             total_dur_ms = max(
                 [int(t.get("end_ms") or round((float(t.get("start") or 0) + float(t.get("duration") or 2)) * 1000)) for t in base_texts]
@@ -834,7 +851,6 @@ def enrich_karaoke_keywords_and_key_layout(
 
         derived_main = str(main_key or "").strip()
         if not derived_main:
-            # Auto-derive crisp Main Key from project_name or first hook caption
             if base_texts:
                 first_words = str(base_texts[0].get("text") or "").split()[:6]
                 derived_main = " ".join(first_words).upper()
@@ -848,35 +864,54 @@ def enrich_karaoke_keywords_and_key_layout(
             "start": 0.0,
             "duration": round(total_dur_ms / 1000.0, 2),
             "start_ms": 0,
+            "duration_ms": total_dur_ms,
             "end_ms": total_dur_ms,
             "position_y": 0.74,  # CapCut normalized top band (~13% from top)
             "highlight_color": "#FFD60A",
             "_auto_key_layout": True,
         }]
 
-        # Derive 3-4 synced Sub Keys evenly across timeline sections
-        arolls = [s for s in (tl.get("video_segments") or []) if isinstance(s, dict) and str(s.get("track") or "a_roll") == "a_roll"]
-        sub_sources = arolls[:4] if len(arolls) >= 2 else base_texts[:4]
-        for idx, item in enumerate(sub_sources):
-            st_s = float(item.get("timeline_start") or item.get("start") or (float(item.get("timeline_start_ms") or item.get("start_ms") or 0) / 1000.0))
-            _, _, dur_s = _seg_times(item)
-            if dur_s <= 0:
-                dur_s = float(item.get("duration") or 3.0)
-            raw_lbl = str(item.get("note") or item.get("transcript") or item.get("text") or "").strip()
-            if not raw_lbl:
-                continue
-            short_sub = " ".join(raw_lbl.split()[:6])
-            key_items.append({
-                "text": f"#{idx + 1} · {short_sub}",
-                "role": "key_sub",
-                "archetype": "key_sub",
-                "start": round(st_s, 2),
-                "duration": round(max(1.5, min(dur_s, 6.0)), 2),
-                "start_ms": int(round(st_s * 1000)),
-                "end_ms": int(round((st_s + max(1.5, min(dur_s, 6.0))) * 1000)),
-                "position_y": -0.42,  # Lower band neatly above captions
-                "_auto_key_layout": True,
-            })
+        # Derive non-overlapping synced Sub Keys across timeline sections
+        if aroll_spans:
+            for idx, (st_s, dur_s, item) in enumerate(aroll_spans[:4]):
+                raw_lbl = str(item.get("note") or item.get("transcript") or item.get("text") or "").strip()
+                if not raw_lbl:
+                    continue
+                short_sub = " ".join(raw_lbl.split()[:6])
+                sub_dur = round(max(1.0, min(dur_s - 0.05, 6.0)), 2)
+                key_items.append({
+                    "text": f"#{idx + 1} · {short_sub}",
+                    "role": "key_sub",
+                    "archetype": "key_sub",
+                    "start": round(st_s, 2),
+                    "duration": sub_dur,
+                    "start_ms": int(round(st_s * 1000)),
+                    "duration_ms": int(round(sub_dur * 1000)),
+                    "end_ms": int(round((st_s + sub_dur) * 1000)),
+                    "position_y": -0.42,  # Lower band neatly above captions
+                    "_auto_key_layout": True,
+                })
+        else:
+            for idx, item in enumerate(base_texts[:4]):
+                st_s = float(item.get("start") or (float(item.get("start_ms") or 0) / 1000.0))
+                dur_s = float(item.get("duration") or (float(item.get("duration_ms") or 2500) / 1000.0))
+                raw_lbl = str(item.get("text") or "").strip()
+                if not raw_lbl:
+                    continue
+                short_sub = " ".join(raw_lbl.split()[:6])
+                sub_dur = round(max(1.0, min(dur_s, 5.0)), 2)
+                key_items.append({
+                    "text": f"#{idx + 1} · {short_sub}",
+                    "role": "key_sub",
+                    "archetype": "key_sub",
+                    "start": round(st_s, 2),
+                    "duration": sub_dur,
+                    "start_ms": int(round(st_s * 1000)),
+                    "duration_ms": int(round(sub_dur * 1000)),
+                    "end_ms": int(round((st_s + sub_dur) * 1000)),
+                    "position_y": -0.42,
+                    "_auto_key_layout": True,
+                })
 
         tl["text_segments"] = key_items + base_texts
     else:

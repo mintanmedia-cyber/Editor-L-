@@ -198,8 +198,25 @@ def render_plan_to_mp4(
             if not src.is_file():
                 log("WARN", f"Bỏ qua segment #{idx} (không thấy file: {src})")
                 continue
-            in_s = max(0.0, float(seg.get("in_ms", 0)) / 1000.0)
-            out_s = float(seg.get("out_ms", 0)) / 1000.0
+            if seg.get("in_ms") is not None:
+                in_s = max(0.0, float(seg.get("in_ms")) / 1000.0)
+            elif seg.get("source_start_ms") is not None:
+                in_s = max(0.0, float(seg.get("source_start_ms")) / 1000.0)
+            else:
+                in_s = max(0.0, float(seg.get("source_start") or 0.0))
+
+            if seg.get("out_ms") is not None:
+                out_s = float(seg.get("out_ms")) / 1000.0
+            elif seg.get("source_end_ms") is not None:
+                out_s = float(seg.get("source_end_ms")) / 1000.0
+            elif seg.get("source_end") is not None:
+                out_s = float(seg.get("source_end"))
+            elif seg.get("duration_ms") is not None:
+                out_s = in_s + float(seg.get("duration_ms")) / 1000.0
+            elif seg.get("duration") is not None:
+                out_s = in_s + float(seg.get("duration"))
+            else:
+                out_s = in_s + 2.0
             dur_s = max(0.25, out_s - in_s)
             speed = max(0.25, min(4.0, float(seg.get("speed") or 1.0)))
 
@@ -355,30 +372,45 @@ def render_plan_to_mp4(
             except Exception as _sfx_exc:
                 log("SFX", f"Bỏ qua trộn SFX MP4 ({_sfx_exc})")
 
-        # Build aligned master SRT from text_segments (output timeline offsets + v3.3 Keyword Highlight & Key Layout)
+        # Build aligned master ASS from text_segments (non-overlapping KeyMain top / KeySub mid / Caption bottom + Keyword Highlight)
         try:
             from editorial_qc import extract_vietnamese_keywords
         except Exception:
             extract_vietnamese_keywords = None
 
-        def _apply_kw_highlight(raw_text: str, explicit_kws: Any = None) -> str:
+        def _fmt_ass_time(sec: float) -> str:
+            sec = max(0.0, float(sec))
+            hh = int(sec // 3600)
+            mm = int((sec % 3600) // 60)
+            ss = int(sec % 60)
+            cs = int(round((sec - int(sec)) * 100))
+            if cs >= 100:
+                cs = 99
+            return f"{hh}:{mm:02d}:{ss:02d}.{cs:02d}"
+
+        def _ass_escape(s: str) -> str:
+            return str(s or "").replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\n", "\\N")
+
+        def _apply_kw_highlight_ass(raw_text: str, explicit_kws: Any = None) -> str:
+            esc = _ass_escape(raw_text)
             kws = list(explicit_kws) if isinstance(explicit_kws, list) and explicit_kws else (
                 extract_vietnamese_keywords(raw_text) if extract_vietnamese_keywords else []
             )
-            res = raw_text
+            res = esc
             for kw in kws[:2]:
                 k = str(kw or "").strip()
                 if not k:
                     continue
                 res = re.sub(
                     rf"(?i)\b({re.escape(k)})\b",
-                    r'<font color="#FFD60A">\1</font>',
+                    r"{\\c&H000AD6FF&}\1{\\c&H00FFFFFF&}",
                     res,
                     count=1,
                 )
             return res
 
-        srt_entries: List[Tuple[float, float, str]] = []
+        # Each entry: (start_s, end_s, style_name, ass_text)
+        ass_entries: List[Tuple[float, float, str, str]] = []
         for ts in tsegs:
             txt = str(ts.get("text") or "").strip()
             if not txt:
@@ -390,52 +422,64 @@ def render_plan_to_mp4(
             dur_s = min(dur_s, max(0.3, out_cursor_s - st_s))
             role = str(ts.get("role") or ts.get("archetype") or "").lower()
             if role == "key_main":
-                srt_entries.append((st_s, st_s + dur_s, '{\\an8}<font color="#FFD60A">' + txt.upper() + "</font>"))
+                ass_entries.append((st_s, st_s + dur_s, "KeyMain", _ass_escape(txt.upper())))
             elif role == "key_sub":
-                srt_entries.append((st_s, st_s + dur_s, '{\\an2}<font color="#64D2FF">' + txt + "</font>"))
+                ass_entries.append((st_s, st_s + dur_s, "KeySub", _ass_escape(txt)))
             elif is_2word:
                 for t0, t1, ck in _chunk_2word_upper(txt, st_s, dur_s):
-                    srt_entries.append((t0, t1, _apply_kw_highlight(ck, ts.get("keywords"))))
+                    ass_entries.append((t0, t1, "Caption", _apply_kw_highlight_ass(ck, ts.get("keywords"))))
             else:
-                srt_entries.append((st_s, st_s + dur_s, _apply_kw_highlight(txt, ts.get("keywords"))))
+                ass_entries.append((st_s, st_s + dur_s, "Caption", _apply_kw_highlight_ass(txt, ts.get("keywords"))))
 
-        srt_entries.sort(key=lambda x: x[0])
+        ass_entries.sort(key=lambda x: x[0])
 
-        # Hard Rule #1: Subtitles burned LAST in filter chain
-        if srt_entries and caption_style != "none":
-            log("PHASE", f"video-use FFmpeg · Đốt phụ đề lớp cuối ({len(srt_entries)} dòng, MarginV={margin_v})")
-            srt_path = output_mp4.with_suffix(".srt")
-            srt_lines: List[str] = []
-            for i, (t0, t1, txt) in enumerate(srt_entries, 1):
-                srt_lines.extend([str(i), f"{_fmt_srt_time(t0)} --> {_fmt_srt_time(t1)}", txt, ""])
-            srt_path.write_text("\r\n".join(srt_lines), encoding="utf-8")
+        # Hard Rule #1: Subtitles burned LAST in filter chain (with exact pixel PlayResX/PlayResY -> ZERO overlap!)
+        if ass_entries and caption_style != "none":
+            log("PHASE", f"video-use FFmpeg · Đốt phụ đề ASS chuẩn vị trí ({len(ass_entries)} dòng, {w}x{h})")
+            ass_path = output_mp4.with_suffix(".ass")
+            is_port = h > w
+            cap_fs = int(round(w * 0.056)) if is_port else int(round(h * 0.060))
+            km_fs = int(round(w * 0.044)) if is_port else int(round(h * 0.046))
+            ks_fs = int(round(w * 0.036)) if is_port else int(round(h * 0.038))
+            cap_mv = int(round(h * 0.19)) if is_port else int(round(h * 0.08))
+            ks_mv = int(round(h * 0.30)) if is_port else int(round(h * 0.17))
+            km_mv = int(round(h * 0.095)) if is_port else int(round(h * 0.06))
+            side_m = int(round(w * 0.07))
 
             _c_mode = str(os.environ.get("EDITORLO_TEXT_CONTRAST") or "high_box").strip().lower()
-            if _c_mode == "high_box":
-                # BorderStyle=3 renders a clean semi-opaque dark box behind subtitles so text NEVER blends into background
-                force_style = (
-                    f"FontName=Arial,FontSize={sub_size},Bold=1,"
-                    f"PrimaryColour=&H00FFFFFF,OutlineColour=&H40000000,BackColour=&H40000000,"
-                    f"BorderStyle=3,Outline=4,Shadow=0,Alignment=2,MarginV={margin_v}"
-                )
-            elif _c_mode == "strong_outline":
-                force_style = (
-                    f"FontName=Arial,FontSize={sub_size},Bold=1,"
-                    f"PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BackColour=&H80000000,"
-                    f"BorderStyle=1,Outline=3,Shadow=2,Alignment=2,MarginV={margin_v}"
-                )
-            else:
-                force_style = (
-                    f"FontName=Arial,FontSize={sub_size},Bold=1,"
-                    f"PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BackColour=&H00000000,"
-                    f"BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV={margin_v}"
-                )
-            esc_srt = _escape_ffmpeg_sub_path(srt_path)
+            border_style = 3 if _c_mode == "high_box" else 1
+            out_w = 14 if border_style == 3 else 4
+            back_col = "&H55090B10" if border_style == 3 else "&H80000000"
+            out_col = "&H55090B10" if border_style == 3 else "&H00000000"
+
+            ass_lines = [
+                "[Script Info]",
+                "ScriptType: v4.00+",
+                f"PlayResX: {w}",
+                f"PlayResY: {h}",
+                "WrapStyle: 2",
+                "ScaledBorderAndShadow: yes",
+                "",
+                "[V4+ Styles]",
+                "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+                f"Style: Caption,DejaVu Sans,{cap_fs},&H00FFFFFF,&H000000FF,{out_col},{back_col},-1,0,0,0,100,100,0,0,{border_style},{out_w},0,2,{side_m},{side_m},{cap_mv},1",
+                f"Style: KeyMain,DejaVu Sans,{km_fs},&H000AD6FF,&H000000FF,&H55090B10,&H55090B10,-1,0,0,0,100,100,0,0,3,14,0,8,{side_m},{side_m},{km_mv},1",
+                f"Style: KeySub,DejaVu Sans,{ks_fs},&H00FFD264,&H000000FF,&H660A1424,&H660A1424,-1,0,0,0,100,100,0,0,3,11,0,2,{side_m},{side_m},{ks_mv},1",
+                "",
+                "[Events]",
+                "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+            ]
+            for t0, t1, st_name, a_txt in ass_entries:
+                layer = 2 if st_name == "KeyMain" else (1 if st_name == "KeySub" else 0)
+                ass_lines.append(f"Dialogue: {layer},{_fmt_ass_time(t0)},{_fmt_ass_time(t1)},{st_name},,0,0,0,,{a_txt}")
+            ass_path.write_text("\n".join(ass_lines) + "\n", encoding="utf-8")
+
+            esc_ass = _escape_ffmpeg_sub_path(ass_path)
             subprocess.run(
                 [
                     ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
                     "-i", str(base_mp4),
-                    "-vf", f"subtitles='{esc_srt}':force_style='{force_style}'",
+                    "-vf", f"ass='{esc_ass}'",
                     "-c:v", "libx264", "-crf", "18", "-preset", "veryfast",
                     "-c:a", "copy", "-movflags", "+faststart",
                     str(output_mp4),

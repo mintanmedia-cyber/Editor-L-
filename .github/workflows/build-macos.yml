@@ -37,7 +37,7 @@ jobs:
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             v="${GITHUB_REF_NAME#v}"
           else
-            v="3.3.0"
+            v="3.3.1"
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
@@ -100,7 +100,7 @@ jobs:
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             v="${GITHUB_REF_NAME#v}"
           else
-            v="3.3.0"
+            v="3.3.1"
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
