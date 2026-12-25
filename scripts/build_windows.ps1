@@ -1,7 +1,7 @@
 # Build All-in-One Windows 1-Click Installer (x64 or Native ARM64)
 # Bundles: CAedit.exe (with CAedit.ico) + Embedded Python + AI libs + FFmpeg + llama-server.exe + Oswald & iCiel Panton + WebView2/VC++ bootstrappers
 param(
-    [string]$Version = "3.1.1",
+    [string]$Version = "3.2.0",
     [ValidateSet("x64", "arm64")]
     [string]$Arch = "x64",
     [string]$PrebuiltGuiDir = ""

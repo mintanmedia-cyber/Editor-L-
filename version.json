@@ -1,6 +1,6 @@
 {
-  "version": "3.1.1",
+  "version": "3.2.0",
   "released": "2026-12-25",
   "channel": "stable",
-  "notes": "Editor Lo Desktop v3.1.1: Nang cap dong bo giao dien Apple Pro / Linear Studio (den Graphite sach sau, vien sieu manh, thanh kinh mo frosted glass, nut chinh trang tinh khiet, bo het o mau loang roi mat, dong bo ca che do Sang & Toi) tren nen loi v3.1 (OpenCV Scene/Face-Reframe, Breath VAD, Karaoke, Scene Lock, MCP Server)."
+  "notes": "Editor Lo Desktop v3.2.0: Dai tu toan bo kien truc bo cuc sang kieu Studio chuyen nghiep (Linear + Final Cut Pro + Figma): Sidebar Rail trai 212px, Topbar 50px thanh thoat voi thanh Ra lenh nhanh o giua, San khau trung tam rong rai (Footage Strip + Timeline 3 lan + Storyboard + Dock Xuat gon gang), Inspector phai tinh gon co ngan Tuy chon nang cao gap mac dinh va cong tac gat macOS/iOS muot ma."
 }

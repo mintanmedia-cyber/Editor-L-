@@ -34,7 +34,7 @@ jobs:
           if ("${{ github.ref }}" -like "refs/tags/v*") {
             $v = "${{ github.ref_name }}".TrimStart("v")
           } else {
-            $v = "3.1.1"
+            $v = "3.2.0"
           }
           echo "version=$v" >> $env:GITHUB_OUTPUT
 
@@ -93,7 +93,7 @@ jobs:
           if ("${{ github.ref }}" -like "refs/tags/v*") {
             $v = "${{ github.ref_name }}".TrimStart("v")
           } else {
-            $v = "3.1.1"
+            $v = "3.2.0"
           }
           echo "version=$v" >> $env:GITHUB_OUTPUT
 

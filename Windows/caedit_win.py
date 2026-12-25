@@ -30,7 +30,7 @@ import traceback
 from typing import Any, Dict, List, Optional
 import webbrowser
 
-APP_VERSION = "3.1.1"
+APP_VERSION = "3.2.0"
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 
