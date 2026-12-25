@@ -36,6 +36,8 @@ QWEN_ALIGNER_MODEL_REPO = "mlx-community/Qwen3-ForcedAligner-0.6B-8bit"
 _asr_lock = threading.Lock()
 _asr_model_cache: Optional[object] = None
 _aligner_model_cache: Optional[object] = None
+_asr_cuda_disabled: bool = False
+_asr_active_device: str = "cpu"
 
 
 def unload_asr_models() -> None:
@@ -553,31 +555,56 @@ def transcribe_in_memory_mlx(
         if load_stt_model is None:
             # Cross-platform Windows / CPU / CUDA fallback using faster-whisper with word_timestamps=True
             try:
+                import gc as _gc
+                import os as _os
+                import sys as _sys
                 from faster_whisper import WhisperModel  # type: ignore
                 from platform_compat import get_models_dir
                 w_dir = get_models_dir() / "whisper"
                 w_dir.mkdir(parents=True, exist_ok=True)
-                global _asr_model_cache
-                if _asr_model_cache is None:
-                    import os as _os
+                global _asr_model_cache, _asr_cuda_disabled, _asr_active_device
+
+                def _probe_windows_cuda_dlls() -> Tuple[bool, str]:
+                    """Verify CUDA 12 runtime DLLs BEFORE instantiating a CUDA WhisperModel (prevents CTranslate2 lazy-load hang!)."""
+                    if _sys.platform != "win32":
+                        return True, ""
+                    import ctypes as _ct
+                    # Register bundled nvidia wheel DLL dirs if present in site-packages
+                    for sp in list(_sys.path):
+                        if not sp:
+                            continue
+                        for sub in ("nvidia/cublas/bin", "nvidia/cudnn/bin", "nvidia/cuda_runtime/bin"):
+                            cand = Path(sp) / sub
+                            if cand.is_dir():
+                                try:
+                                    _os.add_dll_directory(str(cand))
+                                except Exception:
+                                    pass
+                    for dll_name in ("cublas64_12.dll", "cublasLt64_12.dll"):
+                        try:
+                            _ct.WinDLL(dll_name)
+                        except OSError:
+                            return False, f"Không thấy {dll_name} (CUDA 12 runtime)"
+                    return True, ""
+
+                def _load_faster_whisper(force_cpu: bool = False) -> Tuple[Any, str]:
+                    global _asr_cuda_disabled
                     import ctranslate2 as _ct2  # type: ignore
                     w_threads = max(4, (_os.cpu_count() or 8) - 2)
-                    # Auto-select supported compute_type (Windows Native ARM64 ctranslate2 only supports float32/default, not int8!)
                     _use_cuda = False
-                    try:
-                        _use_cuda = int(_ct2.get_cuda_device_count()) > 0
-                    except Exception:
-                        _use_cuda = False
-                    _dev = "cuda" if _use_cuda else "cpu"
-                    try:
-                        _supported_ct = set(_ct2.get_supported_compute_types(_dev))
-                    except Exception:
-                        _supported_ct = {"float32"}
-                    _preferred = ["int8_float16", "float16", "int8", "float32"] if _use_cuda else ["int8", "float32"]
-                    _compute_type = next((ct for ct in _preferred if ct in _supported_ct), "default")
+                    if not force_cpu and not _asr_cuda_disabled:
+                        try:
+                            _use_cuda = int(_ct2.get_cuda_device_count()) > 0
+                        except Exception:
+                            _use_cuda = False
+                        if _use_cuda:
+                            dll_ok, dll_reason = _probe_windows_cuda_dlls()
+                            if not dll_ok:
+                                _asr_cuda_disabled = True
+                                _use_cuda = False
+                                print(f"[Whisper] {dll_reason} -> tự chuyển sang CPU nhanh (model=small, int8, threads={w_threads})", flush=True)
 
-                    def _init_whisper(local_only: bool) -> Any:
-                        # Try CUDA first if present, then seamlessly fall back to CPU if cublas/cudnn is missing on Windows x64
+                    def _init_whisper(local_only: bool) -> Tuple[Any, str, str, str]:
                         dev_order = [("cuda", ["int8_float16", "float16", "int8", "float32"]), ("cpu", ["int8", "float32"])] if _use_cuda else [("cpu", ["int8", "float32"])]
                         last_err: Optional[Exception] = None
                         for dev_name, prefs in dev_order:
@@ -592,10 +619,8 @@ def transcribe_in_memory_mlx(
                                     if _req_sz in ("tiny", "base", "small", "medium", "large-v3-turbo"):
                                         _w_model = _req_sz
                                     else:
-                                        # CPU-fast default: 'small' (~460MB, 6x faster on Ryzen/Intel CPU, strong Vietnamese!)
-                                        # CUDA GPU uses full 'large-v3-turbo'
                                         _w_model = "large-v3-turbo" if dev_name == "cuda" else "small"
-                                    return WhisperModel(
+                                    mdl = WhisperModel(
                                         _w_model,
                                         device=dev_name,
                                         compute_type=ct,
@@ -603,9 +628,10 @@ def transcribe_in_memory_mlx(
                                         download_root=str(w_dir),
                                         local_files_only=local_only,
                                     )
+                                    return mdl, dev_name, ct, _w_model
                                 except Exception as e:
                                     msg = str(e).lower()
-                                    if "compute type" in msg or (dev_name == "cuda" and ("cublas" in msg or "cudnn" in msg or "cuda" in msg)):
+                                    if "compute type" in msg or (dev_name == "cuda" and ("cublas" in msg or "cudnn" in msg or "cuda" in msg or "dll" in msg)):
                                         last_err = e
                                         continue
                                     raise
@@ -614,47 +640,73 @@ def transcribe_in_memory_mlx(
                         raise RuntimeError("Failed to initialize WhisperModel")
 
                     try:
-                        print(f"[Whisper] Loading faster-whisper (local cache, device={_dev}, compute={_compute_type}, threads={w_threads})...", flush=True)
-                        _asr_model_cache = _init_whisper(local_only=True)
+                        mdl, dev_used, ct_used, sz_used = _init_whisper(local_only=True)
+                        print(f"[Whisper] Loaded faster-whisper (local cache, model={sz_used}, device={dev_used}, compute={ct_used}, threads={w_threads})", flush=True)
+                        return mdl, dev_used
                     except Exception:
                         print("[PHASE] 1/2 Đang tải model giọng nói Whisper lần đầu...", flush=True)
-                        print(f"[Whisper] Downloading faster-whisper model (first-time setup, device={_dev}, compute={_compute_type})...", flush=True)
-                        _asr_model_cache = _init_whisper(local_only=False)
+                        print(f"[Whisper] Downloading faster-whisper model (first-time setup, device={'cuda' if _use_cuda else 'cpu'}, threads={w_threads})...", flush=True)
+                        mdl, dev_used, ct_used, sz_used = _init_whisper(local_only=False)
+                        print(f"[Whisper] Ready faster-whisper (model={sz_used}, device={dev_used}, compute={ct_used})", flush=True)
                         print("[PHASE] 1/2 Quét & đánh giá chất lượng cảnh", flush=True)
-                # Keep initial_prompt strictly to clean folder/topic keywords (never conversational boilerplate
-                # like "Xin chào mọi người..." which triggers Whisper's Vietnamese YouTube subscribe hallucination loop!)
-                print(f"[Whisper] Transcribing {filename} (lang={whisper_lang or 'auto'}) with word-level timestamps...", flush=True)
-                w_segs, _ = _asr_model_cache.transcribe(  # type: ignore[attr-defined]
-                    pcm,
-                    language=whisper_lang,
-                    initial_prompt=clean_hint or sys_prompt or None,
-                    word_timestamps=True,
-                    vad_filter=True,
-                    vad_parameters={"min_silence_duration_ms": 300},
-                    condition_on_previous_text=False,
-                    hallucination_silence_threshold=1.5,
-                )
-                for seg in w_segs:
-                    seg_words = list(getattr(seg, "words", None) or [])
-                    if seg_words:
-                        last_wi = len(seg_words) - 1
-                        for wi, w in enumerate(seg_words):
-                            wt = str(getattr(w, "word", "") or "").strip()
-                            if wt:
-                                words.append({
-                                    "word": wt,
-                                    "start": float(getattr(w, "start", 0.0)),
-                                    "end": float(getattr(w, "end", 0.0)),
-                                    "seg_end": (wi == last_wi),
-                                })
+                        return mdl, dev_used
+
+                def _run_transcribe_once(mdl: Any) -> Tuple[List[dict], List[Tuple[int, int, str]]]:
+                    local_words: List[dict] = []
+                    local_fb: List[Tuple[int, int, str]] = []
+                    w_segs, _ = mdl.transcribe(  # type: ignore[attr-defined]
+                        pcm,
+                        language=whisper_lang,
+                        initial_prompt=clean_hint or sys_prompt or None,
+                        word_timestamps=True,
+                        vad_filter=True,
+                        vad_parameters={"min_silence_duration_ms": 300},
+                        condition_on_previous_text=False,
+                        hallucination_silence_threshold=1.5,
+                    )
+                    for seg in w_segs:
+                        seg_words = list(getattr(seg, "words", None) or [])
+                        if seg_words:
+                            last_wi = len(seg_words) - 1
+                            for wi, w in enumerate(seg_words):
+                                wt = str(getattr(w, "word", "") or "").strip()
+                                if wt:
+                                    local_words.append({
+                                        "word": wt,
+                                        "start": float(getattr(w, "start", 0.0)),
+                                        "end": float(getattr(w, "end", 0.0)),
+                                        "seg_end": (wi == last_wi),
+                                    })
+                        else:
+                            st_txt = str(getattr(seg, "text", "") or "").strip()
+                            if st_txt:
+                                local_fb.append((
+                                    int(round(float(getattr(seg, "start", 0.0)) * 1000)),
+                                    int(round(float(getattr(seg, "end", 0.0)) * 1000)),
+                                    st_txt,
+                                ))
+                    return local_words, local_fb
+
+                if _asr_model_cache is None:
+                    _asr_model_cache, _asr_active_device = _load_faster_whisper(force_cpu=False)
+
+                print(f"[Whisper] Transcribing {filename} (lang={whisper_lang or 'auto'}, device={_asr_active_device}) with word-level timestamps...", flush=True)
+                try:
+                    w_out, fb_out = _run_transcribe_once(_asr_model_cache)
+                except Exception as run_exc:
+                    err_low = str(run_exc).lower()
+                    is_cuda_err = (_asr_active_device == "cuda") or any(k in err_low for k in ("cublas", "cudnn", "cuda", "dll", "out of memory"))
+                    if is_cuda_err and not _asr_cuda_disabled:
+                        print(f"[Whisper] Lỗi CUDA/DLL ({run_exc}) -> hủy cache CUDA, tự chuyển sang CPU (int8) và chạy lại {filename}...", flush=True)
+                        _asr_model_cache = None
+                        _asr_cuda_disabled = True
+                        _gc.collect()
+                        _asr_model_cache, _asr_active_device = _load_faster_whisper(force_cpu=True)
+                        w_out, fb_out = _run_transcribe_once(_asr_model_cache)
                     else:
-                        st_txt = str(getattr(seg, "text", "") or "").strip()
-                        if st_txt:
-                            fallback_texts.append((
-                                int(round(float(getattr(seg, "start", 0.0)) * 1000)),
-                                int(round(float(getattr(seg, "end", 0.0)) * 1000)),
-                                st_txt,
-                            ))
+                        raise
+                words.extend(w_out)
+                fallback_texts.extend(fb_out)
             except Exception as exc:
                 raise RuntimeError(
                     f"Không tìm thấy MLX-Audio (macOS) hoặc faster-whisper (Windows): {exc}"

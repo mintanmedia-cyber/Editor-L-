@@ -1,7 +1,7 @@
 {
-  "version": "3.3.1-fcp",
+  "version": "3.3.2-fcp",
   "edition": "finalcut_macos",
   "released": "2026-12-25",
   "channel": "stable",
-  "notes": "Editor Lo FCP v3.3.1: Sua 4 loi thuc chien tu bai test render that: ASS Key Layout chong de chu, dong bo in_ms/out_ms Auto-QC, noi tiep KeySub, viet hoa dau cau & loc tu khoa chuan tieng Viet."
+  "notes": "Editor Lo FCP v3.3.2: Dong bo ban va chong treo Whisper (pre-flight CUDA DLL & CPU fallback)."
 }
