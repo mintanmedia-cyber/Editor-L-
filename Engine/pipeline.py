@@ -526,10 +526,22 @@ def run_pipeline(
             usable = it["prep"]["usable"]  # type: ignore
             if meta.color_space == "LOG" and meta.log_profile:
                 detected_log_profiles.add(str(meta.log_profile))
+            speech_dicts = [s.to_dict() for s in it["speech_segs"]]  # type: ignore
+            detected_shots: List[Dict[str, int]] = []
+            try:
+                from vad_and_scenes import apply_auto_editor_breath_margins, detect_scene_cuts_opencv
+                speech_dicts = apply_auto_editor_breath_margins(speech_dicts, total_dur_ms=int(getattr(meta, "duration_ms", 0) or 0))
+                if int(getattr(meta, "duration_ms", 0) or 0) >= 30_000:
+                    detected_shots = detect_scene_cuts_opencv(str(getattr(meta, "file_path", "") or ""))
+                    if detected_shots:
+                        log("SceneCut", f"{meta.filename}: detected {len(detected_shots)} distinct shots")
+            except Exception:
+                pass
             clips.append({
                 "metadata": meta.to_dict(),
                 "roll_type": it["roll_type"],
-                "speech_segments": [s.to_dict() for s in it["speech_segs"]],  # type: ignore
+                "speech_segments": speech_dicts,
+                "detected_shots_ms": detected_shots,
                 "silent_action_demos": it["silent_demos"],
                 "live_demo_windows_ms": it.get("live_demo_windows") or [],
                 "asmr_peaks_ms": it.get("asmr_peaks") or [],

@@ -574,6 +574,11 @@ def build_capcut_project(
     # Wherever the owner moves during Repack / B-Roll Snap / WordSync / Polish, its SFX travels
     # WITH IT at exact 0ms offset — ZERO drift, ZERO ghost duplicates, and ZERO deleted SFX!
     text_segments_spec = timeline.get("text_segments", [])
+    try:
+        from vad_and_scenes import expand_karaoke_text_segments
+        text_segments_spec = expand_karaoke_text_segments(text_segments_spec)
+    except Exception:
+        pass
     motion_overlays_spec = timeline.get("motion_overlays", []) or []
     raw_sfx_spec = list(timeline.get("sfx_events", []) or [])
     standalone_sfx_spec: List[Dict[str, Any]] = []
@@ -909,9 +914,11 @@ def build_capcut_project(
         seg["enable_color_correct_adjust"] = False
         clip_scale = float(seg_spec.get("scale", 1.0) or 1.0)
         clip_scale = max(0.5, min(2.0, clip_scale))
+        reframe_tx = float(seg_spec.get("transform_x") or 0.0)
+        reframe_tx = max(-0.45, min(0.45, reframe_tx))
         seg["clip"]["flip"] = {"vertical": False, "horizontal": False}
         seg["clip"]["scale"] = {"x": clip_scale, "y": clip_scale}
-        seg["clip"]["transform"] = {"x": 0.0, "y": 0.0}
+        seg["clip"]["transform"] = {"x": reframe_tx, "y": 0.0}
         seg["clip"]["alpha"] = 1.0
         # Purposeful Cinematic Camera Keyframes (Zoom In/Out, Pan Left/Right, Tilt Up/Down — verified CapCut v193 schema!)
         # Director AI has full creative control over `motion_feel`; never spam robotic keyframes on every cut!
@@ -926,7 +933,7 @@ def build_capcut_project(
             )
             seg["common_keyframes"] = kfs
             seg["clip"]["scale"] = {"x": eff_scale, "y": eff_scale}
-            seg["clip"]["transform"] = {"x": init_tx, "y": init_ty}
+            seg["clip"]["transform"] = {"x": round(max(-0.45, min(0.45, init_tx + reframe_tx)), 4), "y": init_ty}
             zoom_clips_count += 1
         else:
             seg["common_keyframes"] = []

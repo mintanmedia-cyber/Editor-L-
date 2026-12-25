@@ -1,6 +1,6 @@
 {
-  "version": "3.0.0",
+  "version": "3.1.0",
   "released": "2026-12-25",
   "channel": "stable",
-  "notes": "Editor Lo Desktop v3.0 (Chang 1 + Chang 2): (1) Sua model Gemini that (Pro > Flash > Flash-Lite, loai bo ten ao gay 404); (2) Pass 1 Shot Logger nhanh tren toi da 6 Contact Sheet (co cache); (3) Phase 2 Video Proxy 480p tu nen bang FFmpeg gui Gemini File API de AI xem chuyen dong va nghe thoai that; (4) Visual Judge V2 co hinh + Shot Log va QC Gate tu kep moc cat an toan, giu mat Hook 2.5s va tach lop chu de nhau."
+  "notes": "Editor Lo Desktop v3.1: (1) Auto-Editor Breath Margins (160ms/180ms) + OpenCV Shot Boundary Detection; (2) Face-Tracked 9:16 Auto-Reframe bang OpenCV Haar Cascade; (3) Word-level Karaoke Captions (2-4 tu/nhom, highlight tu dang noi); (4) Khoa canh (Scene Lock) bao ve khoi Tidy Up, QC Gate va MCP; (5) MCP Server thuan Python stdlib cho Claude Desktop / Cursor / Antigravity; (6) Giao dien Smart UI/UX (3-Lane Mini-Timeline, AI Edit Receipt, Pro Tools 4-pill Filter, Topbar gon, giu nguyen bang mau goc)."
 }
