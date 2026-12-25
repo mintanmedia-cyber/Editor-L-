@@ -6,7 +6,7 @@
   <title>CAedit Studio — AI Auto-Editor for CapCut Desktop</title>
   <style>
     /* =====================================================================
-       Editor Lo Desktop v3.2.0 - Apple Pro / Linear Studio Design System
+       Editor Lo Desktop v3.3.0 - Apple Pro / Linear Studio Design System
        ===================================================================== */
     :root {
       --bg: #09090B;
@@ -1120,7 +1120,7 @@
       <div class="brand">
         <div class="brand-mark">EL</div>
         <span class="brand-name">Editor Lỏ</span>
-        <span class="brand-ver" id="verBadge">v3.2</span>
+        <span class="brand-ver" id="verBadge">v3.3</span>
       </div>
 
       <nav class="seg-nav">
@@ -1284,7 +1284,8 @@
                     <div style="display:flex;align-items:center;gap:6px;">
                       <span class="pill-tag show" id="planAspectBadge">9:16</span>
                       <button class="btn btn-sm" id="btnToggleStoryboard" type="button" onclick="toggleStoryboardView()">Storyboard</button>
-                      <button class="btn btn-sm" id="btnTidyPlan" type="button" onclick="runTidyStoryboard()" title="Bỏ B-Roll trùng, xóa lỗi &lt;0.35s &amp; giữ cảnh khóa 🔒">✨ Dọn gọn</button>
+                      <button class="btn btn-sm" id="btnTidyPlan" type="button" onclick="runTidyStoryboard()" title="Dọn B-Roll trùng, lọc mỡ thừa tiếng Việt &amp; tô từ khóa">✨ Dọn gọn</button>
+                      <button class="btn btn-sm" id="btnRunAutoQc" type="button" onclick="runAutoQcCheck()" title="Kiểm định Auto-QC: cụt chữ, mỡ thừa tiếng Việt, FPS &amp; khoảng lặng Hook">✓ Auto-QC</button>
                       <button class="btn btn-sm" id="btnPullMcp" type="button" onclick="pullFromMcp()" title="Nạp thay đổi từ MCP">↻ MCP</button>
                     </div>
                   </div>
@@ -1292,6 +1293,17 @@
                   <div class="ai-receipt-desk" id="aiReceiptDesk">
                     <span style="width:6px;height:6px;border-radius:99px;background:var(--emerald);flex-shrink:0;"></span>
                     <span id="aiReceiptDeskText">Đã kiểm tra cấu trúc timeline</span>
+                  </div>
+
+                  <div id="qcResultBar" style="display:none;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-size:11.5px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                      <span id="qcSummaryText" style="font-weight:650;color:var(--ink);">Auto-QC</span>
+                      <div style="display:flex;gap:6px;">
+                        <button class="btn btn-sm btn-cta" id="btnAutoFixQc" type="button" onclick="runAutoQcFix()" style="display:none;padding:3px 10px;font-size:11px;">Sửa nhanh</button>
+                        <button class="link-btn" type="button" onclick="document.getElementById('qcResultBar').style.display='none'">Ẩn</button>
+                      </div>
+                    </div>
+                    <div id="qcChecksList" style="display:flex;flex-direction:column;gap:4px;color:var(--muted);"></div>
                   </div>
 
                   <!-- Sleek Horizontal Metrics Strip -->
@@ -1363,7 +1375,7 @@
                 <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
                 <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
               </div>
-              <div class="console" id="consoleBox">Editor Lỏ v3.2 Studio sẵn sàng...</div>
+              <div class="console" id="consoleBox">Editor Lỏ v3.3 Studio sẵn sàng...</div>
             </div>
           </div>
 
@@ -1488,6 +1500,14 @@
                       <option value="custom">SFX: Tùy chọn bên dưới</option>
                     </select>
                     <input type="text" id="inpCustomSfx" style="display:none;" oninput="saveStylePrefs()" placeholder="Vd: pop, ding, swish..." />
+                    <label class="check-inline" style="margin-top:4px;">
+                      <input type="checkbox" id="chkKeyLayout" onchange="applyDesktopKeyLayout()" />
+                      <span style="font-size:11.5px;">Key Layout (Tiêu đề trên + Ý phụ dưới)</span>
+                    </label>
+                    <div class="inline-row" id="keyLayoutRow" style="display:none;">
+                      <input type="text" id="inpMainKey" placeholder="Main Key dải trên (để trống = AI tự đặt)..." />
+                      <button class="btn btn-sm" type="button" id="btnApplyKeyLayout" onclick="applyDesktopKeyLayout()">Áp dụng</button>
+                    </div>
                   </div>
 
                   <div class="v22-box" style="padding-top:8px;border-top:1px solid var(--border);">
@@ -1581,8 +1601,8 @@
             </div>
 
             <div class="pro-card" data-pro-cat="audio">
-              <div class="pro-card-title">1. Làm sạch giọng &amp; Chuẩn âm YouTube (-14 LUFS)</div>
-              <div class="pro-card-desc">Tự lọc dải trầm ù gió/máy sấy (&lt;80Hz), nén đều giọng nói giữa các clip và cân âm lượng chuẩn -14 LUFS (chống vỡ tiếng).</div>
+              <div class="pro-card-title">1. Lọc Giọng Studio 5 bước &amp; Chuẩn âm (-14 LUFS)</div>
+              <div class="pro-card-desc">Chuỗi Broadcast 5 tầng (Highpass 80Hz + FFT Denoise nhẹ + EQ ấm 180Hz / rõ giọng 3.2kHz + Vocal Compressor + 2-pass -14 LUFS), giữ nguyên hình gốc không re-encode.</div>
               <label class="check-inline">
                 <input type="checkbox" id="chkProVoiceClean" onchange="saveProVoicePrefs()" />
                 <span>Tự áp dụng lọc ồn &amp; -14 LUFS khi bấm <strong>Xuất MP4</strong></span>
@@ -3502,6 +3522,75 @@
         toast(r.summary);
       } else {
         toast((r && r.error) || 'Không dọn gọn được Storyboard.');
+      }
+    }
+
+    function renderDesktopQcBar(qc) {
+      const bar = $('qcResultBar');
+      const sum = $('qcSummaryText');
+      const lst = $('qcChecksList');
+      const fixBtn = $('btnAutoFixQc');
+      if (!bar || !sum || !lst || !qc) return;
+      bar.style.display = 'flex';
+      const sc = Number(qc.score || 0);
+      const col = sc >= 90 ? 'var(--emerald)' : (sc >= 75 ? '#ffd60a' : 'var(--rose)');
+      sum.innerHTML = `<span style="color:${col};">●</span> ${escapeHtml(qc.summary_vi || ('Auto-QC ' + sc + '/100'))}`;
+      if (fixBtn) fixBtn.style.display = (qc.fixable_count > 0) ? 'inline-flex' : 'none';
+      lst.innerHTML = (qc.checks || []).map((c) => {
+        const ic = c.status === 'pass' ? '<span style="color:var(--emerald);">✓</span>' : '<span style="color:#ffd60a;">!</span>';
+        return `<div>${ic} <strong style="color:var(--ink-2);">${escapeHtml(c.label)}:</strong> ${escapeHtml(c.detail)}</div>`;
+      }).join('');
+    }
+
+    async function runAutoQcCheck() {
+      if (!hasApi()) return toast('Chức năng Auto-QC chạy trong ứng dụng Desktop.');
+      const raw = $('jsonInput').value;
+      if (!raw || !raw.trim()) return toast('Chưa có kịch bản JSON để kiểm tra Auto-QC.');
+      const btn = $('btnRunAutoQc');
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang soi...'; }
+      try {
+        const r = await window.pywebview.api.run_auto_qc(raw);
+        if (r && r.ok) {
+          renderDesktopQcBar(r);
+          toast(r.summary_vi || 'Hoàn tất kiểm tra Auto-QC');
+        } else {
+          toast((r && r.error) || 'Không chạy được Auto-QC.');
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '✓ Auto-QC'; }
+      }
+    }
+
+    async function runAutoQcFix() {
+      if (!hasApi()) return;
+      const raw = $('jsonInput').value;
+      const r = await window.pywebview.api.auto_fix_qc_and_dead_weight(raw);
+      if (r && r.ok) {
+        $('jsonInput').value = r.plan_json;
+        state.validPlan = extractValidPlan(r.plan_json);
+        renderRightCenter();
+        if (r.qc) renderDesktopQcBar(r.qc);
+        toast(r.summary || 'Đã sửa tự động các lỗi QC!');
+      } else {
+        toast((r && r.error) || 'Không sửa tự động được.');
+      }
+    }
+
+    async function applyDesktopKeyLayout() {
+      const chk = $('chkKeyLayout');
+      const row = $('keyLayoutRow');
+      const on = Boolean(chk && chk.checked);
+      if (row) row.style.display = on ? 'flex' : 'none';
+      if (!hasApi()) return;
+      const raw = $('jsonInput').value;
+      if (!raw || !raw.trim()) return;
+      const mainKey = ($('inpMainKey') && $('inpMainKey').value) || '';
+      const r = await window.pywebview.api.apply_key_layout_and_keywords(raw, on, mainKey);
+      if (r && r.ok) {
+        $('jsonInput').value = r.plan_json;
+        state.validPlan = extractValidPlan(r.plan_json);
+        renderRightCenter();
+        toast(r.summary);
       }
     }
 

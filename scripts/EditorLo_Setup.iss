@@ -2,7 +2,7 @@
 ; Auto-installs: CAedit app + embedded Python AI + FFmpeg + llama-server.exe + Oswald & iCiel Panton fonts + WebView2 & VC++ Runtime
 
 #ifndef AppVersion
-  #define AppVersion "3.2.0"
+  #define AppVersion "3.3.0"
 #endif
 
 #ifndef AppArch

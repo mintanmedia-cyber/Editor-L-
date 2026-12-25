@@ -1,6 +1,6 @@
 {
-  "version": "3.2.0",
+  "version": "3.3.0",
   "released": "2026-12-25",
   "channel": "stable",
-  "notes": "Editor Lo Desktop v3.2.0: Dai tu toan bo kien truc bo cuc sang kieu Studio chuyen nghiep (Linear + Final Cut Pro + Figma): Sidebar Rail trai 212px, Topbar 50px thanh thoat voi thanh Ra lenh nhanh o giua, San khau trung tam rong rai (Footage Strip + Timeline 3 lan + Storyboard + Dock Xuat gon gang), Inspector phai tinh gon co ngan Tuy chon nang cao gap mac dinh va cong tac gat macOS/iOS muot ma."
+  "notes": "Editor Lo Desktop v3.3.0: Bo sung 4 nang cap hau ky tu AIEV (0 token AI): (1) Loc mo thua tieng Viet (tu dem a/o/um, noi vap, quay dup repeat-take), (2) Cong Auto-QC truoc khi xuat (chong cut chu 2 mep, lech FPS/VFR, khoang lang Hook, sua nhanh 1 cham), (3) Loc Giong Studio 5 buoc (80Hz + FFT Denoise + EQ 180Hz/3.2kHz + Vocal Compressor + 2-pass -14 LUFS), (4) To mau Tu khoa Karaoke + Bo cuc Key Layout (Main Key tren / Sub Key duoi)."
 }
