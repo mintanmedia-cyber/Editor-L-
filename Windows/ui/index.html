@@ -1189,7 +1189,7 @@
               <div class="v22-box">
                 <div class="field-hdr" style="margin-bottom:0;">
                   <span class="field-lbl">Chữ chống chìm, Font macOS / FCP &amp; Âm thanh (SFX)</span>
-                  <button class="link-btn" type="button" id="btnScanFonts" onclick="scanFinal Cut ProFonts()">↻ Quét font macOS / FCP</button>
+                  <button class="link-btn" type="button" id="btnScanFonts" onclick="scanFcpFonts()">↻ Quét font macOS / FCP</button>
                 </div>
                 <div class="v22-grid">
                   <select id="selTextContrast" onchange="saveStylePrefs()" title="Kiểu hiển thị chống chìm chữ vào nền">
@@ -1270,7 +1270,7 @@
           <div class="panel">
             <div class="panel-head">
               <div class="panel-title"><span class="step-badge">02</span><span id="lblCol2">Đạo diễn AI &amp; Xuất Final Cut Pro</span></div>
-              <button class="link-btn" onclick="launchFinal Cut Pro()" id="btnQuickLaunchFinal Cut Pro">Mở Final Cut Pro ↗</button>
+              <button class="link-btn" onclick="launchFcp()" id="btnQuickLaunchFcp">Mở Final Cut Pro ↗</button>
             </div>
 
             <!-- 3-Way Segmented Director Mode -->
@@ -1406,9 +1406,9 @@
                 <button class="btn btn-sm" id="btnOpenProjectMd" onclick="openProjectMd()" title="Mở ghi chú phiên làm việc">Ghi chú</button>
               </div>
               <div style="display:flex;gap:6px;align-items:center;">
-                <button class="btn btn-emerald grow" id="btnExportCapcut" onclick="exportFinal Cut Pro()" disabled>Xuất Final Cut (.fcpxml)</button>
+                <button class="btn btn-emerald grow" id="btnExportCapcut" onclick="exportFcp()" disabled>Xuất Final Cut (.fcpxml)</button>
                 <button class="btn" id="btnExportMp4" onclick="exportMp4VideoUse()" disabled title="Xuất MP4 chuẩn video-use (30ms fade, nối lossless, phụ đề đốt cuối)">Xuất MP4</button>
-                <button class="btn" id="btnOpenCapcutDone" onclick="launchFinal Cut Pro()" style="display:none;">Mở Final Cut Pro ↗</button>
+                <button class="btn" id="btnOpenCapcutDone" onclick="launchFcp()" style="display:none;">Mở Final Cut Pro ↗</button>
                 <button class="btn" id="btnOpenMp4Done" onclick="openLastMp4()" style="display:none;">Mở MP4 ↗</button>
               </div>
             </div>
@@ -1428,8 +1428,8 @@
             <div class="panel-title" id="lblDraftsTitle">Dự án Final Cut Pro (.fcpxml) gần đây</div>
             <div class="inline-row">
               <button class="btn btn-sm" onclick="refreshDrafts()" id="btnRefreshDrafts">Làm mới</button>
-              <button class="btn btn-sm" onclick="openFinal Cut ProRoot()" id="btnOpenCapcutDir">Mở thư mục FCPXML</button>
-              <button class="btn btn-sm btn-cta" style="padding:5px 11px;font-size:11.5px;" onclick="launchFinal Cut Pro()" id="btnLaunchFromDrafts">Mở Final Cut Pro</button>
+              <button class="btn btn-sm" onclick="openFcpRoot()" id="btnOpenCapcutDir">Mở thư mục FCPXML</button>
+              <button class="btn btn-sm btn-cta" style="padding:5px 11px;font-size:11.5px;" onclick="launchFcp()" id="btnLaunchFromDrafts">Mở Final Cut Pro</button>
             </div>
           </div>
           <div class="draft-list" id="draftsList"></div>
@@ -1911,7 +1911,7 @@
       $('btnImportBrief').textContent = tr('importBrief');
       $('btnClearBrief').textContent = tr('clear');
       $('btnExportCapcut').textContent = tr('exportBtn');
-      $('btnQuickLaunchFinal Cut Pro').textContent = tr('openCapcut');
+      $('btnQuickLaunchFcp').textContent = tr('openCapcut');
       $('emptyPlanTitle').textContent = tr('emptyPlan');
       $('lblStAroll').textContent = tr('stAroll');
       $('lblStBroll').textContent = tr('stBroll');
@@ -2303,7 +2303,7 @@
       toast(state.validPlan ? 'Đã nạp kịch bản JSON hợp lệ!' : 'Nội dung chưa phải JSON timeline hợp lệ.');
     }
 
-    async function exportFinal Cut Pro() {
+    async function exportFcp() {
       if (!hasApi() || !state.validPlan) return;
       const r = await window.pywebview.api.export_capcut($('jsonInput').value, $('packSelect').value);
       if (r && !r.ok) toast(r.error || 'Lỗi xuất Final Cut Pro.');
@@ -2348,7 +2348,7 @@
       if (r && !r.ok) toast(r.error || 'Chưa có file project.md.');
     }
 
-    async function launchFinal Cut Pro() {
+    async function launchFcp() {
       if (!hasApi()) return;
       const r = await window.pywebview.api.launch_capcut();
       toast(r && r.ok ? 'Đang mở Final Cut Pro...' : (r?.error || 'Hãy mở Final Cut Pro thủ công.'));
@@ -2373,7 +2373,7 @@
 
     async function revealContactSheets() { if (hasApi()) await window.pywebview.api.reveal_contact_sheets(); }
     async function openDataRoot() { if (hasApi() && state.dataRoot) await window.pywebview.api.open_path(state.dataRoot); }
-    async function openFinal Cut ProRoot() { if (hasApi() && state.capcutRoot) await window.pywebview.api.open_path(state.capcutRoot); }
+    async function openFcpRoot() { if (hasApi() && state.capcutRoot) await window.pywebview.api.open_path(state.capcutRoot); }
     async function openAnyPath(p) { if (hasApi() && p) await window.pywebview.api.open_path(p); }
 
     async function refreshDrafts() {
@@ -2492,8 +2492,8 @@
       { label: 'Tự động Dựng & Xuất Final Cut Pro (Gemini API)', hint: '1-Click', run: () => runGeminiDirect() },
       { label: 'Phân tích Footage cục bộ', hint: 'Local AI', run: () => startAnalysis() },
       { label: 'Nạp file kịch bản (.TXT / .SRT)', hint: 'Brief', run: () => importBriefFile() },
-      { label: 'Xuất Final Cut (.fcpxml) từ JSON hiện tại', hint: 'Export', run: () => exportFinal Cut Pro() },
-      { label: 'Mở Final Cut Pro Desktop', hint: 'Final Cut Pro', run: () => launchFinal Cut Pro() },
+      { label: 'Xuất Final Cut (.fcpxml) từ JSON hiện tại', hint: 'Export', run: () => exportFcp() },
+      { label: 'Mở Final Cut Pro Desktop', hint: 'Final Cut Pro', run: () => launchFcp() },
       { label: 'Đổi giao diện Sáng / Tối', hint: 'Theme', run: () => toggleTheme() },
       { label: 'Mở Cài đặt Gemini API Key', hint: 'Settings', run: () => openSettings() },
       { label: 'Cài / Đổi file màu DeLog (.cube)', hint: 'DeLog', run: () => importDeLog(false) },
@@ -2616,7 +2616,7 @@
       if (sel.value !== (selectedId || 'auto')) sel.value = 'auto';
     }
 
-    async function scanFinal Cut ProFonts() {
+    async function scanFcpFonts() {
       if (!hasApi()) return;
       const btn = $('btnScanFonts');
       const old = btn.textContent;
