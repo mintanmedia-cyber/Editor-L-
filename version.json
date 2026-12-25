@@ -1,6 +1,6 @@
 {
-  "version": "3.3.1",
+  "version": "3.3.2",
   "released": "2026-12-25",
   "channel": "stable",
-  "notes": "Editor Lo Desktop v3.3.1: Sua 4 loi thuc chien tu bai test render MP4 that: (1) Chuyen phu de MP4 sang chuan .ASS toa do tuyet doi -> KeyMain (tren 10%), KeySub (giua duoi) va Karaoke Keyword Highlight khong bao gio de chu, (2) Dong bo hoan toan in_ms/out_ms giua Auto-QC va bo render, (3) Tu dong tinh dung tong thoi luong & noi tiep tung canh KeySub, (4) Viet hoa dau cau sau khi cat tu dem & tranh to nham so don 1 chu so."
+  "notes": "Editor Lo Desktop v3.3.2 (Hotfix): Sua triet de loi treo dung im 1/38 khi quet Whisper tren Windows co GPU NVIDIA nhung thieu thu vien cublas64_12.dll (kiem tra DLL CUDA 12 truoc khi nap model, tu dong huy cache CUDA loi va chuyen muot sang CPU int8 + chay lai ngay clip dang do)."
 }
