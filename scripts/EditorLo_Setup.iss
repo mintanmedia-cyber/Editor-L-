@@ -1,8 +1,8 @@
-; CAedit v2.9 - 1-Click All-in-One Windows Installer (Inno Setup, supports x64 and Native ARM64)
+; CAedit v3.0 - 1-Click All-in-One Windows Installer (Inno Setup, supports x64 and Native ARM64)
 ; Auto-installs: CAedit app + embedded Python AI + FFmpeg + llama-server.exe + Oswald & iCiel Panton fonts + WebView2 & VC++ Runtime
 
 #ifndef AppVersion
-  #define AppVersion "2.9.0"
+  #define AppVersion "3.0.0"
 #endif
 
 #ifndef AppArch

@@ -1,4 +1,4 @@
-name: Build Editor Lo v2.9 Windows RealCore (1-Click Setup)
+name: Build Editor Lo v3.0 Windows RealCore (1-Click Setup)
 
 on:
   push:
@@ -34,7 +34,7 @@ jobs:
           if ("${{ github.ref }}" -like "refs/tags/v*") {
             $v = "${{ github.ref_name }}".TrimStart("v")
           } else {
-            $v = "2.9.0"
+            $v = "3.0.0"
           }
           echo "version=$v" >> $env:GITHUB_OUTPUT
 
@@ -67,7 +67,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}
-          name: "Editor Lo v${{ steps.ver.outputs.version }}: RealCore AI Auto-Editor for CapCut & FFmpeg"
+          name: "Editor Lo v${{ steps.ver.outputs.version }}: RealCore AI Auto-Editor for CapCut & Final Cut Pro"
+          body_path: README.md
           files: dist/EditorLo-v${{ steps.ver.outputs.version }}-Windows-Setup.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -92,7 +93,7 @@ jobs:
           if ("${{ github.ref }}" -like "refs/tags/v*") {
             $v = "${{ github.ref_name }}".TrimStart("v")
           } else {
-            $v = "2.9.0"
+            $v = "3.0.0"
           }
           echo "version=$v" >> $env:GITHUB_OUTPUT
 

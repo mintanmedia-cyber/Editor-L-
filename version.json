@@ -1,6 +1,6 @@
 {
-  "version": "2.9.0",
-  "released": "2026-12-24",
+  "version": "3.0.0",
+  "released": "2026-12-25",
   "channel": "stable",
-  "notes": "Nâng cấp lõi SFX thông minh (Engine/sfx_engine.py): Nhập & tự phân loại kho SFX cá nhân (tự tách khoảng lặng, chống trùng SHA-256), tự nhận gói mở rộng .zip thả ngoài (SFX_Packs), canh mốc theo đỉnh sóng âm (Peak-Aligned Anchor), chống lặp ngữ cảnh & trộn SFX stem mềm (tanh limiter) cho cả CapCut, Final Cut Pro & Xuất MP4."
+  "notes": "Editor Lo Desktop v3.0 (Chang 1 + Chang 2): (1) Sua model Gemini that (Pro > Flash > Flash-Lite, loai bo ten ao gay 404); (2) Pass 1 Shot Logger nhanh tren toi da 6 Contact Sheet (co cache); (3) Phase 2 Video Proxy 480p tu nen bang FFmpeg gui Gemini File API de AI xem chuyen dong va nghe thoai that; (4) Visual Judge V2 co hinh + Shot Log va QC Gate tu kep moc cat an toan, giu mat Hook 2.5s va tach lop chu de nhau."
 }

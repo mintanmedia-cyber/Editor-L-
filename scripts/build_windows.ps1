@@ -1,7 +1,7 @@
 # Build All-in-One Windows 1-Click Installer (x64 or Native ARM64)
 # Bundles: CAedit.exe (with CAedit.ico) + Embedded Python + AI libs + FFmpeg + llama-server.exe + Oswald & iCiel Panton + WebView2/VC++ bootstrappers
 param(
-    [string]$Version = "2.9.0",
+    [string]$Version = "3.0.0",
     [ValidateSet("x64", "arm64")]
     [string]$Arch = "x64",
     [string]$PrebuiltGuiDir = ""
@@ -52,6 +52,7 @@ if ($PrebuiltGuiDir) {
       --hidden-import "ota_updater" `
       --hidden-import "smart_workflow" `
       --hidden-import "editorial_judge" `
+      --hidden-import "gemini_director_v3" `
       --hidden-import "sfx_engine" `
       --hidden-import "caedit_win" `
       --hidden-import "psutil" `

@@ -30,7 +30,7 @@ import traceback
 from typing import Any, Dict, List, Optional
 import webbrowser
 
-APP_VERSION = "2.9.0"
+APP_VERSION = "3.0.0"
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 
@@ -95,6 +95,18 @@ from smart_workflow import (  # noqa: E402
     tidy_plan_segments,
 )
 from editorial_judge import build_judge_review_prompt  # noqa: E402
+from gemini_director_v3 import (  # noqa: E402
+    DEFAULT_GEMINI_MODEL,
+    apply_deterministic_qc_gate,
+    build_and_upload_video_proxy,
+    build_model_fallback_order,
+    delete_gemini_file,
+    enhance_judge_prompt_with_shot_log,
+    format_shot_log_for_prompt,
+    migrate_deprecated_model,
+    rank_live_gemini_models,
+    run_pass1_shot_logger,
+)
 from sfx_engine import get_sfx_library_summary, get_sfx_packs_dir, import_sfx_source  # noqa: E402
 from ota_updater import (  # noqa: E402
     apply_ota_update,
@@ -511,10 +523,8 @@ class CAeditBridge:
         self.language: str = self._load_initial_language()
         self.theme: str = str(prefs.get("theme") or "dark") if str(prefs.get("theme") or "") in ("dark", "light") else "dark"
         self.gemini_api_key: str = str(prefs.get("gemini_api_key") or "").strip()
-        _saved_model = str(prefs.get("gemini_model") or "gemini-3.8-flash").strip()
-        if _saved_model in ("", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-2.0-flash-001"):
-            _saved_model = "gemini-3.8-flash"
-        self.gemini_model: str = _saved_model
+        self.gemini_model: str = migrate_deprecated_model(str(prefs.get("gemini_model") or DEFAULT_GEMINI_MODEL))
+        self._live_model_ids: List[str] = []
         self.fast_scan: bool = bool(prefs.get("fast_scan", True))
         self.whisper_size: str = str(prefs.get("whisper_size") or "auto").strip()
         self.voice_clean: bool = bool(prefs.get("voice_clean", False))
@@ -1606,9 +1616,15 @@ LOCAL AI CONTEXT DATA:
         self.active_proc = None
         return rc
 
-    def _call_gemini_api(self, prompt_text: str, sheet_paths: List[str]) -> str:
+    def _call_gemini_api(
+        self,
+        prompt_text: str,
+        sheet_paths: List[str],
+        video_proxy: Optional[Dict[str, Any]] = None,
+        max_sheets: int = 6,
+    ) -> str:
         api_key = self.gemini_api_key.strip()
-        primary_model = self.gemini_model.strip() or "gemini-3.8-flash"
+        primary_model = migrate_deprecated_model(self.gemini_model.strip() or DEFAULT_GEMINI_MODEL)
         if not api_key:
             raise RuntimeError("Chưa nhập Gemini API Key trong Cài đặt.")
 
@@ -1639,9 +1655,21 @@ LOCAL AI CONTEXT DATA:
             except Exception:
                 continue
 
-        # Attach up to 3 lightweight 1024px Contact Sheets so upload + Gemini vision finishes in ~5-15s
+        # Phase 2: Attach compact 480p Video Proxy (Gemini watches REAL motion + speech!)
+        has_proxy = False
+        if isinstance(video_proxy, dict) and video_proxy.get("file_uri"):
+            parts.append({
+                "file_data": {
+                    "mime_type": str(video_proxy.get("mime_type") or "video/mp4"),
+                    "file_uri": str(video_proxy["file_uri"]),
+                }
+            })
+            has_proxy = True
+
+        # Attach Contact Sheets (up to 6 sheets normally, or 2 key Y-ruler sheets alongside Video Proxy)
+        sheet_cap = min(max_sheets, 2) if has_proxy else max_sheets
         attached = 0
-        for sp in sheet_paths[:3]:
+        for sp in sheet_paths[:sheet_cap]:
             p = Path(sp)
             if not p.is_file():
                 continue
@@ -1663,11 +1691,8 @@ LOCAL AI CONTEXT DATA:
 
         parts.append({"text": prompt_text})
 
-        # Automatic fallback chain if primary model returns 404/400/429/503 on this API key
-        fallback_order: List[str] = []
-        for cand in (primary_model, "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"):
-            if cand and cand not in fallback_order:
-                fallback_order.append(cand)
+        # Real Gemini model fallback chain (latest Pro > Flash > Flash-Lite, zero fake 404 codenames)
+        fallback_order = build_model_fallback_order(primary_model, self._live_model_ids)
 
         body = json.dumps({
             "contents": [{"parts": parts}],
@@ -1680,7 +1705,8 @@ LOCAL AI CONTEXT DATA:
         for idx_m, model in enumerate(fallback_order):
             if self._cancel_requested:
                 raise RuntimeError("Đã dừng theo yêu cầu.")
-            self._append_log(f"[GEMINI] Đang gửi yêu cầu tới {model} (đính kèm {attached} ảnh Contact Sheet)...")
+            proxy_tag = " + Video Proxy thật" if has_proxy else ""
+            self._append_log(f"[GEMINI] Đang gửi yêu cầu tới {model} (đính kèm {attached} Contact Sheet{proxy_tag})...")
             stop_hb = threading.Event()
             t_start = time.time()
 
@@ -1699,7 +1725,7 @@ LOCAL AI CONTEXT DATA:
                     headers={"Content-Type": "application/json"},
                     method="POST",
                 )
-                with urllib.request.urlopen(req, timeout=180) as resp:
+                with urllib.request.urlopen(req, timeout=200) as resp:
                     resp_data = json.loads(resp.read().decode("utf-8", errors="replace"))
             except urllib.error.HTTPError as he:
                 err_body = ""
@@ -1770,26 +1796,8 @@ LOCAL AI CONTEXT DATA:
             disp = str(m.get("displayName") or mid).strip()
             models_out.append({"id": mid, "label": f"{mid} ({disp})" if disp != mid else mid})
 
-        # Sort newest generations (Gemini 4 -> 3.8 -> 3.6 -> 3.5 -> 3.1 -> 3) to top
-        def _rank(item: Dict[str, str]) -> tuple:
-            mid = item["id"].lower()
-            if "gemini-4" in mid or "helium" in mid:
-                tier = 0
-            elif "gemini-3.8" in mid:
-                tier = 1
-            elif "gemini-3.6" in mid:
-                tier = 2
-            elif "gemini-3.5" in mid:
-                tier = 3
-            elif "gemini-3.1" in mid:
-                tier = 4
-            elif "gemini-3" in mid:
-                tier = 5
-            else:
-                tier = 9
-            return (tier, mid)
-
-        models_out.sort(key=_rank)
+        models_out = rank_live_gemini_models(models_out)
+        self._live_model_ids = [m["id"] for m in models_out]
         return {"ok": True, "models": models_out}
 
     def _run_judge_2nd_pass(
@@ -1798,14 +1806,17 @@ LOCAL AI CONTEXT DATA:
         mode: str,
         brief: str,
         folder_path: Optional[Path],
+        shot_log_block: str = "",
+        sheet_paths: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
-        """Optional 2nd-pass Editorial Judge cross-check (1 fast text-only pass, graceful fallback to Pass 1)."""
+        """Visual & Context-Aware 2nd-pass Editorial Judge (attaches Shot Log + Contact Sheets, graceful fallback)."""
         try:
             self.current_phase = "Soi chéo Judge (Vòng 2) · Kiểm duyệt B-Roll & Biểu cảm"
-            self.current_stage = "Đang rà soát A-Roll, B-Roll trùng góc & khoảng thở tự nhiên..."
-            self._append_log("[JUDGE V2] Đang chạy 1 lượt soi chéo bản nháp (A-Roll / B-Roll / Nhịp cắt)...")
+            self.current_stage = "Đang đối chiếu timeline với Sổ cảnh quay & Contact Sheet..."
+            self._append_log("[JUDGE V2] Đang chạy lượt soi chéo có hình ảnh & ngữ cảnh (A-Roll / B-Roll / Nhịp cắt)...")
             j_prompt = build_judge_review_prompt(draft_plan, mode=mode, brief=brief)
-            j_reply = self._call_gemini_api(j_prompt, [])
+            j_prompt = enhance_judge_prompt_with_shot_log(j_prompt, shot_log_block)
+            j_reply = self._call_gemini_api(j_prompt, (sheet_paths or [])[:2], max_sheets=2)
             refined = _extract_json_object(j_reply, folder_path=folder_path)
             if refined is not None and (refined.get("timeline") or {}).get("video_segments"):
                 notes = refined.get("judge_notes") or []
@@ -1818,6 +1829,115 @@ LOCAL AI CONTEXT DATA:
         except Exception as exc:
             self._append_log(f"[JUDGE V2] Bỏ qua do lỗi tạm ({exc}) -> giữ nguyên bản dựng Vòng 1.")
         return draft_plan
+
+    def _run_v3_gemini_director_pipeline(
+        self,
+        src: Path,
+        cache_dir: Path,
+        out_json: Path,
+        mode: str,
+        brief: str,
+        theme_pack_id: str,
+        no_script_mode: bool,
+        do_judge: bool,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Editor Lo v3.0 Full Multimodal Director Pipeline (Phase 1 + Phase 2):
+          1) Pass 1 Shot Logger (fast Gemini Flash scan over up to 6 Contact Sheets, cached)
+          2) Phase 2 Compact 480p Video Proxy -> Gemini File API (watches real motion + speech)
+          3) Pass 2 Master Director (real Pro > Flash ranking, Video Proxy / 6 Contact Sheets + Shot Log)
+          4) Optional Visual Judge V2 (with Shot Log + Contact Sheets)
+          5) Deterministic Editorial QC Gate (real duration clamp, Hook protection, dedup B-Roll, text overlap fix)
+        """
+        analysis_data: Dict[str, Any] = {}
+        if out_json.is_file():
+            try:
+                analysis_data = json.loads(out_json.read_text(encoding="utf-8"))
+            except Exception:
+                analysis_data = {}
+
+        api_key = self.gemini_api_key.strip()
+        if not self._live_model_ids:
+            try:
+                self.fetch_gemini_models(api_key)
+            except Exception:
+                pass
+
+        # Pass 1: Fast Source Shot Logger
+        shot_log_block = ""
+        if self.contact_sheets and not self._cancel_requested:
+            self.current_stage = f"Pass 1 · Lập Sổ cảnh quay ngữ nghĩa từ {min(6, len(self.contact_sheets))} Contact Sheet..."
+            shot_log_obj = run_pass1_shot_logger(
+                api_key=api_key,
+                analysis_data=analysis_data,
+                sheet_paths=self.contact_sheets,
+                cache_dir=cache_dir,
+                mode=mode,
+                log_fn=self._append_log,
+                cancel_check=lambda: self._cancel_requested,
+            )
+            shot_log_block = format_shot_log_for_prompt(shot_log_obj)
+
+        if self._cancel_requested:
+            return None
+
+        # Phase 2: Build & upload compact Video Proxy (falls back gracefully to Contact Sheets on any issue)
+        video_proxy: Optional[Dict[str, Any]] = None
+        try:
+            if analysis_data.get("clips") and not self._cancel_requested:
+                self.current_stage = "Đang nén Video Proxy nhẹ nạp cho Gemini xem chuyển động thật..."
+                video_proxy = build_and_upload_video_proxy(
+                    analysis_data=analysis_data,
+                    api_key=api_key,
+                    cache_dir=cache_dir,
+                    log_fn=self._append_log,
+                    cancel_check=lambda: self._cancel_requested,
+                )
+
+            if self._cancel_requested:
+                return None
+
+            p_res = self.build_prompt("ai_chat", str(src), mode, brief, theme_pack_id, agent_tool="antigravity", no_script_mode=no_script_mode)
+            prompt_text = str(p_res.get("prompt") or "")
+            extra_blocks: List[str] = []
+            if shot_log_block:
+                extra_blocks.append(shot_log_block)
+            if video_proxy and video_proxy.get("proxy_map_text"):
+                extra_blocks.append(str(video_proxy["proxy_map_text"]))
+            if extra_blocks:
+                prompt_text = "\n".join(extra_blocks) + "\n" + prompt_text
+
+            self.current_stage = (
+                "Pass 2 · Đạo diễn Gemini đang xem Video Proxy thật & dựng kịch bản..."
+                if video_proxy
+                else f"Pass 2 · Đọc lời thoại + soi {min(6, len(self.contact_sheets))} ảnh Contact Sheet..."
+            )
+            raw_reply = self._call_gemini_api(prompt_text, self.contact_sheets, video_proxy=video_proxy, max_sheets=6)
+        finally:
+            if video_proxy and video_proxy.get("file_name"):
+                delete_gemini_file(str(video_proxy["file_name"]), api_key)
+
+        if self._cancel_requested:
+            return None
+
+        plan_obj = _extract_json_object(raw_reply, folder_path=src)
+        if plan_obj is None:
+            raise RuntimeError("Gemini trả về JSON chưa hợp lệ hoặc thiếu trường 'timeline'.")
+
+        if do_judge and not self._cancel_requested:
+            plan_obj = self._run_judge_2nd_pass(
+                plan_obj,
+                mode=mode,
+                brief=brief,
+                folder_path=src,
+                shot_log_block=shot_log_block,
+                sheet_paths=self.contact_sheets,
+            )
+
+        plan_obj, qc_notes = apply_deterministic_qc_gate(plan_obj, analysis_data=analysis_data, mode=mode)
+        if qc_notes:
+            self._append_log("[QC GATE v3.0] Tự chuẩn hóa: " + " | ".join(qc_notes))
+        return plan_obj
 
     def run_gemini_direct(
         self,
@@ -1875,7 +1995,7 @@ LOCAL AI CONTEXT DATA:
                     ]
                     if brief.strip():
                         cmd.extend(["--brief", brief.strip()])
-                    # Always skip heavy local VLM in Gemini Cloud mode — Gemini reads Contact Sheets directly!
+                    # Always skip heavy local VLM in Gemini Cloud mode — Gemini Pass 1 + Video Proxy reads visually!
                     cmd.append("--skip-local-vlm")
                     export_env["EDITORLO_SKIP_LOCAL_VLM"] = "1"
                     export_env["EDITORLO_FAST_SCAN"] = "1"
@@ -1886,7 +2006,7 @@ LOCAL AI CONTEXT DATA:
                     if rc != 0:
                         raise RuntimeError(f"Phân tích footage thất bại (mã {rc}).")
                 else:
-                    self._append_log(f"[AUTO] Đã có cache phân tích sẵn ({out_json.name}) -> chuyển thẳng sang AI Director.")
+                    self._append_log(f"[AUTO] Đã có cache phân tích sẵn ({out_json.name}) -> chuyển thẳng sang AI Director v3.0.")
 
                 self._sync_log_status_from_file(out_json)
                 self.contact_sheets = sorted(str(s) for s in cache_dir.glob("director_contact_sheet*.jpg")) if cache_dir.is_dir() else []
@@ -1894,23 +2014,22 @@ LOCAL AI CONTEXT DATA:
                 if self._cancel_requested:
                     return
 
-                # Step 2: Call Gemini API with exact CAedit director prompt + Contact Sheets
+                # Step 2: Run v3.0 2-Pass Multimodal Director + Video Proxy + Visual Judge V2 + QC Gate
                 self.progress_current = 2
                 self.progress_total = 3 if auto_export else 2
-                self.current_phase = "Bước 2/3 · Đạo diễn Gemini đang dựng kịch bản"
-                self.current_stage = f"Đọc lời thoại + soi {len(self.contact_sheets)} ảnh Contact Sheet..."
-                p_res = self.build_prompt("ai_chat", str(src), mode, brief, theme_pack_id, agent_tool="antigravity", no_script_mode=no_script_mode)
-                prompt_text = str(p_res.get("prompt") or "")
-                raw_reply = self._call_gemini_api(prompt_text, self.contact_sheets)
-
-                if self._cancel_requested:
+                self.current_phase = "Bước 2/3 · Đạo diễn Gemini v3.0 đang dựng kịch bản"
+                plan_obj = self._run_v3_gemini_director_pipeline(
+                    src=src,
+                    cache_dir=cache_dir,
+                    out_json=out_json,
+                    mode=mode,
+                    brief=brief,
+                    theme_pack_id=theme_pack_id,
+                    no_script_mode=no_script_mode,
+                    do_judge=bool(self.judge_2pass),
+                )
+                if plan_obj is None or self._cancel_requested:
                     return
-
-                plan_obj = _extract_json_object(raw_reply, folder_path=src)
-                if plan_obj is None:
-                    raise RuntimeError("Gemini trả về JSON chưa hợp lệ hoặc thiếu trường 'timeline'.")
-                if self.judge_2pass and not self._cancel_requested:
-                    plan_obj = self._run_judge_2nd_pass(plan_obj, mode=mode, brief=brief, folder_path=src)
 
                 pretty_json = json.dumps(plan_obj, ensure_ascii=False, indent=2)
                 plan_file = cache_dir / f"director_plan_{mode}.json"
@@ -1921,7 +2040,7 @@ LOCAL AI CONTEXT DATA:
                     self.generated_plan_seq += 1
 
                 self.progress_current = 2
-                self._append_log(f"[OK] Gemini đã dựng xong kịch bản '{plan_obj.get('project_name', 'CAedit_Project')}'!")
+                self._append_log(f"[OK] Gemini v3.0 đã dựng xong kịch bản '{plan_obj.get('project_name', 'CAedit_Project')}'!")
 
                 # Step 3: Optionally export directly to CapCut Desktop in the same 1-click flow
                 if auto_export:
@@ -2394,26 +2513,30 @@ LOCAL AI CONTEXT DATA:
                     self._sync_log_status_from_file(out_json)
                     self.contact_sheets = sorted(str(s) for s in cache_dir.glob("director_contact_sheet*.jpg")) if cache_dir.is_dir() else []
 
-                    self.current_phase = "Auto Chain · Đạo diễn Gemini đang dựng kịch bản"
-                    self.current_stage = f"Đọc lời thoại + {len(self.contact_sheets)} ảnh Contact Sheet..."
-                    p_res = self.build_prompt("ai_chat", str(src), mode, brief, theme_pack_id, agent_tool="antigravity", no_script_mode=no_script_mode)
-                    raw_reply = self._call_gemini_api(str(p_res.get("prompt") or ""), self.contact_sheets)
-                    if self._cancel_requested:
+                    self.current_phase = "Auto Chain · Đạo diễn Gemini v3.0 đang dựng kịch bản"
+                    do_judge_chain = bool(opts.get("do_judge", self.judge_2pass))
+                    plan_obj = self._run_v3_gemini_director_pipeline(
+                        src=src,
+                        cache_dir=cache_dir,
+                        out_json=out_json,
+                        mode=mode,
+                        brief=brief,
+                        theme_pack_id=theme_pack_id,
+                        no_script_mode=no_script_mode,
+                        do_judge=do_judge_chain,
+                    )
+                    if plan_obj is None or self._cancel_requested:
                         self.agent_status = "READY"
                         return
-                    plan_obj = _extract_json_object(raw_reply, folder_path=src)
-                    if plan_obj is None:
-                        raise RuntimeError("Gemini trả về nội dung chưa đúng JSON timeline.")
-                    if (bool(opts.get("do_judge", self.judge_2pass))) and not self._cancel_requested:
-                        plan_obj = self._run_judge_2nd_pass(plan_obj, mode=mode, brief=brief, folder_path=src)
-                        report.append("[OK] Đã soi chéo Judge (Vòng 2: A-Roll / B-Roll / Nhịp cắt)")
+                    if do_judge_chain:
+                        report.append("[OK] Đã soi chéo Visual Judge V2 + QC Gate v3.0")
                     plan_json_str = json.dumps(plan_obj, ensure_ascii=False, indent=2)
                     with self._lock:
                         self.generated_plan_json = plan_json_str
                         self.generated_plan_seq += 1
                     step_done += 1
                     self.progress_current = step_done
-                    report.append(f"[OK] Đã dựng kịch bản AI: {plan_obj.get('project_name')}")
+                    report.append(f"[OK] Đã dựng kịch bản AI v3.0: {plan_obj.get('project_name')}")
                 else:
                     plan_obj = _extract_json_object(plan_json_str, folder_path=src)
                     if plan_obj is None:

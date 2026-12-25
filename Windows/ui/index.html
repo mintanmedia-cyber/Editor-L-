@@ -1055,7 +1055,7 @@
         <span class="status-pulse" id="statusPulse"></span>
         <div class="brand-mark">EL</div>
         <span class="brand-name">Editor Lỏ</span>
-        <span class="brand-ver" id="verBadge">v2.9.0</span>
+        <span class="brand-ver" id="verBadge">v3.0.0</span>
       </div>
 
       <nav class="seg-nav">
@@ -1255,7 +1255,7 @@
                   <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
                   <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
                 </div>
-                <div class="console" id="consoleBox">Editor Lỏ v2.9 (RealCore CAedit + video-use) sẵn sàng...</div>
+                <div class="console" id="consoleBox">Editor Lỏ v3.0 (2-Pass Director + Video Proxy + QC Gate) sẵn sàng...</div>
               </div>
             </div>
 
@@ -1685,7 +1685,7 @@
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this)closeSettings()">
     <div class="modal-card">
       <div class="panel-head">
-        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ v2.9</div>
+        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ v3.0</div>
         <button class="icon-btn" onclick="closeSettings()">✕</button>
       </div>
 
@@ -1700,17 +1700,12 @@
           <button class="link-btn" type="button" id="btnFetchModels" onclick="fetchLatestGeminiModels()">↻ Tải model mới từ API</button>
         </div>
         <select id="selGeminiModel" onchange="onModelSelectChange()">
-          <option value="gemini-3.8-flash">gemini-3.8-flash (Mặc định · Siêu nhanh 5-15s, ổn định)</option>
-          <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini 4 · Suy luận sâu, chạy chậm hơn)</option>
-          <option value="gemini-4-neon">gemini-4-neon (Gemini 4 Neon · Paid · Đa phương thức cao cấp)</option>
-          <option value="gemini-4-argon">gemini-4-argon (Gemini 4 Argon · Paid)</option>
-          <option value="gemini-4-carbon">gemini-4-carbon (Gemini 4 Carbon · Paid)</option>
-          <option value="gemini-helium">gemini-helium (Gemini Helium · Suy luận nhanh)</option>
-          <option value="gemini-3.6-flash">gemini-3.6-flash (Gemini 3.6 Flash · Free &amp; Paid · Phân tích hình tốt)</option>
-          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Gemini 3.5 Flash-Lite · Siêu nhanh, tiết kiệm)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro (Mặc định · Đạo diễn sâu &amp; xem Video Proxy tốt nhất)</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh, ổn định · Dựng tốt &amp; tiết kiệm)</option>
+          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Siêu nhanh, tiết kiệm token)</option>
           <option value="__custom__">Tự nhập mã Model ID mới khác...</option>
         </select>
-        <input type="text" id="inpCustomGeminiModel" style="display:none;margin-top:6px;" placeholder="Nhập chính xác Model ID (vd: gemini-4-hydrogen, gemini-3.8-flash...)" />
+        <input type="text" id="inpCustomGeminiModel" style="display:none;margin-top:6px;" placeholder="Nhập chính xác Model ID (vd: gemini-2.5-pro, gemini-2.5-flash...)" />
       </div>
 
       <label class="check-inline">
@@ -1793,7 +1788,7 @@
       capcutRoot: '',
       geminiKeySet: false,
       geminiKey: '',
-      geminiModel: 'gemini-3.8-flash',
+      geminiModel: 'gemini-2.5-pro',
       autoExport: true,
       detectedLogs: [],
       missingLuts: [],
@@ -2389,7 +2384,7 @@
 
     /* ---- Settings Modal ---- */
     function setModelControlValue(modelId) {
-      const m = (modelId || 'gemini-3.8-flash').trim();
+      const m = (modelId || 'gemini-2.5-pro').trim();
       const sel = $('selGeminiModel');
       const customInp = $('inpCustomGeminiModel');
       const exists = Array.from(sel.options).some((o) => o.value === m && m !== '__custom__');
@@ -2445,7 +2440,7 @@
 
     function openSettings() {
       $('inpGeminiKey').value = state.geminiKey || '';
-      setModelControlValue(state.geminiModel || 'gemini-3.8-flash');
+      setModelControlValue(state.geminiModel || 'gemini-2.5-pro');
       $('chkModalAutoExport').checked = state.autoExport;
       $('chkFastScan').checked = state.fastScan !== false;
       $('chkJudge2Pass').checked = Boolean(state.judge2Pass);
@@ -2462,7 +2457,7 @@
 
     async function saveSettings() {
       const chosenModel = $('selGeminiModel').value === '__custom__'
-        ? ($('inpCustomGeminiModel').value.trim() || 'gemini-3.8-flash')
+        ? ($('inpCustomGeminiModel').value.trim() || 'gemini-2.5-pro')
         : $('selGeminiModel').value;
       const payload = {
         gemini_api_key: $('inpGeminiKey').value.trim(),
@@ -2477,7 +2472,7 @@
         if (res && res.ok) {
           state.geminiKey = res.gemini_api_key || '';
           state.geminiKeySet = Boolean(res.gemini_api_key_set);
-          state.geminiModel = res.gemini_model || 'gemini-3.8-flash';
+          state.geminiModel = res.gemini_model || 'gemini-2.5-pro';
           state.autoExport = Boolean(res.auto_export_capcut);
           $('chkAutoExport').checked = state.autoExport;
           state.fastScan = res.fast_scan !== false;
@@ -3346,7 +3341,7 @@
             state.capcutRoot = st.capcut_drafts_root || '';
             state.geminiKey = st.gemini_api_key || '';
             state.geminiKeySet = Boolean(st.gemini_api_key_set);
-            state.geminiModel = st.gemini_model || 'gemini-3.8-flash';
+            state.geminiModel = st.gemini_model || 'gemini-2.5-pro';
             state.autoExport = st.auto_export_capcut !== false;
             $('chkAutoExport').checked = state.autoExport;
             state.sfxMode = st.sfx_mode || 'auto';
