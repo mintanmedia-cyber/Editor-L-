@@ -1,7 +1,7 @@
 {
-  "version": "2.9.0-fcp",
+  "version": "3.0.0-fcp",
   "edition": "finalcut_macos",
-  "released": "2026-12-24",
+  "released": "2026-12-25",
   "channel": "stable",
-  "notes": "Nâng cấp lõi SFX thông minh cho Final Cut Pro (v2.9): Tự gắn file tiếng SFX thật canh đỉnh sóng âm (Peak-Aligned) trực tiếp lên Connected Lane -2 (audioRole=effects) từ Kho SFX cá nhân hoặc gói .zip thả ngoài (SFX_Packs), kèm trộn SFX khi xuất MP4."
+  "notes": "Editor Lo FCP v3.0 (Chang 1 + Chang 2): (1) Sua model Gemini that (Pro > Flash > Flash-Lite); (2) Pass 1 Shot Logger nhanh tren toi da 6 Contact Sheet; (3) Phase 2 Video Proxy 480p gui Gemini File API de AI xem chuyen dong va nghe thoai that; (4) Visual Judge V2 + QC Gate tu kep moc cat an toan, giu mat Hook 2.5s va xuat FCPXML v1.10 Magnetic Timeline."
 }

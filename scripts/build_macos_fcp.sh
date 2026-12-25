@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="${1:-2.9.0}"
+VERSION="${1:-3.0.0}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
@@ -28,6 +28,7 @@ pyinstaller   --noconfirm   --clean   --windowed   --name "EditorLo FCP"   --ico
   --hidden-import "ota_updater" \
   --hidden-import "smart_workflow" \
   --hidden-import "editorial_judge" \
+  --hidden-import "gemini_director_v3" \
   --hidden-import "fcpxml_engine" \
   --hidden-import "sfx_engine" \
   --hidden-import "caedit_win"   --hidden-import "psutil"   --hidden-import "webview"   --add-data "Windows/ui:Windows/ui"   Windows/editorlo_launcher.py

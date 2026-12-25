@@ -1,4 +1,4 @@
-name: Build Editor Lo FCP v2.9 macOS RealCore
+name: Build Editor Lo FCP v3.0 macOS RealCore
 
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             v="${GITHUB_REF_NAME#v}"
           else
-            v="2.9.0"
+            v="3.0.0"
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
@@ -71,7 +71,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}
-          name: "Editor Lo v${{ steps.ver.outputs.version }}: RealCore AI Auto-Editor for CapCut & FFmpeg"
+          name: "Editor Lo v${{ steps.ver.outputs.version }}: RealCore AI Auto-Editor for CapCut & Final Cut Pro"
           files: dist/EditorLo-FCP-v${{ steps.ver.outputs.version }}-macOS-RealCore.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -99,7 +99,7 @@ jobs:
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             v="${GITHUB_REF_NAME#v}"
           else
-            v="2.9.0"
+            v="3.0.0"
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
