@@ -1,7 +1,7 @@
 {
-  "version": "3.1.0-fcp",
+  "version": "3.1.1-fcp",
   "edition": "finalcut_macos",
   "released": "2026-12-25",
   "channel": "stable",
-  "notes": "Editor Lo FCP v3.1: (1) Auto-Editor Breath Margins (160ms/180ms) + OpenCV Shot Boundary Detection; (2) Face-Tracked 9:16 Auto-Reframe bang OpenCV Haar Cascade; (3) Word-level Karaoke Captions (2-4 tu/nhom) cho FCPXML v1.10; (4) Khoa canh (Scene Lock) bao ve khoi Tidy Up, QC Gate va MCP; (5) MCP Server thuan Python stdlib; (6) Giao dien Smart UI/UX (3-Lane Mini-Timeline, AI Edit Receipt, Pro Tools 4-pill Filter, giu nguyen bang mau goc)."
+  "notes": "Editor Lo FCP v3.1.1: Nang cap giao dien Apple Pro / Linear Studio (den Graphite sach sau, vien sieu manh, thanh kinh mo frosted glass, nut chinh trang tinh khiet, bo het o mau loang) tren nen loi v3.1 (OpenCV Scene/Face-Reframe, Breath VAD, Karaoke FCPXML, Scene Lock, MCP Server)."
 }
