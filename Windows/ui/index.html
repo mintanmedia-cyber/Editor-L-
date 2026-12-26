@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Editor Lỏ FCP v3.4: AI Auto-Editor for Final Cut Pro (macOS)</title>
+  <title>Editor Lỏ FCP v3.5: AI Auto-Editor for Final Cut Pro (macOS)</title>
   <style>
     /* =====================================================================
-       Editor Lo FCP v3.4.1 - Apple Pro / Linear Studio Design System
+       Editor Lo FCP v3.5.0 - Apple Pro / Linear Studio Design System
        ===================================================================== */
     :root {
       --bg: #09090B;
@@ -137,7 +137,7 @@
     }
 
     .sidebar {
-      width: 212px;
+      width: 192px;
       flex-shrink: 0;
       background: var(--surface);
       border-right: 1px solid var(--border);
@@ -448,11 +448,11 @@
       flex-direction: column;
     }
 
-    /* PRO CREATIVE STUDIO GRID: Spacious Center Stage (1fr) + Calm Right Inspector (348px) */
+    /* PRO CREATIVE STUDIO GRID: Spacious Center Stage (1fr) + Calm Right Inspector (310px) */
     .studio-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 348px;
-      gap: 16px;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 12px;
       height: 100%;
       min-height: 0;
     }
@@ -460,7 +460,7 @@
     .stage-col {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       min-height: 0;
       min-width: 0;
     }
@@ -474,6 +474,7 @@
       flex-direction: column;
       gap: 12px;
       min-height: 0;
+      min-width: 0;
       box-shadow: var(--shadow-card);
     }
 
@@ -481,11 +482,13 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 14px 15px;
+      padding: 13px 14px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       min-height: 0;
+      min-width: 0;
+      overflow: hidden;
       box-shadow: var(--shadow-card);
     }
 
@@ -967,19 +970,27 @@
 
     /* Docked Clean Export Footer of Center Stage */
     .stage-export-dock {
-      padding: 11px 16px;
+      padding: 9px 12px;
       border-top: 1px solid var(--border);
       background: var(--surface);
       display: flex;
       align-items: center;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
       flex-shrink: 0;
+      min-width: 0;
     }
     .stage-export-dock select {
       width: auto;
-      max-width: 190px;
-      padding: 6px 9px;
+      max-width: 152px;
+      min-width: 112px;
+      padding: 5px 8px;
+      font-size: 11px;
+    }
+    .stage-export-dock .btn {
+      padding: 6px 11px;
       font-size: 11.5px;
+      white-space: nowrap;
     }
 
     /* ---- Tab 2: Theme Packs Specimen Grid ---- */
@@ -1097,8 +1108,111 @@
     .mini-tl-blk.aroll { background: rgba(10, 132, 255, 0.18); border: 1px solid rgba(10, 132, 255, 0.48); color: var(--ink); }
     .mini-tl-blk.broll { background: rgba(48, 209, 88, 0.15); border: 1px solid rgba(48, 209, 88, 0.44); color: var(--ink); }
     .mini-tl-blk.locked { border-color: rgba(255, 159, 10, 0.78); box-shadow: inset 0 0 0 1px rgba(255, 159, 10, 0.35); }
-    .mini-tl-tick { position: absolute; top: 2px; bottom: 2px; min-width: 3px; border-radius: 2px; background: var(--amber); opacity: 0.82; }
+    .mini-tl-blk.playing { box-shadow: 0 0 0 1.5px #fff, 0 0 10px rgba(56, 189, 248, 0.45); filter: brightness(1.22); }
+    .mini-tl-tick { position: absolute; top: 2px; bottom: 2px; min-width: 3px; border-radius: 2px; background: var(--amber); opacity: 0.82; cursor: pointer; }
     .mini-tl-tick.sfx { background: var(--rose); top: 4px; bottom: 4px; opacity: 0.88; }
+    .mini-tl-playhead {
+      position: absolute; top: 0; bottom: 0; width: 2px; background: #ff453a;
+      pointer-events: none; z-index: 8; left: 0%; box-shadow: 0 0 6px rgba(255, 69, 58, 0.7);
+    }
+
+    /* ---- Desktop NLE Video Preview Monitor (v3.5) ---- */
+    .desk-monitor-card {
+      display: flex; flex-direction: column; gap: 7px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 9px; flex-shrink: 0;
+    }
+    .desk-mon-viewport {
+      position: relative; width: 100%; height: 222px;
+      background: #050608; border-radius: 9px; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .desk-mon-viewport video,
+    .desk-mon-viewport img.desk-mon-frame {
+      width: 100%; height: 100%; object-fit: contain; display: none; background: #050608;
+    }
+    .desk-mon-viewport video.show,
+    .desk-mon-viewport img.desk-mon-frame.show { display: block; }
+    .desk-mon-badge {
+      position: absolute; top: 8px; left: 8px; z-index: 5;
+      padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 650;
+      background: rgba(9, 11, 16, 0.78); color: #f4f4f5; border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(6px); max-width: 62%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      display: none;
+    }
+    .desk-mon-badge.show { display: inline-flex; align-items: center; gap: 5px; }
+    .desk-mon-mode-pill {
+      position: absolute; top: 8px; right: 8px; z-index: 5;
+      display: none; gap: 2px; padding: 2px; border-radius: 7px;
+      background: rgba(9, 11, 16, 0.82); border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .desk-mon-mode-pill.show { display: inline-flex; }
+    .desk-mon-mode-pill button {
+      border: none; background: transparent; color: #a1a1aa; font-size: 10.5px; font-weight: 600;
+      padding: 3px 8px; border-radius: 5px; cursor: pointer;
+    }
+    .desk-mon-mode-pill button.active { background: #27272a; color: #fff; }
+    .desk-ov-keymain {
+      position: absolute; top: 34px; left: 50%; transform: translateX(-50%); z-index: 4;
+      background: rgba(9, 11, 16, 0.82); color: #ffd60a; font-weight: 800; font-size: 11.5px;
+      padding: 3px 10px; border-radius: 6px; max-width: 88%; text-align: center;
+      pointer-events: none; display: none; letter-spacing: 0.02em;
+    }
+    .desk-ov-bottom-stack {
+      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 4;
+      width: 90%; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      pointer-events: none;
+    }
+    .desk-ov-keysub {
+      background: rgba(10, 20, 36, 0.86); color: #64d2ff; font-weight: 700; font-size: 10.5px;
+      padding: 2px 9px; border-radius: 5px; max-width: 100%; text-align: center;
+      display: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .desk-ov-caption {
+      background: rgba(9, 11, 16, 0.88); color: #ffffff; font-weight: 750; font-size: 12.5px;
+      padding: 4px 11px; border-radius: 7px; max-width: 100%; text-align: center;
+      display: none; line-height: 1.3;
+    }
+    .desk-mon-empty {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 8px; text-align: center; padding: 14px; color: var(--muted);
+    }
+    .desk-transport {
+      display: flex; align-items: center; gap: 7px;
+    }
+    .desk-transport .btn-tr {
+      width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0;
+    }
+    .desk-transport .btn-tr:hover { border-color: var(--border-strong); background: var(--surface-2); }
+    .desk-transport .btn-tr.play { background: var(--cta-bg); color: var(--cta-ink); border-color: transparent; width: 32px; }
+    .desk-transport input[type="range"] {
+      flex: 1; min-width: 60px; accent-color: var(--accent); cursor: pointer; height: 4px;
+    }
+    .desk-timecode {
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+      min-width: 92px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .src-strip-wrap {
+      display: none; flex-direction: column; gap: 6px;
+    }
+    .src-strip-wrap.show { display: flex; }
+    .src-strip-row {
+      display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px;
+    }
+    .src-clip-tile {
+      flex: 0 0 112px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); overflow: hidden; cursor: pointer; transition: border-color 0.14s;
+    }
+    .src-clip-tile:hover { border-color: var(--border-strong); }
+    .src-clip-tile.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .src-clip-tile img { width: 100%; height: 62px; object-fit: cover; display: block; background: #0c0e13; }
+    .src-clip-tile .src-clip-nm {
+      padding: 4px 6px; font-size: 10px; font-weight: 600; color: var(--ink-2);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
 
     .sb-lock-btn { padding: 2px 6px; font-size: 10.5px; }
     .sb-lock-btn.locked { background: var(--amber-soft); border-color: rgba(255, 159, 10, 0.42); color: var(--amber); }
@@ -1120,7 +1234,7 @@
       <div class="brand">
         <div class="brand-mark">EL</div>
         <span class="brand-name">Editor Lỏ</span>
-        <span class="brand-ver" id="verBadge">v3.4 FCP</span>
+        <span class="brand-ver" id="verBadge">v3.5 FCP</span>
       </div>
 
       <nav class="seg-nav">
@@ -1259,35 +1373,84 @@
                   <div class="sheets-row" id="sheetsRow"></div>
                 </div>
 
-                <!-- Empty Stage -->
-                <div id="pasteZone" class="empty-plan">
-                  <div style="width:42px;height:42px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--muted);">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                <!-- Live NLE Video Preview Monitor (Always visible in Studio; shows raw clip, live timeline, or rendered MP4) -->
+                <div class="desk-monitor-card" id="deskMonitorCard">
+                  <div class="desk-mon-viewport" id="deskMonViewport">
+                    <video id="deskPreviewVideo" playsinline preload="metadata"></video>
+                    <audio id="deskPreviewAudio" preload="metadata" style="display:none;"></audio>
+                    <img id="deskPreviewFrameImg" class="desk-mon-frame" alt="Video Preview Frame" />
+                    <div class="desk-mon-badge" id="deskMonBadge"></div>
+                    <div class="desk-mon-mode-pill" id="deskMonModeWrap">
+                      <button type="button" id="btnMonModeTimeline" class="active" onclick="setMonitorMode('timeline')">Timeline</button>
+                      <button type="button" id="btnMonModeMp4" onclick="setMonitorMode('mp4')">MP4 đã xuất</button>
+                    </div>
+                    <div class="desk-ov-keymain" id="deskOvKeyMain"></div>
+                    <div class="desk-ov-bottom-stack">
+                      <div class="desk-ov-keysub" id="deskOvKeySub"></div>
+                      <div class="desk-ov-caption" id="deskOvCaption"></div>
+                    </div>
+
+                    <!-- Compact Empty Overlay inside Monitor (only when no clip & no plan loaded) -->
+                    <div id="pasteZone" class="desk-mon-empty">
+                      <div style="width:40px;height:40px;border-radius:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;color:#e4e4e7;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                      </div>
+                      <div style="font-size:13.5px;font-weight:650;color:#f4f4f5;letter-spacing:-0.015em;" id="emptyPlanTitle">Chọn thư mục footage để xem trước &amp; dựng</div>
+                      <div style="font-size:11.5px;color:#a1a1aa;max-width:340px;line-height:1.45;" id="pasteHint">
+                        Bấm chọn thư mục để phát thử clip gốc ngay tại đây, rồi bấm Tự động Dựng bên phải.
+                      </div>
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:2px;">
+                        <button class="btn btn-cta" style="padding:6px 13px;font-size:11.5px;" type="button" onclick="pickFolder()">Chọn thư mục footage</button>
+                        <button class="btn btn-sm" id="btnPasteClip" type="button" onclick="pasteFromClipboard()">Dán JSON</button>
+                        <button class="btn btn-sm" id="btnEditJson" type="button" onclick="showRawJsonEditor(true)">Nhập JSON</button>
+                      </div>
+                    </div>
                   </div>
-                  <div style="font-size:14px;font-weight:650;letter-spacing:-0.015em;" id="emptyPlanTitle">Chưa có bản dựng trên Timeline</div>
-                  <div style="font-size:12px;color:var(--muted);max-width:340px;" id="pasteHint">
-                    Chọn thư mục quay ở trên rồi bấm "Tự động Dựng" bên phải, hoặc dán kịch bản JSON từ AI vào đây.
-                  </div>
-                  <div style="display:flex;gap:8px;margin-top:4px;">
-                    <button class="btn btn-sm" id="btnPasteClip" onclick="pasteFromClipboard()">Dán từ Clipboard</button>
-                    <button class="btn btn-sm" id="btnEditJson" onclick="showRawJsonEditor(true)">Nhập JSON tay</button>
+
+                  <div class="desk-transport" id="deskTransportBar">
+                    <button class="btn-tr" type="button" onclick="deskPrevCut()" title="Cảnh trước">⏮</button>
+                    <button class="btn-tr play" type="button" id="btnDeskPlay" onclick="toggleDeskPlay()" title="Phát / Tạm dừng (Space)">▶</button>
+                    <button class="btn-tr" type="button" onclick="deskNextCut()" title="Cảnh tiếp">⏭</button>
+                    <input type="range" id="deskScrub" min="0" max="1000" value="0" oninput="onDeskScrubInput(this.value)" />
+                    <span class="desk-timecode" id="deskTimecode">00:00.0 / 00:00.0</span>
+                    <button class="btn-tr" type="button" id="btnDeskMute" onclick="toggleDeskMute()" title="Bật / Tắt tiếng">🔊</button>
                   </div>
                 </div>
 
-                <!-- Active Timeline Plan Stage -->
-                <div id="planPreview" class="plan-card">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-                    <div>
-                      <div id="planProjName" style="font-size:16px;font-weight:700;letter-spacing:-0.025em;">Project</div>
-                      <div style="font-size:11.5px;color:var(--muted);" id="planSubNote">Đã kiểm tra cấu trúc timeline hợp lệ</div>
+                <!-- Source Footage Thumbnails Strip (clickable to preview raw clips immediately) -->
+                <div class="src-strip-wrap" id="sourceClipsStrip">
+                  <div class="field-hdr" style="margin-bottom:0;">
+                    <span class="field-lbl" id="srcStripCount">Clip trong thư mục (bấm để xem thử)</span>
+                    <div style="display:flex;gap:8px;align-items:center;" id="srcStripJsonLinks">
+                      <button class="link-btn" type="button" onclick="pasteFromClipboard()">Dán JSON</button>
+                      <button class="link-btn" type="button" onclick="showRawJsonEditor(true)">Nhập JSON</button>
                     </div>
-                    <div style="display:flex;align-items:center;gap:6px;">
+                  </div>
+                  <div class="src-strip-row" id="sourceClipsRow"></div>
+                </div>
+
+                <!-- Active Timeline Plan Stage (3-Lane Timeline immediately beneath the Monitor!) -->
+                <div id="planPreview" class="plan-card" style="gap:9px;">
+                  <!-- Compact 1-Row Plan Toolbar -->
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+                      <div id="planProjName" style="font-size:13.5px;font-weight:700;letter-spacing:-0.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Project</div>
                       <span class="pill-tag show" id="planAspectBadge">9:16</span>
+                      <span id="planSubNote" style="display:none;"></span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
                       <button class="btn btn-sm" id="btnToggleStoryboard" type="button" onclick="toggleStoryboardView()">Storyboard</button>
                       <button class="btn btn-sm" id="btnTidyPlan" type="button" onclick="runTidyStoryboard()" title="Dọn B-Roll trùng, lọc mỡ thừa tiếng Việt &amp; tô từ khóa">✨ Dọn gọn</button>
                       <button class="btn btn-sm" id="btnRunAutoQc" type="button" onclick="runAutoQcCheck()" title="Kiểm định Auto-QC: cụt chữ, mỡ thừa tiếng Việt, FPS &amp; khoảng lặng Hook">✓ Auto-QC</button>
                       <button class="btn btn-sm" id="btnPullMcp" type="button" onclick="pullFromMcp()" title="Nạp thay đổi từ MCP">↻ MCP</button>
                     </div>
+                  </div>
+
+                  <!-- Prominent Interactive 3-Lane Timeline (Visible immediately under Monitor!) -->
+                  <div class="mini-tl" id="miniTimeline3Lane" title="Bấm vào cảnh để xem ngay · Shift+Click để Khóa/Mở khóa cảnh 🔒">
+                    <div class="mini-tl-row"><span class="mini-tl-lbl">A-Roll</span><div class="mini-tl-lane" id="tlLaneA"></div></div>
+                    <div class="mini-tl-row"><span class="mini-tl-lbl">B-Roll</span><div class="mini-tl-lane" id="tlLaneB"></div></div>
+                    <div class="mini-tl-row"><span class="mini-tl-lbl">Chữ/SFX</span><div class="mini-tl-lane thin" id="tlLaneT"></div></div>
                   </div>
 
                   <div class="ai-receipt-desk" id="aiReceiptDesk">
@@ -1313,6 +1476,9 @@
                     <div id="qcChecksList" style="display:flex;flex-direction:column;gap:4px;color:var(--muted);"></div>
                   </div>
 
+                  <!-- Storyboard Cards -->
+                  <div class="sb-wrap" id="storyboardList"></div>
+
                   <!-- Sleek Horizontal Metrics Strip -->
                   <div class="stats-grid">
                     <div class="stat-box"><div class="stat-n" id="stAroll">0</div><div class="stat-l" id="lblStAroll">Cảnh chính</div></div>
@@ -1320,16 +1486,6 @@
                     <div class="stat-box"><div class="stat-n" id="stText">0</div><div class="stat-l" id="lblStText">Phụ đề</div></div>
                     <div class="stat-box"><div class="stat-n" id="stSfx">0</div><div class="stat-l" id="lblStSfx">SFX</div></div>
                   </div>
-
-                  <!-- Prominent Interactive 3-Lane Timeline -->
-                  <div class="mini-tl" id="miniTimeline3Lane" title="Bấm trực tiếp vào từng đoạn để Khóa/Mở khóa cảnh 🔒">
-                    <div class="mini-tl-row"><span class="mini-tl-lbl">A-Roll</span><div class="mini-tl-lane" id="tlLaneA"></div></div>
-                    <div class="mini-tl-row"><span class="mini-tl-lbl">B-Roll</span><div class="mini-tl-lane" id="tlLaneB"></div></div>
-                    <div class="mini-tl-row"><span class="mini-tl-lbl">Chữ/SFX</span><div class="mini-tl-lane thin" id="tlLaneT"></div></div>
-                  </div>
-
-                  <!-- Storyboard Cards -->
-                  <div class="sb-wrap" id="storyboardList"></div>
 
                   <div style="display:flex;gap:6px;margin-top:auto;padding-top:4px;">
                     <button class="link-btn" id="btnPasteNew" onclick="pasteFromClipboard()">Dán bản mới</button>
@@ -1353,26 +1509,26 @@
               <!-- 3. Docked Clean Export Footer -->
               <div class="stage-export-dock">
                 <select id="selVuGrade" title="Chỉnh màu tự động khi xuất MP4">
-                  <option value="auto">Màu: Tự cân sáng đẹp</option>
-                  <option value="salon_glow">Màu: Salon sáng trong</option>
+                  <option value="auto">Màu: Tự cân sáng</option>
+                  <option value="salon_glow">Màu: Salon sáng</option>
                   <option value="subtle">Màu: Nhẹ tự nhiên</option>
-                  <option value="neutral_punch">Màu: Rõ nét trong trẻo</option>
+                  <option value="neutral_punch">Màu: Trong trẻo</option>
                   <option value="warm_cinematic">Màu: Ấm điện ảnh</option>
                   <option value="none">Giữ màu gốc</option>
                 </select>
                 <select id="selVuCaptions" title="Kiểu phụ đề">
-                  <option value="2word_auto">Chữ: Karaoke / 2 từ</option>
+                  <option value="2word_auto">Chữ: Karaoke</option>
                   <option value="2word_169">Chữ: 2 từ 16:9</option>
                   <option value="2word_916">Chữ: 2 từ 9:16</option>
-                  <option value="clean_169">Chữ: Câu đầy đủ 16:9</option>
-                  <option value="clean_916">Chữ: Câu đầy đủ 9:16</option>
+                  <option value="clean_169">Chữ: Câu 16:9</option>
+                  <option value="clean_916">Chữ: Câu 9:16</option>
                   <option value="none">Không gắn chữ</option>
                 </select>
-                <div style="flex:1;"></div>
-                <button class="btn" id="btnExportHookGif" onclick="exportHookGif()" disabled title="Xuất đoạn Hook 3-4s thành GIF nét nhẹ dưới 2MB">GIF Hook</button>
+                <div style="flex:1;min-width:4px;"></div>
+                <button class="btn" id="btnExportHookGif" onclick="exportHookGif()" disabled title="Xuất đoạn Hook 3-4s thành GIF nét nhẹ dưới 2MB">GIF</button>
                 <button class="btn" id="btnExportMp4" onclick="exportMp4VideoUse()" disabled title="Xuất MP4 hoàn chỉnh">Xuất MP4</button>
-                <button class="btn btn-emerald" id="btnExportCapcut" onclick="exportFcp()" disabled>Xuất Final Cut (.fcpxml)</button>
-                <button class="btn btn-sm" id="btnOpenCapcutDone" onclick="launchFcp()" style="display:none;">Mở Final Cut Pro ↗</button>
+                <button class="btn btn-emerald" id="btnExportCapcut" onclick="exportFcp()" disabled>Xuất Final Cut</button>
+                <button class="btn btn-sm" id="btnOpenCapcutDone" onclick="launchFcp()" style="display:none;">Mở Final Cut ↗</button>
                 <button class="btn btn-sm" id="btnOpenMp4Done" onclick="openLastMp4()" style="display:none;">Mở MP4 ↗</button>
               </div>
             </div>
@@ -1383,7 +1539,7 @@
                 <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
                 <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
               </div>
-              <div class="console" id="consoleBox">Editor Lỏ FCP v3.4 Studio sẵn sàng...</div>
+              <div class="console" id="consoleBox">Editor Lỏ FCP v3.5 Studio sẵn sàng...</div>
             </div>
           </div>
 
@@ -1977,6 +2133,22 @@
       refRoles: {},
       storyboardOpen: false,
       brollItems: [],
+      mediaServerUrl: '',
+      mediaServerToken: '',
+      folderClips: [],
+      activeSourceClipPath: '',
+      monMode: 'source',
+      monPlaying: false,
+      monMuted: false,
+      monTimeSec: 0,
+      monTotalSec: 0,
+      monMap: null,
+      monVideoPath: '',
+      monAudioPath: '',
+      monVideoFallback: false,
+      monRafId: null,
+      monLastTickMs: 0,
+      monLastFrameFetchMs: 0,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -1985,34 +2157,34 @@
     const I18N = {
       vi: {
         navStudio: 'Studio', navPacks: 'Bộ Chủ Đề', navDrafts: 'Dự án Final Cut',
-        quickCmd: 'Lệnh nhanh', col1: 'Nguồn Footage & Kịch bản', col2: 'Đạo diễn AI & Xuất Final Cut Pro',
-        dataDir: 'Thư mục Data ↗', pickFolder: 'Chọn', pickHint: 'Chọn thư mục chứa video quay',
+        quickCmd: 'Lệnh nhanh', col1: 'Thiết lập dựng', col2: 'Đạo diễn AI',
+        dataDir: 'Thư mục Data ↗', pickFolder: 'Chọn thư mục', pickHint: 'Chọn thư mục chứa video quay',
         modeLbl: 'Chế độ dựng', food: 'Ẩm thực', packAuto: 'Bộ Chủ Đề: Để AI tự đề xuất theo footage',
-        viewPacks: 'Xem mẫu', briefLbl: 'Kịch bản / Ghi chú dựng (Brief)', importBrief: 'Nạp .TXT/.SRT',
-        clear: 'Xóa', analyze: 'Phân tích Footage cục bộ', reanalyze: 'Phân tích lại Footage',
-        runAuto: '▶ Tự động Dựng & Xuất Final Cut Pro', runAutoNoExp: '▶ Tự động Dựng Kịch bản (Gemini)',
+        viewPacks: 'Mẫu', briefLbl: 'Kịch bản / Ghi chú dựng (Brief)', importBrief: 'Nạp .TXT/.SRT',
+        clear: 'Xóa', analyze: 'Phân tích cục bộ', reanalyze: 'Phân tích lại',
+        runAuto: '▶ Tự động Dựng & Xuất Final Cut', runAutoNoExp: '▶ Tự động Dựng Kịch bản',
         copyAgent: 'Copy Lệnh AI Agent (Antigravity)', copyChat: 'Copy Prompt AI Chat (Gemini Web)',
         agentHint: 'Dán lệnh vào Antigravity hoặc Claude: Agent tự đọc file phân tích, soi Contact Sheet, dựng timeline và xuất thẳng Final Cut Pro.',
         chatHint: 'Dán Prompt vào Gemini / ChatGPT Web kèm ảnh Contact Sheet, sau đó dán JSON trả về vào khung bên dưới.',
-        exportBtn: 'Xuất Final Cut (.fcpxml)', openCapcut: 'Mở Final Cut Pro ↗',
-        emptyPlan: 'Chưa có kịch bản dựng (Timeline JSON)',
-        stAroll: 'Cảnh chính', stBroll: 'B-Roll phủ', stText: 'Chữ & Callout', stSfx: 'Âm thanh SFX',
+        exportBtn: 'Xuất Final Cut', openCapcut: 'Mở Final Cut ↗',
+        emptyPlan: 'Chọn thư mục footage để xem trước & dựng',
+        stAroll: 'Cảnh chính', stBroll: 'B-Roll phủ', stText: 'Phụ đề', stSfx: 'SFX',
         draftsTitle: 'Dự án Final Cut Pro (.fcpxml) gần đây', openDraftBtn: 'Mở thư mục',
       },
       en: {
-        navStudio: 'Studio', navPacks: 'Theme Packs', navDrafts: 'Final Cut Pro Drafts',
-        quickCmd: 'Commands', col1: 'Footage & Script', col2: 'AI Director & Final Cut Pro Export',
+        navStudio: 'Studio', navPacks: 'Theme Packs', navDrafts: 'Final Cut Drafts',
+        quickCmd: 'Commands', col1: 'Edit Setup', col2: 'AI Director',
         dataDir: 'Data Folder ↗', pickFolder: 'Browse', pickHint: 'Select footage folder',
         modeLbl: 'Edit Mode', food: 'Food', packAuto: 'Theme Pack: Auto-select by AI',
-        viewPacks: 'Browse', briefLbl: 'Script / Director Brief', importBrief: 'Import .TXT/.SRT',
-        clear: 'Clear', analyze: 'Analyze Footage Locally', reanalyze: 'Re-analyze Footage',
-        runAuto: '▶ Auto Direct & Export Final Cut Pro', runAutoNoExp: '▶ Auto Direct Plan (Gemini)',
+        viewPacks: 'Packs', briefLbl: 'Script / Director Brief', importBrief: 'Import .TXT/.SRT',
+        clear: 'Clear', analyze: 'Analyze Locally', reanalyze: 'Re-analyze',
+        runAuto: '▶ Auto Edit & Export FCP', runAutoNoExp: '▶ Auto Build Plan',
         copyAgent: 'Copy AI Agent Command (Antigravity)', copyChat: 'Copy AI Chat Prompt (Gemini Web)',
         agentHint: 'Paste into Antigravity or Claude: Agent reads analysis, inspects Contact Sheets, builds timeline & exports to Final Cut Pro.',
         chatHint: 'Paste Prompt + Contact Sheets into Gemini / ChatGPT Web, then paste the returned JSON below.',
-        exportBtn: 'Export Final Cut Pro Project', openCapcut: 'Open Final Cut Pro ↗',
-        emptyPlan: 'No Timeline Plan Loaded',
-        stAroll: 'Main A-Roll', stBroll: 'B-Roll Overlays', stText: 'Text Callouts', stSfx: 'SFX Events',
+        exportBtn: 'Export FCPXML', openCapcut: 'Open Final Cut ↗',
+        emptyPlan: 'Select a footage folder to preview & edit',
+        stAroll: 'Main A-Roll', stBroll: 'B-Roll Overlays', stText: 'Subtitles', stSfx: 'SFX',
         draftsTitle: 'Recent Final Cut Pro Projects on This Machine', openDraftBtn: 'Open Folder',
       }
     };
@@ -2086,6 +2258,7 @@
 
     /* ---- Navigation & Mode ---- */
     function switchTab(id, btn) {
+      if (id !== 'studio' && typeof stopDeskPlay === 'function') stopDeskPlay();
       document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
       document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
       if (btn) btn.classList.add('active');
@@ -2188,14 +2361,501 @@
       renderRightCenter();
     }
 
+    /* ---- Desktop NLE Video Preview Monitor Engine (v3.5) ---- */
+    function formatTc(sec) {
+      const s = Math.max(0, Number(sec) || 0);
+      const m = Math.floor(s / 60);
+      const rem = s - m * 60;
+      const whole = Math.floor(rem);
+      const tenths = Math.floor((rem - whole) * 10);
+      return `${String(m).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${tenths}`;
+    }
+
+    function mediaStreamUrl(fp) {
+      if (!fp || !state.mediaServerUrl) return '';
+      return `${state.mediaServerUrl}/media?token=${encodeURIComponent(state.mediaServerToken)}&path=${encodeURIComponent(fp)}`;
+    }
+
+    function mediaFrameUrl(fp, tSec, w = 720) {
+      if (!fp || !state.mediaServerUrl) return '';
+      const t = Math.max(0, Number(tSec) || 0).toFixed(2);
+      return `${state.mediaServerUrl}/frame?token=${encodeURIComponent(state.mediaServerToken)}&path=${encodeURIComponent(fp)}&t=${t}&w=${w}`;
+    }
+
+    function mediaThumbUrl(fp) {
+      if (!fp || !state.mediaServerUrl) return '';
+      return `${state.mediaServerUrl}/thumb?token=${encodeURIComponent(state.mediaServerToken)}&path=${encodeURIComponent(fp)}`;
+    }
+
+    function buildDeskTimelineMap(plan) {
+      const tl = (plan && plan.timeline) || {};
+      const vsegs = Array.isArray(tl.video_segments) ? tl.video_segments : [];
+      const tsegs = Array.isArray(tl.text_segments) ? tl.text_segments : [];
+      const arollSpans = [];
+      const brollSpans = [];
+      let cursorA = 0;
+
+      vsegs.forEach((seg, idx) => {
+        const isB = (seg.track || 'a_roll') === 'b_roll';
+        const speed = Math.max(0.25, Number(seg.speed) || 1.0);
+        const in_s = Math.max(0, (Number(seg.in_ms) || 0) / 1000);
+        const out_s = Math.max(in_s + 0.1, (Number(seg.out_ms) || 0) / 1000);
+        const dur_s = Math.max(0.2, (out_s - in_s) / speed);
+        let tl_start = seg.timeline_start_ms != null ? Math.max(0, Number(seg.timeline_start_ms) / 1000) : (isB ? 0 : cursorA);
+        const tl_end = tl_start + dur_s;
+        if (!isB && tl_end > cursorA) cursorA = tl_end;
+        const item = {
+          idx,
+          track: isB ? 'b_roll' : 'a_roll',
+          file_path: seg.file_path || '',
+          name: String(seg.file_path || '').split(/[\\/]/).pop() || `clip_${idx + 1}`,
+          in_s,
+          out_s,
+          speed,
+          tl_start,
+          tl_end,
+          role: seg.story_role || '',
+          seg,
+        };
+        if (isB) brollSpans.push(item);
+        else arollSpans.push(item);
+      });
+
+      arollSpans.sort((a, b) => a.tl_start - b.tl_start);
+      brollSpans.sort((a, b) => a.tl_start - b.tl_start);
+
+      const textSpans = tsegs.map((ts) => {
+        const st = Math.max(0, Number(ts.start_ms != null ? ts.start_ms : ts.timeline_start_ms) || 0) / 1000;
+        const ed = Math.max(st + 0.3, Number(ts.end_ms || (st * 1000 + 1500)) / 1000);
+        const rawRole = String(ts.role || ts.text_role || '').toLowerCase();
+        let kind = 'caption';
+        if (rawRole === 'key_main' || rawRole === 'title_card') kind = 'key_main';
+        else if (rawRole === 'key_sub' || rawRole === 'lower_third') kind = 'key_sub';
+        return { start_s: st, end_s: ed, text: String(ts.text || '').trim(), kind };
+      }).filter((t) => t.text);
+
+      let totalSec = 0;
+      arollSpans.forEach((s) => { if (s.tl_end > totalSec) totalSec = s.tl_end; });
+      brollSpans.forEach((s) => { if (s.tl_end > totalSec) totalSec = s.tl_end; });
+      if (totalSec <= 0) totalSec = 0.1;
+
+      const cutsSet = new Set([0]);
+      arollSpans.forEach((s) => cutsSet.add(Number(s.tl_start.toFixed(3))));
+      brollSpans.forEach((s) => cutsSet.add(Number(s.tl_start.toFixed(3))));
+      const cutPoints = Array.from(cutsSet).sort((a, b) => a - b);
+
+      return { arollSpans, brollSpans, textSpans, totalSec, cutPoints };
+    }
+
+    function updateMonitorTimeUI() {
+      const rawTot = Math.max(0, Number(state.monTotalSec) || 0);
+      const tot = rawTot > 0 ? rawTot : 0.1;
+      const cur = Math.max(0, Math.min(rawTot, Number(state.monTimeSec) || 0));
+      const pct = rawTot > 0 ? (cur / tot) * 100 : 0;
+      const sc = $('deskScrub');
+      if (sc) sc.value = rawTot > 0 ? String(Math.round((cur / tot) * 1000)) : '0';
+      const tc = $('deskTimecode');
+      if (tc) tc.textContent = `${formatTc(cur)} / ${formatTc(rawTot)}`;
+      const phA = $('tlPlayheadA');
+      const phB = $('tlPlayheadB');
+      if (phA) phA.style.left = `${pct.toFixed(2)}%`;
+      if (phB) phB.style.left = `${pct.toFixed(2)}%`;
+      const btnP = $('btnDeskPlay');
+      if (btnP) btnP.textContent = state.monPlaying ? '⏸' : '▶';
+      const btnM = $('btnDeskMute');
+      if (btnM) btnM.textContent = state.monMuted ? '🔇' : '🔊';
+    }
+
+    function clearMonitorOverlays() {
+      ['deskOvKeyMain', 'deskOvKeySub', 'deskOvCaption'].forEach((id) => {
+        const el = $(id);
+        if (el) { el.style.display = 'none'; el.textContent = ''; }
+      });
+    }
+
+    function setMonitorBadge(text) {
+      const b = $('deskMonBadge');
+      if (!b) return;
+      if (text) {
+        b.textContent = text;
+        b.classList.add('show');
+      } else {
+        b.textContent = '';
+        b.classList.remove('show');
+      }
+    }
+
+    function showMonitorMediaElement(useFrameImg, fp, srcSec) {
+      const vid = $('deskPreviewVideo');
+      const img = $('deskPreviewFrameImg');
+      if (!vid || !img) return;
+      if (useFrameImg) {
+        vid.classList.remove('show');
+        img.classList.add('show');
+        const url = mediaFrameUrl(fp, srcSec, 720);
+        if (url && img.dataset.lastUrl !== url) {
+          img.dataset.lastUrl = url;
+          img.src = url;
+        }
+      } else {
+        img.classList.remove('show');
+        vid.classList.add('show');
+      }
+    }
+
+    function loadVideoElement(fp, srcSec, muted, playbackRate, shouldPlay) {
+      const vid = $('deskPreviewVideo');
+      if (!vid || !fp) return;
+      const url = mediaStreamUrl(fp);
+      if (!url) return;
+
+      if (state.monVideoPath !== fp) {
+        state.monVideoPath = fp;
+        state.monVideoFallback = false;
+        vid.onerror = () => {
+          state.monVideoFallback = true;
+          showMonitorMediaElement(true, fp, srcSec);
+        };
+        vid.onloadedmetadata = () => {
+          if (state.monMode === 'source' || state.monMode === 'mp4') {
+            if (isFinite(vid.duration) && vid.duration > 0) {
+              state.monTotalSec = vid.duration;
+              updateMonitorTimeUI();
+            }
+          }
+          try {
+            if (Math.abs((vid.currentTime || 0) - srcSec) > 0.15) vid.currentTime = Math.max(0, srcSec);
+          } catch (_) {}
+          if (state.monPlaying) vid.play().catch(() => {});
+        };
+        vid.src = url;
+        vid.load();
+      }
+
+      if (state.monVideoFallback) {
+        const now = performance.now();
+        if (!state.monPlaying || now - state.monLastFrameFetchMs > 340) {
+          state.monLastFrameFetchMs = now;
+          showMonitorMediaElement(true, fp, srcSec);
+        }
+        return;
+      }
+
+      showMonitorMediaElement(false, fp, srcSec);
+      vid.muted = Boolean(muted);
+      try { vid.playbackRate = Math.max(0.25, Math.min(4.0, Number(playbackRate) || 1.0)); } catch (_) {}
+      if (vid.readyState >= 1) {
+        const drift = Math.abs((vid.currentTime || 0) - srcSec);
+        if (drift > (shouldPlay ? 0.38 : 0.08)) {
+          try { vid.currentTime = Math.max(0, srcSec); } catch (_) {}
+        }
+      }
+      if (shouldPlay) {
+        if (vid.paused) vid.play().catch(() => {});
+      } else {
+        if (!vid.paused) vid.pause();
+      }
+    }
+
+    function loadAudioElement(fp, srcSec, muted, playbackRate, shouldPlay) {
+      const aud = $('deskPreviewAudio');
+      if (!aud) return;
+      if (!fp || !shouldPlay) {
+        if (!aud.paused) aud.pause();
+        return;
+      }
+      const url = mediaStreamUrl(fp);
+      if (!url) return;
+      if (state.monAudioPath !== fp) {
+        state.monAudioPath = fp;
+        aud.src = url;
+        aud.load();
+      }
+      aud.muted = Boolean(muted);
+      try { aud.playbackRate = Math.max(0.25, Math.min(4.0, Number(playbackRate) || 1.0)); } catch (_) {}
+      if (aud.readyState >= 1) {
+        if (Math.abs((aud.currentTime || 0) - srcSec) > 0.38) {
+          try { aud.currentTime = Math.max(0, srcSec); } catch (_) {}
+        }
+      }
+      if (aud.paused) aud.play().catch(() => {});
+    }
+
+    function renderSourceClipsStrip() {
+      const strip = $('sourceClipsStrip');
+      const row = $('sourceClipsRow');
+      const cnt = $('srcStripCount');
+      const links = $('srcStripJsonLinks');
+      if (!strip || !row) return;
+      const show = state.folderClips.length > 0 && !state.rawEditor && !state.validPlan;
+      strip.classList.toggle('show', show);
+      if (links) links.style.display = state.validPlan ? 'none' : 'flex';
+      if (!show) return;
+      if (cnt) cnt.textContent = `${state.folderClips.length} clip trong thư mục (bấm để xem trước ngay)`;
+      row.innerHTML = '';
+      state.folderClips.forEach((c) => {
+        const tile = document.createElement('div');
+        tile.className = 'src-clip-tile' + (state.activeSourceClipPath === c.path ? ' active' : '');
+        const thumb = mediaThumbUrl(c.path);
+        tile.title = `${c.name}${c.size_mb ? ` (${c.size_mb} MB)` : ''}`;
+        tile.innerHTML = `
+          <img src="${thumb}" alt="" loading="lazy" />
+          <div class="src-clip-nm">${escapeHtml(c.name)}</div>
+        `;
+        tile.onclick = () => previewSourceClip(c.path, true);
+        row.appendChild(tile);
+      });
+    }
+
+    function previewSourceClip(fp, autoPlay = false) {
+      if (!fp) return;
+      stopDeskPlay();
+      state.monMode = 'source';
+      state.activeSourceClipPath = fp;
+      state.monTimeSec = 0;
+      state.monTotalSec = 0.1;
+      clearMonitorOverlays();
+      const fn = String(fp).split(/[\\/]/).pop() || 'clip';
+      setMonitorBadge(`CLIP GỐC · ${fn}`);
+      $('pasteZone').style.display = 'none';
+      if ($('deskMonModeWrap')) $('deskMonModeWrap').classList.remove('show');
+      renderSourceClipsStrip();
+      loadVideoElement(fp, 0, state.monMuted, 1.0, false);
+      updateMonitorTimeUI();
+      if (autoPlay) startDeskPlay();
+    }
+
+    function setMonitorMode(mode) {
+      stopDeskPlay();
+      if (mode === 'mp4' && state.lastMp4Path) {
+        state.monMode = 'mp4';
+        state.monTimeSec = 0;
+        state.monTotalSec = 0.1;
+        clearMonitorOverlays();
+        const fn = String(state.lastMp4Path).split(/[\\/]/).pop() || 'output.mp4';
+        setMonitorBadge(`MP4 ĐÃ XUẤT · ${fn}`);
+        $('pasteZone').style.display = 'none';
+        if ($('btnMonModeTimeline')) $('btnMonModeTimeline').classList.remove('active');
+        if ($('btnMonModeMp4')) $('btnMonModeMp4').classList.add('active');
+        loadVideoElement(state.lastMp4Path, 0, state.monMuted, 1.0, false);
+        updateMonitorTimeUI();
+        return;
+      }
+      if (state.validPlan) {
+        state.monMode = 'timeline';
+        state.monMap = buildDeskTimelineMap(state.validPlan);
+        state.monTotalSec = state.monMap.totalSec;
+        if ($('btnMonModeTimeline')) $('btnMonModeTimeline').classList.add('active');
+        if ($('btnMonModeMp4')) $('btnMonModeMp4').classList.remove('active');
+        if ($('deskMonModeWrap')) $('deskMonModeWrap').classList.toggle('show', Boolean(state.lastMp4Path));
+        $('pasteZone').style.display = 'none';
+        seekDeskMonitor(Math.min(state.monTimeSec || 0, state.monTotalSec), false);
+      } else if (state.activeSourceClipPath) {
+        previewSourceClip(state.activeSourceClipPath, false);
+      }
+    }
+
+    function syncTimelineAt(tlSec, shouldPlay) {
+      const map = state.monMap;
+      if (!map) return;
+      const t = Math.max(0, Math.min(map.totalSec, Number(tlSec) || 0));
+      state.monTimeSec = t;
+      state.monTotalSec = map.totalSec;
+
+      const aSpan = map.arollSpans.find((s) => t >= s.tl_start && t < s.tl_end) || map.arollSpans[map.arollSpans.length - 1] || null;
+      const bSpan = map.brollSpans.find((s) => t >= s.tl_start && t < s.tl_end) || null;
+      const visSpan = bSpan || aSpan;
+
+      document.querySelectorAll('.mini-tl-blk.playing').forEach((el) => el.classList.remove('playing'));
+      if (aSpan) {
+        const elA = document.querySelector(`.mini-tl-blk[data-seg-idx="${aSpan.idx}"]`);
+        if (elA) elA.classList.add('playing');
+      }
+      if (bSpan) {
+        const elB = document.querySelector(`.mini-tl-blk[data-seg-idx="${bSpan.idx}"]`);
+        if (elB) elB.classList.add('playing');
+      }
+
+      if (visSpan && visSpan.file_path) {
+        const visSrcT = visSpan.in_s + Math.max(0, t - visSpan.tl_start) * visSpan.speed;
+        const roleTag = visSpan.role ? ` [${String(visSpan.role).toUpperCase()}]` : '';
+        setMonitorBadge(`${bSpan ? 'B-ROLL' : 'A-ROLL'} · ${visSpan.name}${roleTag}`);
+        if (bSpan && aSpan && aSpan.file_path) {
+          const audSrcT = aSpan.in_s + Math.max(0, t - aSpan.tl_start) * aSpan.speed;
+          loadVideoElement(visSpan.file_path, visSrcT, true, visSpan.speed, shouldPlay);
+          loadAudioElement(aSpan.file_path, audSrcT, state.monMuted, aSpan.speed, shouldPlay);
+        } else {
+          loadAudioElement('', 0, true, 1.0, false);
+          loadVideoElement(visSpan.file_path, visSrcT, state.monMuted, visSpan.speed, shouldPlay);
+        }
+      } else {
+        setMonitorBadge('TIMELINE');
+      }
+
+      const activeTexts = map.textSpans.filter((tx) => t >= tx.start_s && t <= tx.end_s);
+      const km = activeTexts.find((tx) => tx.kind === 'key_main');
+      const ks = activeTexts.find((tx) => tx.kind === 'key_sub');
+      const cap = activeTexts.find((tx) => tx.kind === 'caption');
+      const elKm = $('deskOvKeyMain'), elKs = $('deskOvKeySub'), elCap = $('deskOvCaption');
+      if (elKm) { elKm.textContent = km ? km.text : ''; elKm.style.display = km ? 'block' : 'none'; }
+      if (elKs) { elKs.textContent = ks ? ks.text : ''; elKs.style.display = ks ? 'block' : 'none'; }
+      if (elCap) { elCap.textContent = cap ? cap.text : ''; elCap.style.display = cap ? 'block' : 'none'; }
+
+      updateMonitorTimeUI();
+    }
+
+    function seekDeskMonitor(sec, autoPlay = false) {
+      if (state.monMode === 'timeline' && state.monMap) {
+        syncTimelineAt(sec, state.monPlaying || autoPlay);
+        if (autoPlay && !state.monPlaying) startDeskPlay();
+        return;
+      }
+      const vid = $('deskPreviewVideo');
+      if (!vid) return;
+      const tot = Math.max(0.1, state.monTotalSec || (isFinite(vid.duration) ? vid.duration : 0.1));
+      const t = Math.max(0, Math.min(tot, Number(sec) || 0));
+      state.monTimeSec = t;
+      const fp = state.monMode === 'mp4' ? state.lastMp4Path : state.activeSourceClipPath;
+      if (fp) loadVideoElement(fp, t, state.monMuted, 1.0, state.monPlaying || autoPlay);
+      updateMonitorTimeUI();
+      if (autoPlay && !state.monPlaying) startDeskPlay();
+    }
+
+    function onDeskScrubInput(val) {
+      const ratio = Math.max(0, Math.min(1, Number(val) / 1000));
+      const target = ratio * Math.max(0.1, state.monTotalSec || 0.1);
+      seekDeskMonitor(target, false);
+    }
+
+    function startDeskPlay() {
+      if (state.monMode === 'timeline' && !state.monMap) return;
+      if (state.monMode === 'source' && !state.activeSourceClipPath) return;
+      if (state.monMode === 'mp4' && !state.lastMp4Path) return;
+
+      if (state.monTimeSec >= state.monTotalSec - 0.08 && state.monTotalSec > 0.2) {
+        state.monTimeSec = 0;
+      }
+      state.monPlaying = true;
+      state.monLastTickMs = performance.now();
+      updateMonitorTimeUI();
+
+      if (state.monMode === 'timeline') {
+        syncTimelineAt(state.monTimeSec, true);
+      } else {
+        const fp = state.monMode === 'mp4' ? state.lastMp4Path : state.activeSourceClipPath;
+        loadVideoElement(fp, state.monTimeSec, state.monMuted, 1.0, true);
+      }
+
+      if (state.monRafId) cancelAnimationFrame(state.monRafId);
+      const tick = (now) => {
+        if (!state.monPlaying) return;
+        const dt = Math.min(0.12, Math.max(0, (now - state.monLastTickMs) / 1000));
+        state.monLastTickMs = now;
+
+        if (state.monMode === 'timeline' && state.monMap) {
+          state.monTimeSec += dt;
+          if (state.monTimeSec >= state.monMap.totalSec) {
+            state.monTimeSec = state.monMap.totalSec;
+            syncTimelineAt(state.monTimeSec, false);
+            stopDeskPlay();
+            return;
+          }
+          syncTimelineAt(state.monTimeSec, true);
+        } else {
+          const vid = $('deskPreviewVideo');
+          if (vid && !state.monVideoFallback && vid.readyState >= 1) {
+            if (isFinite(vid.duration) && vid.duration > 0) state.monTotalSec = vid.duration;
+            state.monTimeSec = vid.currentTime || 0;
+            updateMonitorTimeUI();
+            if (vid.ended) { stopDeskPlay(); return; }
+          } else {
+            state.monTimeSec += dt;
+            if (state.monTimeSec >= state.monTotalSec && state.monTotalSec > 0.2) {
+              stopDeskPlay();
+              return;
+            }
+            const fp = state.monMode === 'mp4' ? state.lastMp4Path : state.activeSourceClipPath;
+            if (fp) loadVideoElement(fp, state.monTimeSec, state.monMuted, 1.0, true);
+            updateMonitorTimeUI();
+          }
+        }
+        state.monRafId = requestAnimationFrame(tick);
+      };
+      state.monRafId = requestAnimationFrame(tick);
+    }
+
+    function stopDeskPlay() {
+      state.monPlaying = false;
+      if (state.monRafId) {
+        cancelAnimationFrame(state.monRafId);
+        state.monRafId = null;
+      }
+      const vid = $('deskPreviewVideo');
+      const aud = $('deskPreviewAudio');
+      if (vid && !vid.paused) vid.pause();
+      if (aud && !aud.paused) aud.pause();
+      updateMonitorTimeUI();
+    }
+
+    function toggleDeskPlay() {
+      if (state.monPlaying) stopDeskPlay();
+      else startDeskPlay();
+    }
+
+    function toggleDeskMute() {
+      state.monMuted = !state.monMuted;
+      const vid = $('deskPreviewVideo');
+      const aud = $('deskPreviewAudio');
+      if (vid && state.monMode !== 'timeline') vid.muted = state.monMuted;
+      if (aud) aud.muted = state.monMuted;
+      if (state.monMode === 'timeline' && state.monMap) syncTimelineAt(state.monTimeSec, state.monPlaying);
+      updateMonitorTimeUI();
+    }
+
+    function deskPrevCut() {
+      if (state.monMode === 'timeline' && state.monMap && state.monMap.cutPoints.length) {
+        const cur = state.monTimeSec - 0.15;
+        let target = 0;
+        for (const c of state.monMap.cutPoints) {
+          if (c < cur) target = c;
+        }
+        seekDeskMonitor(target, false);
+        return;
+      }
+      seekDeskMonitor(Math.max(0, state.monTimeSec - 2.0), false);
+    }
+
+    function deskNextCut() {
+      if (state.monMode === 'timeline' && state.monMap && state.monMap.cutPoints.length) {
+        const cur = state.monTimeSec + 0.08;
+        const next = state.monMap.cutPoints.find((c) => c > cur);
+        seekDeskMonitor(next != null ? next : state.monMap.totalSec, false);
+        return;
+      }
+      seekDeskMonitor(Math.min(state.monTotalSec, state.monTimeSec + 2.0), false);
+    }
+
+    function seekToSegment(idx, autoPlay = false) {
+      if (!state.validPlan) return;
+      if (state.monMode !== 'timeline') setMonitorMode('timeline');
+      const map = state.monMap || buildDeskTimelineMap(state.validPlan);
+      state.monMap = map;
+      const span = [...map.arollSpans, ...map.brollSpans].find((s) => s.idx === idx);
+      if (span) seekDeskMonitor(span.tl_start + 0.02, autoPlay);
+    }
+
     function renderRightCenter() {
       const hasPlan = Boolean(state.validPlan);
+      const monCard = $('deskMonitorCard');
       if (state.rawEditor) {
-        $('pasteZone').style.display = 'none';
+        stopDeskPlay();
+        if (monCard) monCard.style.display = 'none';
+        $('sourceClipsStrip').classList.remove('show');
         $('planPreview').classList.remove('show');
         $('rawJsonWrap').classList.add('show');
         $('btnBackSummary').style.display = hasPlan ? 'inline-flex' : 'none';
       } else if (hasPlan) {
+        if (monCard) monCard.style.display = 'flex';
         const st = countPlanStats(state.validPlan);
         $('planProjName').textContent = state.validPlan.project_name || 'CAedit_Project';
         if (state.storyboardOpen) renderStoryboardCards();
@@ -2208,18 +2868,51 @@
         $('pasteZone').style.display = 'none';
         $('rawJsonWrap').classList.remove('show');
         $('planPreview').classList.add('show');
+        renderSourceClipsStrip();
+        state.monMap = buildDeskTimelineMap(state.validPlan);
+        state.monTotalSec = state.monMap.totalSec;
+        if ($('deskMonModeWrap')) $('deskMonModeWrap').classList.toggle('show', Boolean(state.lastMp4Path));
+        if (state.monMode !== 'mp4' || !state.lastMp4Path) {
+          state.monMode = 'timeline';
+          if ($('btnMonModeTimeline')) $('btnMonModeTimeline').classList.add('active');
+          if ($('btnMonModeMp4')) $('btnMonModeMp4').classList.remove('active');
+          syncTimelineAt(Math.min(state.monTimeSec || 0, state.monMap.totalSec), false);
+        }
       } else {
+        if (monCard) monCard.style.display = 'flex';
         $('rawJsonWrap').classList.remove('show');
         $('planPreview').classList.remove('show');
-        $('pasteZone').style.display = 'flex';
+        if ($('deskMonModeWrap')) $('deskMonModeWrap').classList.remove('show');
+        renderSourceClipsStrip();
+        if (state.activeSourceClipPath) {
+          $('pasteZone').style.display = 'none';
+        } else {
+          stopDeskPlay();
+          clearMonitorOverlays();
+          setMonitorBadge('');
+          const vid = $('deskPreviewVideo'), img = $('deskPreviewFrameImg');
+          if (vid) vid.classList.remove('show');
+          if (img) img.classList.remove('show');
+          $('pasteZone').style.display = 'flex';
+          state.monTimeSec = 0;
+          state.monTotalSec = 0;
+          updateMonitorTimeUI();
+        }
       }
     }
 
     function clearPlanJson() {
+      stopDeskPlay();
       $('jsonInput').value = '';
       state.validPlan = null;
+      state.monMap = null;
+      state.monMode = 'source';
       state.rawEditor = false;
+      if (state.folderClips.length && !state.activeSourceClipPath) {
+        state.activeSourceClipPath = state.folderClips[0].path;
+      }
       renderRightCenter();
+      if (state.activeSourceClipPath) previewSourceClip(state.activeSourceClipPath, false);
       refreshButtons();
     }
 
@@ -2369,6 +3062,7 @@
       state.contactSheets = r.contact_sheets || [];
       state.detectedLogs = r.detected_log_profiles || [];
       state.missingLuts = r.missing_luts || [];
+      state.folderClips = Array.isArray(r.clips) ? r.clips : [];
       $('folderInput').value = state.folder;
       const parts = state.folder.split(/[\\/]/).filter(Boolean);
       $('folderNameLbl').textContent = parts[parts.length - 1] || state.folder;
@@ -2380,6 +3074,16 @@
         $('delogModal').classList.add('open');
       }
       await loadContactSheetThumbs();
+      if (!state.validPlan && state.folderClips.length) {
+        const stillExists = state.folderClips.some((c) => c.path === state.activeSourceClipPath);
+        if (!stillExists) {
+          previewSourceClip(state.folderClips[0].path, false);
+        } else {
+          renderSourceClipsStrip();
+        }
+      } else {
+        renderSourceClipsStrip();
+      }
       setTarget(state.target);
       refreshButtons();
     }
@@ -2417,15 +3121,11 @@
 
     async function runGeminiDirect() {
       if (!hasApi()) return;
-      if (!state.geminiKeySet) {
-        openSettings();
-        return toast('Hãy nhập Gemini API Key để bật 1-Click Tự động Dựng.');
-      }
       if (!state.folder) return toast('Hãy chọn thư mục footage trước.');
       const r = await window.pywebview.api.run_gemini_direct(
         state.folder, state.mode, state.noScriptMode ? '' : $('briefInput').value, $('packSelect').value, state.autoExport, false, state.noScriptMode
       );
-      if (r && !r.ok) toast(r.error || 'Không thể chạy Tự động AI.');
+      if (r && !r.ok) toast(r.error || 'Không thể chạy Tự động Dựng.');
       else { state.isRunning = true; refreshButtons(); }
     }
 
@@ -2702,6 +3402,16 @@
         $('cmdModal').classList.contains('open') ? closeCmdPalette() : openCmdPalette();
       } else if (e.key === 'Escape') {
         closeCmdPalette(); closeSettings(); closeLightbox(); closeOtaModal(); closeBrollModal(); closePlaybookModal();
+      } else if (e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        const inModal = Boolean(document.querySelector('.modal-bg.open'));
+        const inStudio = $('tab-studio') && $('tab-studio').classList.contains('active');
+        if (inStudio && !inModal && !['input', 'textarea', 'select', 'button'].includes(tag) && !state.rawEditor) {
+          if (state.validPlan || state.activeSourceClipPath || state.lastMp4Path) {
+            e.preventDefault();
+            toggleDeskPlay();
+          }
+        }
       }
     });
 
@@ -2743,12 +3453,13 @@
               $('liveRatio').textContent = tot > 0 ? `${cur}/${tot}` : '...';
             }
 
-            // Deliver newly generated Gemini plan automatically into Plan Review Card!
+            // Deliver newly generated plan automatically into Monitor & Timeline!
             if (s.generated_plan_seq && s.generated_plan_seq > state.lastPlanSeq && s.generated_plan_json) {
               state.lastPlanSeq = s.generated_plan_seq;
               $('jsonInput').value = s.generated_plan_json;
               state.validPlan = extractValidPlan(s.generated_plan_json);
               state.rawEditor = false;
+              state.monTimeSec = 0;
               renderRightCenter();
             }
 
@@ -2762,8 +3473,12 @@
             if (s.mp4_export_seq && s.mp4_export_seq > state.lastMp4Seq) {
               state.lastMp4Seq = s.mp4_export_seq;
               state.lastMp4Path = s.last_mp4_path || '';
-              if (state.lastMp4Path && $('btnOpenMp4Done')) $('btnOpenMp4Done').style.display = 'inline-flex';
-              toast('Hoàn tất! Đã xuất MP4 chuẩn video-use.');
+              if (state.lastMp4Path) {
+                if ($('btnOpenMp4Done')) $('btnOpenMp4Done').style.display = 'inline-flex';
+                if ($('deskMonModeWrap')) $('deskMonModeWrap').classList.add('show');
+                setMonitorMode('mp4');
+              }
+              toast('Hoàn tất! Đã xuất MP4 và nạp sẵn vào màn hình xem trước.');
             }
 
             if (wasRunning && !state.isRunning && state.folder) {
@@ -3465,9 +4180,21 @@
         }
       }
 
-      laneA.innerHTML = '';
-      laneB.innerHTML = '';
+      laneA.innerHTML = '<div class="mini-tl-playhead" id="tlPlayheadA"></div>';
+      laneB.innerHTML = '<div class="mini-tl-playhead" id="tlPlayheadB"></div>';
       laneT.innerHTML = '';
+
+      const scrubLane = (laneEl) => (ev) => {
+        if (ev.target !== laneEl) return;
+        const rect = laneEl.getBoundingClientRect();
+        if (!rect.width) return;
+        const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+        if (state.monMode !== 'timeline') setMonitorMode('timeline');
+        seekDeskMonitor(ratio * (totalMs / 1000), false);
+      };
+      laneA.onclick = scrubLane(laneA);
+      laneB.onclick = scrubLane(laneB);
+      laneT.onclick = scrubLane(laneT);
 
       vsegs.forEach((seg, idx) => {
         const isB = (seg.track || 'a_roll') === 'b_roll';
@@ -3479,11 +4206,16 @@
         const fn = String(seg.file_path || '').split(/[\\/]/).pop() || `#${idx + 1}`;
         const blk = document.createElement('div');
         blk.className = `mini-tl-blk ${isB ? 'broll' : 'aroll'} ${seg.locked ? 'locked' : ''}`;
+        blk.dataset.segIdx = String(idx);
         blk.style.left = `${leftPct.toFixed(2)}%`;
         blk.style.width = `${widthPct.toFixed(2)}%`;
-        blk.title = `${isB ? 'B-Roll' : 'A-Roll'} #${idx + 1}: ${fn} (${(dur / 1000).toFixed(1)}s)${seg.locked ? ' [ĐÃ KHÓA 🔒]' : ' — Bấm để khóa/mở khóa'}`;
+        blk.title = `${isB ? 'B-Roll' : 'A-Roll'} #${idx + 1}: ${fn} (${(dur / 1000).toFixed(1)}s)${seg.locked ? ' [ĐÃ KHÓA 🔒]' : ''} · Bấm để xem · Shift+Click để khóa`;
         blk.textContent = `${seg.locked ? '🔒' : ''}${fn}`;
-        blk.onclick = () => toggleStoryboardLock(idx);
+        blk.onclick = (ev) => {
+          ev.stopPropagation();
+          if (ev.shiftKey) toggleStoryboardLock(idx);
+          else seekToSegment(idx, false);
+        };
         (isB ? laneB : laneA).appendChild(blk);
       });
 
@@ -3497,6 +4229,11 @@
         tk.style.left = `${leftPct.toFixed(2)}%`;
         tk.style.width = `${widthPct.toFixed(2)}%`;
         tk.title = `Chữ: ${ts.text || ''}`;
+        tk.onclick = (ev) => {
+          ev.stopPropagation();
+          if (state.monMode !== 'timeline') setMonitorMode('timeline');
+          seekDeskMonitor(st / 1000 + 0.05, false);
+        };
         laneT.appendChild(tk);
       });
 
@@ -3538,11 +4275,17 @@
         const st = ((seg.timeline_start_ms || 0) / 1000).toFixed(1);
         const card = document.createElement('div');
         card.className = 'sb-card';
+        const roleBadge = seg.story_role ? `<span style="font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(56,189,248,.14);color:#38bdf8;font-weight:600;text-transform:uppercase;">${escapeHtml(seg.story_role)}</span>` : '';
+        const reasonLine = seg.edit_reason ? `<div style="font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;" title="${escapeHtml(seg.edit_reason)}">${escapeHtml(seg.edit_reason)}</div>` : '';
         card.innerHTML = `
-          <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
-            <span class="sb-tag ${isB ? 'broll' : 'aroll'}">${isB ? 'B-Roll' : 'A-Roll'}</span>
-            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;" title="${escapeHtml(fn)}">${seg.locked ? '🔒 ' : ''}${escapeHtml(fn)}</span>
-            <span style="color:var(--muted);font-size:10.5px;white-space:nowrap;">@${st}s · ${dur}s</span>
+          <div style="display:flex;flex-direction:column;min-width:0;flex:1;cursor:pointer;" onclick="seekToSegment(${idx}, true)" title="Bấm để xem ngay cảnh này">
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+              <span class="sb-tag ${isB ? 'broll' : 'aroll'}">${isB ? 'B-Roll' : 'A-Roll'}</span>
+              ${roleBadge}
+              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;" title="${escapeHtml(fn)}">${seg.locked ? '🔒 ' : ''}${escapeHtml(fn)}</span>
+              <span style="color:var(--muted);font-size:10.5px;white-space:nowrap;">@${st}s · ${dur}s</span>
+            </div>
+            ${reasonLine}
           </div>
           <div style="display:flex;gap:4px;">
             <button class="btn btn-sm sb-lock-btn ${seg.locked ? 'locked' : ''}" type="button" onclick="toggleStoryboardLock(${idx})" title="Khóa/Mở khóa cảnh">${seg.locked ? '🔒' : '🔓'}</button>
@@ -3762,6 +4505,8 @@
             if (st.theme) applyTheme(st.theme);
             state.dataRoot = st.data_root || '';
             state.capcutRoot = st.capcut_drafts_root || '';
+            state.mediaServerUrl = st.media_server_url || '';
+            state.mediaServerToken = st.media_server_token || '';
             state.geminiKey = st.gemini_api_key || '';
             state.geminiKeySet = Boolean(st.gemini_api_key_set);
             state.geminiModel = st.gemini_model || 'gemini-2.5-pro';
@@ -3794,7 +4539,7 @@
             state.refRoles = st.ref_roles || {};
             renderRefRolesSummary();
             updateAgentStatusBadge(st.agent_status || 'READY', st.agent_status_note || '');
-            if ($('otaCurVer')) $('otaCurVer').textContent = 'v' + (st.version || '2.6.0');
+            if ($('otaCurVer')) $('otaCurVer').textContent = 'v' + (st.version || '3.5.0');
             if ($('otaRunMode')) $('otaRunMode').textContent = state.otaIsLive ? 'Đang chạy bản OTA mới nhất' : 'Bản cài gốc';
             if (state.otaRepo) setTimeout(() => runOtaCheck(true), 2800);
             state.packs = st.theme_packs || [];
@@ -3804,7 +4549,7 @@
             renderDrafts();
             updateTelemetry(st.telemetry);
             updateLogs(st.logs);
-            setTarget(st.default_target || (state.geminiKeySet ? 'auto_gemini' : 'ai_agent'));
+            setTarget(st.default_target || 'auto_gemini');
           }
         } catch (e) {
           console.error(e);
