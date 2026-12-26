@@ -372,7 +372,10 @@ def render_plan_to_mp4(
             except Exception as _sfx_exc:
                 log("SFX", f"Bỏ qua trộn SFX MP4 ({_sfx_exc})")
 
-        # Build aligned master ASS from text_segments (non-overlapping KeyMain top / KeySub mid / Caption bottom + Keyword Highlight)
+        # Build aligned master ASS from text_segments:
+        #   - Remotion Captions style word-by-word karaoke (active spoken word in #38BDF8 + keywords in #FFD60A)
+        #   - HyperFrames / video-use animated TitleCard (hook) & LowerThird (chapter/stat/CTA) with >=1s hold
+        #   - Non-overlapping KeyMain top / KeySub lower-mid / Caption bottom
         try:
             from editorial_qc import extract_vietnamese_keywords
         except Exception:
@@ -391,26 +394,77 @@ def render_plan_to_mp4(
         def _ass_escape(s: str) -> str:
             return str(s or "").replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\n", "\\N")
 
-        def _apply_kw_highlight_ass(raw_text: str, explicit_kws: Any = None) -> str:
-            esc = _ass_escape(raw_text)
+        def _is_kw_token(tok: str, kws_lower: List[str]) -> bool:
+            clean = re.sub(r"[^\wÀ-ỹ%+]", "", tok.lower())
+            if not clean:
+                return False
+            return any(clean == k or (len(k) >= 3 and k in clean) for k in kws_lower)
+
+        def _build_word_karaoke_events(
+            raw_text: str,
+            start_s: float,
+            dur_s: float,
+            explicit_kws: Any = None,
+            raw_words: Any = None,
+            words_per_page: int = 3,
+        ) -> List[Tuple[float, float, str, str]]:
+            words = [w for w in str(raw_text or "").strip().split() if w]
+            if not words:
+                return []
             kws = list(explicit_kws) if isinstance(explicit_kws, list) and explicit_kws else (
                 extract_vietnamese_keywords(raw_text) if extract_vietnamese_keywords else []
             )
-            res = esc
-            for kw in kws[:2]:
-                k = str(kw or "").strip()
-                if not k:
-                    continue
-                res = re.sub(
-                    rf"(?i)\b({re.escape(k)})\b",
-                    r"{\\c&H000AD6FF&}\1{\\c&H00FFFFFF&}",
-                    res,
-                    count=1,
-                )
-            return res
+            kws_lower = [str(k).strip().lower() for k in kws if str(k).strip()]
+
+            # Build per-word (t0, t1, text) using real Whisper timestamps if available, else char-weighted pacing
+            timed_words: List[Tuple[float, float, str]] = []
+            if isinstance(raw_words, list) and len(raw_words) == len(words):
+                for rw, wtxt in zip(raw_words, words):
+                    if isinstance(rw, (list, tuple)) and len(rw) >= 2:
+                        wt0, wt1 = float(rw[0]) / 1000.0, float(rw[1]) / 1000.0
+                    elif isinstance(rw, dict):
+                        wt0 = float(rw.get("start_ms") or (float(rw.get("start") or 0) * 1000.0)) / 1000.0
+                        wt1 = float(rw.get("end_ms") or (float(rw.get("end") or 0) * 1000.0)) / 1000.0
+                    else:
+                        wt0, wt1 = start_s, start_s + 0.2
+                    timed_words.append((max(start_s, wt0), max(wt0 + 0.08, wt1), wtxt))
+            if not timed_words:
+                weights = [max(2, len(re.sub(r"[^\wÀ-ỹ]", "", w))) for w in words]
+                tot_w = float(sum(weights) or 1)
+                cur = start_s
+                for wtxt, wt in zip(words, weights):
+                    wd = max(0.09, dur_s * (wt / tot_w))
+                    timed_words.append((cur, min(start_s + dur_s, cur + wd), wtxt))
+                    cur += wd
+                if timed_words:
+                    timed_words[-1] = (timed_words[-1][0], max(timed_words[-1][0] + 0.08, start_s + dur_s), timed_words[-1][2])
+
+            page_sz = words_per_page if is_2word else max(6, len(timed_words))
+            events: List[Tuple[float, float, str, str]] = []
+            for p_start in range(0, len(timed_words), page_sz):
+                page = timed_words[p_start : p_start + page_sz]
+                for active_i, (wt0, wt1, _) in enumerate(page):
+                    if wt1 <= wt0 + 0.02:
+                        continue
+                    parts: List[str] = []
+                    for j, (_, _, wtxt) in enumerate(page):
+                        disp = _ass_escape(wtxt.upper() if is_2word else wtxt)
+                        is_kw = _is_kw_token(wtxt, kws_lower)
+                        if j == active_i:
+                            # Active spoken word: vibrant cyan #38BDF8 (BGR: F8BD38) + subtle 106% scale pop
+                            col = "&H000AD6FF&" if is_kw else "&H00F8BD38&"
+                            parts.append(f"{{\\c{col}\\fscx106\\fscy106}}{disp}{{\\c&H00FFFFFF&\\fscx100\\fscy100}}")
+                        elif is_kw:
+                            parts.append(f"{{\\c&H000AD6FF&}}{disp}{{\\c&H00FFFFFF&}}")
+                        else:
+                            parts.append(disp)
+                    events.append((wt0, wt1, "Caption", " ".join(parts)))
+            return events
 
         # Each entry: (start_s, end_s, style_name, ass_text)
         ass_entries: List[Tuple[float, float, str, str]] = []
+        is_port = h > w
+        has_key_main = any(str(t.get("role") or t.get("archetype") or "").lower() == "key_main" for t in tsegs)
         for ts in tsegs:
             txt = str(ts.get("text") or "").strip()
             if not txt:
@@ -422,28 +476,51 @@ def render_plan_to_mp4(
             dur_s = min(dur_s, max(0.3, out_cursor_s - st_s))
             role = str(ts.get("role") or ts.get("archetype") or "").lower()
             if role == "key_main":
-                ass_entries.append((st_s, st_s + dur_s, "KeyMain", _ass_escape(txt.upper())))
+                ass_entries.append((st_s, st_s + dur_s, "KeyMain", f"{{\\fad(200,200)}}{_ass_escape(txt.upper())}"))
             elif role == "key_sub":
-                ass_entries.append((st_s, st_s + dur_s, "KeySub", _ass_escape(txt)))
-            elif is_2word:
-                for t0, t1, ck in _chunk_2word_upper(txt, st_s, dur_s):
-                    ass_entries.append((t0, t1, "Caption", _apply_kw_highlight_ass(ck, ts.get("keywords"))))
+                ass_entries.append((st_s, st_s + dur_s, "KeySub", f"{{\\fad(160,160)}}{_ass_escape(txt)}"))
             else:
-                ass_entries.append((st_s, st_s + dur_s, "Caption", _apply_kw_highlight_ass(txt, ts.get("keywords"))))
+                # Word-by-word karaoke caption track
+                ass_entries.extend(
+                    _build_word_karaoke_events(
+                        txt,
+                        st_s,
+                        dur_s,
+                        explicit_kws=ts.get("keywords"),
+                        raw_words=ts.get("words"),
+                        words_per_page=3,
+                    )
+                )
+                # HyperFrames-style animated TitleCard on opening Hook (only when KeyMain is not already occupying top band)
+                if role == "hook_title" and not has_key_main and st_s < 1.0 and dur_s >= 1.2:
+                    card_dur = min(3.2, max(1.4, dur_s))
+                    short_title = " ".join(txt.split()[:7]).upper()
+                    cx = w // 2
+                    y_start = int(h * (0.20 if is_port else 0.16))
+                    y_end = int(h * (0.17 if is_port else 0.13))
+                    anim = f"{{\\an8\\fad(220,240)\\move({cx},{y_start},{cx},{y_end},0,260)}}"
+                    ass_entries.append((st_s, min(out_cursor_s, st_s + card_dur), "TitleCard", f"{anim}{_ass_escape(short_title)}"))
+                # HyperFrames-style animated LowerThird callout for stats / chapters / CTA
+                elif role in ("chapter_title", "stat_metric", "price_highlight", "cta_badge") and dur_s >= 1.1:
+                    badge_txt = " ".join(txt.split()[:6])
+                    prefix = "⚡ " if role in ("stat_metric", "price_highlight") else ("▶ " if role == "cta_badge" else "▪ ")
+                    ass_entries.append((st_s, min(out_cursor_s, st_s + min(2.8, dur_s)), "LowerThird", f"{{\\fad(180,220)}}{_ass_escape(prefix + badge_txt)}"))
 
         ass_entries.sort(key=lambda x: x[0])
 
         # Hard Rule #1: Subtitles burned LAST in filter chain (with exact pixel PlayResX/PlayResY -> ZERO overlap!)
         if ass_entries and caption_style != "none":
-            log("PHASE", f"video-use FFmpeg · Đốt phụ đề ASS chuẩn vị trí ({len(ass_entries)} dòng, {w}x{h})")
+            log("PHASE", f"video-use FFmpeg · Đốt karaoke từng chữ & thẻ tiêu đề ASS ({len(ass_entries)} lớp, {w}x{h})")
             ass_path = output_mp4.with_suffix(".ass")
-            is_port = h > w
             cap_fs = int(round(w * 0.056)) if is_port else int(round(h * 0.060))
             km_fs = int(round(w * 0.044)) if is_port else int(round(h * 0.046))
             ks_fs = int(round(w * 0.036)) if is_port else int(round(h * 0.038))
+            tc_fs = int(round(w * 0.048)) if is_port else int(round(h * 0.050))
+            lt_fs = int(round(w * 0.034)) if is_port else int(round(h * 0.036))
             cap_mv = int(round(h * 0.19)) if is_port else int(round(h * 0.08))
             ks_mv = int(round(h * 0.30)) if is_port else int(round(h * 0.17))
-            km_mv = int(round(h * 0.095)) if is_port else int(round(h * 0.06))
+            lt_mv = int(round(h * 0.36)) if is_port else int(round(h * 0.22))
+            km_mv = int(round(h * 0.085)) if is_port else int(round(h * 0.055))
             side_m = int(round(w * 0.07))
 
             _c_mode = str(os.environ.get("EDITORLO_TEXT_CONTRAST") or "high_box").strip().lower()
@@ -462,15 +539,18 @@ def render_plan_to_mp4(
                 "",
                 "[V4+ Styles]",
                 "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-                f"Style: Caption,DejaVu Sans,{cap_fs},&H00FFFFFF,&H000000FF,{out_col},{back_col},-1,0,0,0,100,100,0,0,{border_style},{out_w},0,2,{side_m},{side_m},{cap_mv},1",
+                f"Style: Caption,DejaVu Sans,{cap_fs},&H00FFFFFF,&H00F8BD38,{out_col},{back_col},-1,0,0,0,100,100,0,0,{border_style},{out_w},0,2,{side_m},{side_m},{cap_mv},1",
                 f"Style: KeyMain,DejaVu Sans,{km_fs},&H000AD6FF,&H000000FF,&H55090B10,&H55090B10,-1,0,0,0,100,100,0,0,3,14,0,8,{side_m},{side_m},{km_mv},1",
                 f"Style: KeySub,DejaVu Sans,{ks_fs},&H00FFD264,&H000000FF,&H660A1424,&H660A1424,-1,0,0,0,100,100,0,0,3,11,0,2,{side_m},{side_m},{ks_mv},1",
+                f"Style: TitleCard,DejaVu Sans,{tc_fs},&H00FFFFFF,&H000AD6FF,&H35101828,&H35101828,-1,0,0,0,100,100,1,0,3,16,0,8,{side_m},{side_m},{km_mv},1",
+                f"Style: LowerThird,DejaVu Sans,{lt_fs},&H000AD6FF,&H00FFFFFF,&H450E1624,&H450E1624,-1,0,0,0,100,100,0,0,3,12,0,2,{side_m},{side_m},{lt_mv},1",
                 "",
                 "[Events]",
                 "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
             ]
+            layer_map = {"Caption": 0, "KeySub": 1, "LowerThird": 1, "TitleCard": 2, "KeyMain": 3}
             for t0, t1, st_name, a_txt in ass_entries:
-                layer = 2 if st_name == "KeyMain" else (1 if st_name == "KeySub" else 0)
+                layer = layer_map.get(st_name, 0)
                 ass_lines.append(f"Dialogue: {layer},{_fmt_ass_time(t0)},{_fmt_ass_time(t1)},{st_name},,0,0,0,,{a_txt}")
             ass_path.write_text("\n".join(ass_lines) + "\n", encoding="utf-8")
 
@@ -504,17 +584,78 @@ def render_plan_to_mp4(
         shutil.rmtree(work_dir, ignore_errors=True)
 
 
+def export_hook_gif(
+    source_mp4: Path,
+    out_gif: Path,
+    start_s: float = 0.0,
+    duration_s: float = 3.8,
+    max_bytes: int = 1_950_000,
+    width: int = 420,
+    fps: int = 12,
+) -> Dict[str, Any]:
+    """
+    Export a crisp, lightweight animated GIF (<2MB) from the Hook of a rendered MP4 or clip
+    using FFmpeg 2-pass palettegen/paletteuse (Slack/Zalo/GitHub optimized).
+    """
+    src = Path(source_mp4)
+    if not src.is_file():
+        return {"ok": False, "error": f"Không tìm thấy video nguồn: {src}"}
+    out = Path(out_gif)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    ffmpeg = find_ffmpeg()
+    work_dir = Path(tempfile.mkdtemp(prefix="editorlo_gif_"))
+    try:
+        presets = [
+            (width, fps, 256),
+            (min(360, width), min(10, fps), 160),
+            (300, 9, 96),
+        ]
+        last_sz = 0
+        used_cfg = presets[0]
+        for w_px, f_rate, max_col in presets:
+            pal = work_dir / f"pal_{w_px}.png"
+            vf_pal = f"fps={f_rate},scale={w_px}:-1:flags=lanczos,palettegen=max_colors={max_col}:stats_mode=diff"
+            vf_use = f"fps={f_rate},scale={w_px}:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle"
+            subprocess.run(
+                [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{max(0.0, start_s):.3f}", "-t", f"{max(1.0, min(6.0, duration_s)):.3f}", "-i", str(src), "-vf", vf_pal, str(pal)],
+                check=True,
+                creationflags=_win_flags(),
+            )
+            subprocess.run(
+                [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{max(0.0, start_s):.3f}", "-t", f"{max(1.0, min(6.0, duration_s)):.3f}", "-i", str(src), "-i", str(pal), "-lavfi", vf_use, str(out)],
+                check=True,
+                creationflags=_win_flags(),
+            )
+            last_sz = out.stat().st_size if out.is_file() else 0
+            used_cfg = (w_px, f_rate, max_col)
+            if 0 < last_sz <= max_bytes:
+                break
+        return {
+            "ok": out.is_file() and last_sz > 0,
+            "output_path": str(out),
+            "size_kb": round(last_sz / 1024.0, 1),
+            "width": used_cfg[0],
+            "fps": used_cfg[1],
+            "under_2mb": last_sz <= max_bytes,
+        }
+    except Exception as exc:
+        return {"ok": False, "error": f"Lỗi xuất GIF Hook: {exc}"}
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Editor Lo v2.0 Direct MP4 Renderer (video-use 6 Hard Rules)")
+    parser = argparse.ArgumentParser(description="Editor Lo v3.4 Direct MP4 & Hook GIF Renderer")
     parser.add_argument("--plan", required=True, help="Path to CAedit director_plan_*.json")
     parser.add_argument("--out", required=True, help="Output final.mp4 path")
     parser.add_argument("--grade", default="auto", choices=["auto", "salon_glow", "subtle", "neutral_punch", "warm_cinematic", "none"])
     parser.add_argument("--captions", default="2word_auto", choices=["2word_auto", "2word_upper", "2word_169", "2word_916", "clean_sentence", "clean_169", "clean_916", "none"])
     parser.add_argument("--fps", type=int, default=30)
     parser.add_argument("--voice-clean", action="store_true", help="Highpass 80Hz + compression + YouTube -14 LUFS")
+    parser.add_argument("--gif-out", default="", help="Optional output path for <2MB Hook GIF")
     args = parser.parse_args()
 
-    render_plan_to_mp4(
+    out_mp4 = render_plan_to_mp4(
         Path(args.plan),
         Path(args.out),
         grade_mode=args.grade,
@@ -522,6 +663,9 @@ def main() -> None:
         fps=args.fps,
         voice_clean=True if args.voice_clean else None,
     )
+    if args.gif_out:
+        res = export_hook_gif(out_mp4, Path(args.gif_out))
+        log("GIF", f"Hook GIF -> {res}")
 
 
 if __name__ == "__main__":

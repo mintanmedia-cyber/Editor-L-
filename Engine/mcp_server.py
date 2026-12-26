@@ -139,10 +139,52 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     },
     {
         "name": "run_qc_gate",
-        "description": "Run Editor Lo v3.1 Deterministic Editorial QC Gate on the active timeline (clamps durations, drops <450ms glitches, deduplicates B-Roll, fixes text overlaps) while respecting locked scenes.",
+        "description": "Run Editor Lo Deterministic Editorial QC Gate on the active timeline (clamps durations, drops <450ms glitches, deduplicates B-Roll, fixes text overlaps) while respecting locked scenes.",
         "inputSchema": {
             "type": "object",
             "properties": {"plan_path": {"type": "string"}},
+        },
+    },
+    {
+        "name": "run_smart_edit",
+        "description": "Run Editor Lo Smart Edit Engine. If analysis_path is given, builds a fresh story-driven plan offline from analysis_*.json; otherwise refines the active timeline with logical guardrails (best-take dedup, word-boundary snap, Hook/CTA/Live-Demo B-Roll protection, SFX cooldown).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "analysis_path": {"type": "string", "description": "Optional path to Analysis_Cache/analysis_*.json to build from scratch."},
+                "mode": {"type": "string", "description": "Editing mode: review | vlog | recap | food_silent | salon."},
+                "plan_path": {"type": "string", "description": "Optional target plan JSON path."},
+            },
+        },
+    },
+    {
+        "name": "get_editorial_receipt",
+        "description": "Return the explainable Editorial Receipt (0-100 logic score, breakdown, per-cut reasons, and dropped takes) for the active timeline.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"plan_path": {"type": "string"}},
+        },
+    },
+    {
+        "name": "run_auto_qc",
+        "description": "Run full pre-export Auto-QC (Vietnamese dead-weight fillers/repeat takes, micro-cuts, clipped words, hook dead-air, FPS/VFR) without modifying the timeline.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "source_dir": {"type": "string", "description": "Optional footage folder path for media probing."},
+                "plan_path": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "auto_fix_qc",
+        "description": "Automatically fix detected Auto-QC issues (dead-weight fillers, repeat takes, micro-cuts, breath padding, hook trim, keywords) and save the active timeline.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "source_dir": {"type": "string"},
+                "plan_path": {"type": "string"},
+            },
         },
     },
 ]
@@ -150,6 +192,41 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
 
 def dispatch_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
     plan_path = args.get("plan_path")
+
+    # run_smart_edit can create a brand-new active plan from analysis_path even if no plan exists yet
+    if name == "run_smart_edit":
+        from smart_editor import build_smart_plan, refine_director_plan
+        analysis_raw = str(args.get("analysis_path") or "").strip()
+        mode = str(args.get("mode") or "review").strip().lower()
+        target_p = Path(plan_path) if plan_path else get_active_plan_file()
+        if analysis_raw:
+            ap = Path(analysis_raw)
+            if not ap.is_file():
+                raise FileNotFoundError(f"Không tìm thấy file phân tích: {ap}")
+            adata = json.loads(ap.read_text(encoding="utf-8"))
+            built = build_smart_plan(adata, mode=mode)
+            _save_plan(target_p, built)
+            rec = built.get("editorial_receipt") or {}
+            return {
+                "ok": True,
+                "plan_file": str(target_p),
+                "logic_score": rec.get("logic_score"),
+                "summary_vi": rec.get("summary_vi", ""),
+                "cuts_count": len(rec.get("cuts") or []),
+                "dropped_count": len(rec.get("dropped") or []),
+            }
+        p, plan = _load_plan(plan_path)
+        refined, meta = refine_director_plan(plan, mode=str(args.get("mode") or plan.get("mode") or "review"))
+        _save_plan(p, refined)
+        rec = meta.get("receipt") or {}
+        return {
+            "ok": True,
+            "plan_file": str(p),
+            "notes": meta.get("notes") or [],
+            "logic_score": rec.get("logic_score"),
+            "summary_vi": rec.get("summary_vi", ""),
+        }
+
     p, plan = _load_plan(plan_path)
     tl = plan["timeline"]
     vsegs: List[Dict[str, Any]] = tl.get("video_segments") or []
@@ -169,6 +246,7 @@ def dispatch_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
             "locked_count": sum(1 for v in vsegs if v.get("locked")),
             "text_count": len(tsegs),
             "sfx_count": len(sfxs),
+            "logic_score": (plan.get("editorial_receipt") or {}).get("logic_score"),
         }
 
     if name == "list_segments":
@@ -177,12 +255,14 @@ def dispatch_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
                 {
                     "index": i + 1,
                     "track": v.get("track", "a_roll"),
+                    "story_role": v.get("story_role", ""),
                     "locked": bool(v.get("locked")),
                     "file": Path(str(v.get("file_path") or "")).name,
                     "in_ms": int(v.get("in_ms") or 0),
                     "out_ms": int(v.get("out_ms") or 0),
                     "timeline_start_ms": int(v.get("timeline_start_ms") or 0),
                     "speed": float(v.get("speed") or 1.0),
+                    "edit_reason": str(v.get("edit_reason") or ""),
                 }
                 for i, v in enumerate(vsegs)
             ],
@@ -247,6 +327,25 @@ def dispatch_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
         cleaned, notes = apply_deterministic_qc_gate(plan, analysis_data=None, mode=str(plan.get("mode") or "review"))
         _save_plan(p, cleaned)
         return {"ok": True, "qc_notes": notes}
+
+    if name == "get_editorial_receipt":
+        rec = plan.get("editorial_receipt")
+        if not isinstance(rec, dict) or rec.get("logic_score") is None:
+            from smart_editor import refine_director_plan
+            _, meta = refine_director_plan(plan, mode=str(plan.get("mode") or "review"))
+            rec = meta.get("receipt") or {}
+        return {"ok": True, "receipt": rec}
+
+    if name == "run_auto_qc":
+        from editorial_qc import run_timeline_auto_qc
+        rep = run_timeline_auto_qc(plan, source_dir=str(args.get("source_dir") or ""))
+        return {"ok": True, "score": rep.get("score"), "summary_vi": rep.get("summary_vi"), "fixable_count": rep.get("fixable_count"), "checks": rep.get("checks")}
+
+    if name == "auto_fix_qc":
+        from editorial_qc import auto_fix_timeline_qc
+        fixed, rep = auto_fix_timeline_qc(plan, source_dir=str(args.get("source_dir") or ""))
+        _save_plan(p, fixed)
+        return {"ok": True, "score": rep.get("score"), "summary_vi": rep.get("summary_vi"), "plan_file": str(p)}
 
     raise ValueError(f"Unknown MCP tool: {name}")
 

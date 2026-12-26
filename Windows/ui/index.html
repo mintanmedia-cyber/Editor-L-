@@ -6,7 +6,7 @@
   <title>CAedit Studio — AI Auto-Editor for CapCut Desktop</title>
   <style>
     /* =====================================================================
-       Editor Lo Desktop v3.4.0 - Apple Pro / Linear Studio Design System
+       Editor Lo Desktop v3.4.1 - Apple Pro / Linear Studio Design System
        ===================================================================== */
     :root {
       --bg: #09090B;
@@ -1369,6 +1369,7 @@
                   <option value="none">Không gắn chữ</option>
                 </select>
                 <div style="flex:1;"></div>
+                <button class="btn" id="btnExportHookGif" onclick="exportHookGif()" disabled title="Xuất đoạn Hook 3-4s thành GIF nét nhẹ dưới 2MB">GIF Hook</button>
                 <button class="btn" id="btnExportMp4" onclick="exportMp4VideoUse()" disabled title="Xuất MP4 hoàn chỉnh">Xuất MP4</button>
                 <button class="btn btn-emerald" id="btnExportCapcut" onclick="exportCapCut()" disabled>Xuất Dự Án CapCut</button>
                 <button class="btn btn-sm" id="btnOpenCapcutDone" onclick="launchCapCut()" style="display:none;">Mở CapCut ↗</button>
@@ -1665,8 +1666,8 @@
             </div>
 
             <div class="pro-card" data-pro-cat="repurpose">
-              <div class="pro-card-title">4. Gói đăng YouTube (Chapters + Tiêu đề + Mô tả)</div>
-              <div class="pro-card-desc">Tạo mốc thời gian chia chương 00:00 chuẩn theo timeline thực tế sau khi đã cắt lỗi, kèm tiêu đề, mô tả &amp; hashtag.</div>
+              <div class="pro-card-title">4. Gói đăng Đa kênh (Hook A/B + TikTok + YouTube)</div>
+              <div class="pro-card-desc">Tạo 3 biến thể Hook A/B theo tâm lý người xem, caption ngắn TikTok/Reels, 5 tiêu đề YouTube, Chapters 00:00 &amp; CTA chuyển đổi.</div>
               <div class="inline-row">
                 <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proRunYoutubePkg()">Tạo gói đăng YouTube</button>
                 <button class="btn btn-sm" type="button" onclick="proCopyYoutubePkg()">Copy nội dung</button>
@@ -2138,6 +2139,7 @@
       $('btnRunAutoGemini').textContent = state.autoExport ? tr('runAuto') : tr('runAutoNoExp');
       $('btnExportCapcut').disabled = !state.validPlan || state.isRunning;
       if ($('btnExportMp4')) $('btnExportMp4').disabled = !state.validPlan || state.isRunning;
+      if ($('btnExportHookGif')) $('btnExportHookGif').disabled = !state.validPlan || state.isRunning;
       $('apiStatusDot').classList.toggle('ready', state.geminiKeySet);
       $('geminiKeyHint').textContent = state.geminiKeySet
         ? `Gemini (${state.geminiModel}) + Smart Guardrail sẵn sàng.`
@@ -2499,6 +2501,23 @@
       const r = await window.pywebview.api.export_mp4_videouse($('jsonInput').value, gradeMode, capStyle);
       if (r && !r.ok) toast(r.error || 'Lỗi xuất MP4.');
       else { state.isRunning = true; refreshButtons(); }
+    }
+
+    async function exportHookGif() {
+      if (!hasApi() || !state.validPlan) return;
+      const btn = $('btnExportHookGif');
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang tạo GIF...'; }
+      try {
+        const r = await window.pywebview.api.export_hook_gif_from_plan($('jsonInput').value);
+        if (r && r.ok) {
+          toast(`Đã xuất GIF Hook (${r.size_kb} KB · ${r.width}px)`);
+          if (r.output_path) await window.pywebview.api.open_path(r.output_path);
+        } else {
+          toast((r && r.error) || 'Không xuất được GIF Hook.');
+        }
+      } finally {
+        if (btn) { btn.disabled = !state.validPlan || state.isRunning; btn.textContent = 'GIF Hook'; }
+      }
     }
 
     async function openLastMp4() {
