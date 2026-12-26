@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Editor Lỏ FCP v3.3: AI Auto-Editor for Final Cut Pro (macOS)</title>
+  <title>Editor Lỏ FCP v3.4: AI Auto-Editor for Final Cut Pro (macOS)</title>
   <style>
     /* =====================================================================
-       Editor Lo FCP v3.3.2 - Apple Pro / Linear Studio Design System
+       Editor Lo FCP v3.4.0 - Apple Pro / Linear Studio Design System
        ===================================================================== */
     :root {
       --bg: #09090B;
@@ -1120,7 +1120,7 @@
       <div class="brand">
         <div class="brand-mark">EL</div>
         <span class="brand-name">Editor Lỏ</span>
-        <span class="brand-ver" id="verBadge">v3.3 FCP</span>
+        <span class="brand-ver" id="verBadge">v3.4 FCP</span>
       </div>
 
       <nav class="seg-nav">
@@ -1294,6 +1294,13 @@
                     <span style="width:6px;height:6px;border-radius:99px;background:var(--emerald);flex-shrink:0;"></span>
                     <span id="aiReceiptDeskText">Đã kiểm tra cấu trúc timeline</span>
                   </div>
+                  <details id="smartReceiptDetails" class="desk-adv" style="display:none;margin-top:-2px;">
+                    <summary>
+                      <span id="smartReceiptTitle">Biên bản dựng (Lý do từng nhát cắt)</span>
+                      <span style="color:var(--muted);">▾</span>
+                    </summary>
+                    <div id="smartReceiptBody" class="desk-adv-body" style="max-height:180px;overflow-y:auto;font-size:11px;color:var(--muted);gap:4px;"></div>
+                  </details>
 
                   <div id="qcResultBar" style="display:none;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-size:11.5px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -1375,7 +1382,7 @@
                 <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
                 <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
               </div>
-              <div class="console" id="consoleBox">Editor Lỏ FCP v3.3 Studio sẵn sàng...</div>
+              <div class="console" id="consoleBox">Editor Lỏ FCP v3.4 Studio sẵn sàng...</div>
             </div>
           </div>
 
@@ -1428,28 +1435,15 @@
                 </div>
               </div>
 
-              <!-- AI Director Card -->
+              <!-- Primary 1-Click Smart Edit Action -->
               <div style="display:flex;flex-direction:column;gap:8px;">
-                <div class="director-switch">
-                  <button class="dir-opt active" id="optAutoGemini" onclick="setTarget('auto_gemini')">
-                    <div class="dir-title"><span class="api-dot" id="apiStatusDot"></span><span>Gemini AI</span></div>
-                    <div class="dir-sub">1-Click</div>
-                  </button>
-                  <button class="dir-opt" id="optAgent" onclick="setTarget('ai_agent')">
-                    <div class="dir-title">AI Agent</div>
-                    <div class="dir-sub">Antigravity</div>
-                  </button>
-                  <button class="dir-opt" id="optChat" onclick="setTarget('ai_chat')">
-                    <div class="dir-title">AI Chat</div>
-                    <div class="dir-sub">Web</div>
-                  </button>
-                </div>
-
-                <!-- Mode A: Auto Gemini -->
                 <div id="modeAutoGemini" class="auto-gemini-box">
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                    <div style="font-size:11.5px;color:var(--muted);" id="geminiKeyHint">1 chạm: Phân tích → Dựng AI → Xuất Final Cut Pro.</div>
-                    <button class="link-btn" onclick="openSettings()" id="btnConfigKey">API Key</button>
+                    <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                      <span class="api-dot" id="apiStatusDot" style="flex-shrink:0;"></span>
+                      <div style="font-size:11.5px;color:var(--muted);" id="geminiKeyHint">Dựng thông minh 1 chạm (có key = Gemini + Smart Guard, không key = cục bộ).</div>
+                    </div>
+                    <button class="link-btn" onclick="openSettings()" id="btnConfigKey" style="flex-shrink:0;">API Key</button>
                   </div>
                   <label class="check-inline" style="justify-content:space-between;width:100%;">
                     <span id="lblAutoExport" style="font-size:11.5px;">Tự động xuất thẳng vào Final Cut Pro</span>
@@ -1459,23 +1453,12 @@
                     ▶ Tự động Dựng &amp; Xuất Final Cut Pro
                   </button>
                 </div>
-
-                <!-- Mode B/C: Agent / Chat -->
-                <div id="modeManualBox" style="display:none;flex-direction:column;gap:8px;">
-                  <div class="mini-seg" id="agentToolSeg">
-                    <button class="mini-seg-btn active" id="btnAgentAntigravity" type="button" onclick="setAgentTool('antigravity')">Antigravity</button>
-                    <button class="mini-seg-btn" id="btnAgentClaude" type="button" onclick="setAgentTool('claude')">Claude Code</button>
-                  </div>
-                  <button class="btn btn-cta" style="width:100%;" id="btnCopyPrompt" onclick="copyPrompt()">Copy Lệnh AI Agent</button>
-                  <div class="hint-box" id="manualHintText">Dán lệnh vào Antigravity hoặc Claude để dựng trực tiếp timeline.</div>
-                  <button class="btn btn-sm" id="btnChatSheets" onclick="revealContactSheets()" style="display:none;">Mở ảnh Contact Sheet</button>
-                </div>
               </div>
 
-              <!-- Collapsible Advanced Drawer (Removes 60% clutter from main screen!) -->
+              <!-- Collapsible Advanced Drawer (Font, SFX, Tham chieu, AI Agent/Chat) -->
               <details class="desk-adv">
                 <summary>
-                  <span>Tùy chọn nâng cao (Font, SFX, Video mẫu)</span>
+                  <span>Tùy chọn nâng cao (Font, SFX, Tham chiếu, AI Agent)</span>
                   <span style="color:var(--muted);">▾</span>
                 </summary>
                 <div class="desk-adv-body">
@@ -1495,7 +1478,7 @@
                       </select>
                     </div>
                     <select id="selSfxMode" onchange="onSfxModeChange()">
-                      <option value="auto">SFX: Tự động theo Chủ đề</option>
+                      <option value="auto">SFX: Theo sự kiện (khuyên dùng)</option>
                       <option value="none">SFX: Tắt</option>
                       <option value="custom">SFX: Tùy chọn bên dưới</option>
                     </select>
@@ -1505,14 +1488,14 @@
                       <span style="font-size:11.5px;">Key Layout (Tiêu đề trên + Ý phụ dưới)</span>
                     </label>
                     <div class="inline-row" id="keyLayoutRow" style="display:none;">
-                      <input type="text" id="inpMainKey" placeholder="Main Key dải trên (để trống = AI tự đặt)..." />
+                      <input type="text" id="inpMainKey" placeholder="Main Key dải trên (để trống = tự đặt)..." />
                       <button class="btn btn-sm" type="button" id="btnApplyKeyLayout" onclick="applyDesktopKeyLayout()">Áp dụng</button>
                     </div>
                   </div>
 
                   <div class="v22-box" style="padding-top:8px;border-top:1px solid var(--border);">
                     <div class="field-hdr" style="margin-bottom:0;">
-                      <span class="field-lbl">Video &amp; Ảnh tham khảo</span>
+                      <span class="field-lbl">Tham chiếu (Video nhịp · Ảnh màu · Bố cục)</span>
                       <div style="display:flex;gap:4px;">
                         <button class="link-btn" type="button" id="btnPickRefFile" onclick="pickRefVideoFile()">File mẫu</button>
                         <button class="link-btn danger" type="button" id="btnClearRef" onclick="clearRefVideo()" style="display:none;">Xóa</button>
@@ -1531,6 +1514,35 @@
                     </div>
                     <button class="btn btn-sm" style="width:100%;" type="button" id="btnOpenBrollPicker" onclick="openBrollModal()">Chọn nhanh Top B-Roll</button>
                     <div id="lblRefRolesSummary" style="font-size:10.5px;color:var(--muted);display:none;"></div>
+                  </div>
+
+                  <div class="v22-box" style="padding-top:8px;border-top:1px solid var(--border);">
+                    <div class="field-hdr" style="margin-bottom:0;">
+                      <span class="field-lbl">Điều khiển ngoài (AI Agent / AI Chat Web)</span>
+                    </div>
+                    <div class="director-switch">
+                      <button class="dir-opt active" id="optAutoGemini" onclick="setTarget('auto_gemini')">
+                        <div class="dir-title"><span>Tự động</span></div>
+                        <div class="dir-sub">1-Click</div>
+                      </button>
+                      <button class="dir-opt" id="optAgent" onclick="setTarget('ai_agent')">
+                        <div class="dir-title">AI Agent</div>
+                        <div class="dir-sub">Antigravity</div>
+                      </button>
+                      <button class="dir-opt" id="optChat" onclick="setTarget('ai_chat')">
+                        <div class="dir-title">AI Chat</div>
+                        <div class="dir-sub">Web</div>
+                      </button>
+                    </div>
+                    <div id="modeManualBox" style="display:none;flex-direction:column;gap:8px;">
+                      <div class="mini-seg" id="agentToolSeg">
+                        <button class="mini-seg-btn active" id="btnAgentAntigravity" type="button" onclick="setAgentTool('antigravity')">Antigravity</button>
+                        <button class="mini-seg-btn" id="btnAgentClaude" type="button" onclick="setAgentTool('claude')">Claude Code</button>
+                      </div>
+                      <button class="btn btn-cta" style="width:100%;" id="btnCopyPrompt" onclick="copyPrompt()">Copy Lệnh AI Agent</button>
+                      <div class="hint-box" id="manualHintText">Dán lệnh vào Antigravity hoặc Claude để dựng trực tiếp timeline.</div>
+                      <button class="btn btn-sm" id="btnChatSheets" onclick="revealContactSheets()" style="display:none;">Mở ảnh Contact Sheet</button>
+                    </div>
                   </div>
                 </div>
               </details>
@@ -1583,7 +1595,6 @@
                   <div class="pro-card-desc">Gom toàn bộ quy trình vào đúng 1 nút bấm. Khi chạy xong, nhãn trạng thái góc trên đổi xanh <strong>HOÀN TẤT</strong> để bạn hoặc Skydive bàn giao ngay sang Final Cut Pro / DaVinci Resolve.</div>
                 </div>
                 <div class="inline-row" style="flex-shrink:0;">
-                  <button class="btn btn-sm" type="button" id="btnOpenPlaybook" onclick="openPlaybookModal()">Xem Skydive Playbook</button>
                   <button class="btn btn-sm btn-emerald" style="padding:7px 14px;font-weight:700;" type="button" id="btnRunAutoChain" onclick="startAutoChain()">▶ CHẠY CHUỖI 1 CHẠM</button>
                 </div>
               </div>
@@ -1827,7 +1838,7 @@
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this)closeSettings()">
     <div class="modal-card">
       <div class="panel-head">
-        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ FCP v3.3</div>
+        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ FCP v3.4</div>
         <button class="icon-btn" onclick="closeSettings()">✕</button>
       </div>
 
@@ -2121,8 +2132,8 @@
       if ($('btnExportMp4')) $('btnExportMp4').disabled = !state.validPlan || state.isRunning;
       $('apiStatusDot').classList.toggle('ready', state.geminiKeySet);
       $('geminiKeyHint').textContent = state.geminiKeySet
-        ? `Gemini (${state.geminiModel}) sẵn sàng · 1 chạm phân tích, dựng & đưa thẳng vào Final Cut Pro.`
-        : 'Chưa gắn Gemini API Key — bấm "API Key" bên phải để bật chế độ tự động 1-Click.';
+        ? `Gemini (${state.geminiModel}) + Smart Guardrail sẵn sàng.`
+        : 'Smart Edit Engine cục bộ sẵn sàng (không cần key). Gắn API Key nếu muốn AI soi thêm ảnh.';
       $('statusPulse').classList.toggle('running', state.isRunning);
     }
 
@@ -3405,8 +3416,34 @@
           sfxs.length ? `${sfxs.length} SFX` : null,
           lockedCnt ? `${lockedCnt} cảnh khóa 🔒` : null,
         ].filter(Boolean);
-        recTxt.textContent = `Tóm tắt dựng: ${parts.join(' · ')}`;
+        const er = plan.editorial_receipt;
+        if (er && typeof er.logic_score === 'number') {
+          recTxt.textContent = `Logic ${er.logic_score}/100 · ${parts.join(' · ')}`;
+        } else {
+          recTxt.textContent = `Tóm tắt dựng: ${parts.join(' · ')}`;
+        }
         recBox.classList.add('show');
+        const det = $('smartReceiptDetails');
+        const detBody = $('smartReceiptBody');
+        const detTitle = $('smartReceiptTitle');
+        if (det && detBody && er && ((er.cuts && er.cuts.length) || (er.dropped && er.dropped.length))) {
+          const bk = er.breakdown || {};
+          if (detTitle) detTitle.textContent = `Biên bản dựng (Logic ${er.logic_score}/100 · Hook ${bk.hook || '-'} · B-roll ${bk.broll_match || '-'} · Nhịp ${bk.pacing || '-'})`;
+          const lines = [];
+          (er.cuts || []).slice(0, 24).forEach((c) => {
+            lines.push(`<div><strong style="color:var(--ink-2);">#${c.index} [${escapeHtml(String(c.role || c.track || '').toUpperCase())}] ${escapeHtml(c.clip || '')}</strong> (${c.start_s}s, ${c.dur_s}s): ${escapeHtml(c.reason || '')}</div>`);
+          });
+          if (er.dropped && er.dropped.length) {
+            lines.push(`<div style="margin-top:4px;padding-top:4px;border-top:1px solid var(--border);color:var(--amber);font-weight:600;">Đã tự động loại (${er.dropped.length}):</div>`);
+            er.dropped.slice(0, 12).forEach((d) => {
+              lines.push(`<div>✕ <strong>${escapeHtml(d.clip || '')}</strong>: ${escapeHtml(d.reason || '')}${d.text ? ` ("${escapeHtml(d.text.slice(0, 50))}")` : ''}</div>`);
+            });
+          }
+          detBody.innerHTML = lines.join('');
+          det.style.display = 'block';
+        } else if (det) {
+          det.style.display = 'none';
+        }
       }
 
       laneA.innerHTML = '';

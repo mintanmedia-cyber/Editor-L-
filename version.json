@@ -1,7 +1,8 @@
 {
-  "version": "3.3.2-fcp",
+  "version": "3.4.0-fcp",
   "edition": "finalcut_macos",
   "released": "2026-12-25",
   "channel": "stable",
-  "notes": "Editor Lo FCP v3.3.2: Dong bo ban va chong treo Whisper (pre-flight CUDA DLL & CPU fallback)."
+  "notes": "Editor Lo FCP v3.4.0: Bo dung thong minh Smart Edit Engine (chon take tot nhat, cold-open cho Review/Am thuc, giu thu tu Vlog, cat dung cau, B-roll khop tu khoa, SFX theo su kien, bien ban dung minh bach, chay duoc ca khi khong co Gemini API Key) + don gon Studio & Pro Tools.",
+  "released_at": "2026-12-26"
 }

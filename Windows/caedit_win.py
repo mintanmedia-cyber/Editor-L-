@@ -30,7 +30,7 @@ import traceback
 from typing import Any, Dict, List, Optional
 import webbrowser
 
-APP_VERSION = "3.3.2-fcp"
+APP_VERSION = "3.4.0-fcp"
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 
@@ -107,6 +107,7 @@ from gemini_director_v3 import (  # noqa: E402
     rank_live_gemini_models,
     run_pass1_shot_logger,
 )
+from smart_editor import build_smart_plan, refine_director_plan  # noqa: E402
 from mcp_server import get_active_plan_file, get_mcp_client_config_json  # noqa: E402
 from sfx_engine import get_sfx_library_summary, get_sfx_packs_dir, import_sfx_source  # noqa: E402
 from fcpxml_engine import build_fcpxml_project, get_fcp_projects_root, learn_from_fcp_xml  # noqa: E402
@@ -1903,6 +1904,67 @@ LOCAL AI CONTEXT DATA:
         if qc_notes:
             self._append_log("[QC GATE v3.1] Tự chuẩn hóa: " + " | ".join(qc_notes))
         try:
+            sel = load_broll_selection(str(src)) if src.is_dir() else {"pinned": [], "excluded": []}
+            plan_obj, ref_meta = refine_director_plan(
+                plan_obj,
+                analysis_data=analysis_data,
+                mode=mode,
+                sfx_mode=self.sfx_mode,
+                broll_selection=sel,
+                source_dir=str(src),
+            )
+            if ref_meta.get("notes"):
+                self._append_log("[SMART GUARD] " + " | ".join(ref_meta["notes"]))
+            rec = ref_meta.get("receipt") or {}
+            if rec.get("summary_vi"):
+                self._append_log(f"[SMART] {rec['summary_vi']}")
+        except Exception as exc:
+            self._append_log(f"[WARN] Smart guardrail skipped: {exc}")
+        try:
+            pf = get_active_plan_file()
+            pf.parent.mkdir(parents=True, exist_ok=True)
+            pf.write_text(json.dumps(plan_obj, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+        return plan_obj
+
+    def _run_offline_smart_editor(
+        self,
+        src: Path,
+        cache_dir: Path,
+        out_json: Path,
+        mode: str,
+        brief: str,
+        theme_pack_id: str,
+    ) -> Dict[str, Any]:
+        analysis_data: Dict[str, Any] = {}
+        if out_json.is_file():
+            analysis_data = json.loads(out_json.read_text(encoding="utf-8"))
+        shot_log_obj = None
+        sl_file = cache_dir / "shot_log_v3.json"
+        if sl_file.is_file():
+            try:
+                shot_log_obj = json.loads(sl_file.read_text(encoding="utf-8"))
+            except Exception:
+                shot_log_obj = None
+        sel = load_broll_selection(str(src)) if src.is_dir() else {"pinned": [], "excluded": []}
+        plan_obj = build_smart_plan(
+            analysis_data=analysis_data,
+            mode=mode,
+            theme_pack_id=theme_pack_id,
+            brief=brief,
+            sfx_mode=self.sfx_mode,
+            custom_sfx=self.custom_sfx,
+            broll_selection=sel,
+            shot_log_obj=shot_log_obj,
+        )
+        plan_obj, qc_notes = apply_deterministic_qc_gate(plan_obj, analysis_data=analysis_data, mode=mode)
+        if qc_notes:
+            self._append_log("[QC GATE] " + " | ".join(qc_notes))
+        rec = plan_obj.get("editorial_receipt") or {}
+        if rec.get("summary_vi"):
+            self._append_log(f"[SMART OFFLINE] {rec['summary_vi']}")
+        try:
             pf = get_active_plan_file()
             pf.parent.mkdir(parents=True, exist_ok=True)
             pf.write_text(json.dumps(plan_obj, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -1922,18 +1984,17 @@ LOCAL AI CONTEXT DATA:
     ) -> Dict[str, Any]:
         if self.is_running:
             return {"ok": False, "error": "Đang có tiến trình chạy."}
-        if not self.gemini_api_key.strip():
-            return {"ok": False, "error": "Vui lòng nhập Gemini API Key trong Cài đặt trước khi chạy Tự động AI."}
         src = Path(folder_path.strip())
         if not src.is_dir():
             return {"ok": False, "error": "Vui lòng chọn thư mục footage hợp lệ."}
 
+        has_gemini_key = bool(self.gemini_api_key.strip())
         self.is_running = True
         self._cancel_requested = False
         self.last_error = ""
         self.progress_current = 0
         self.progress_total = 3 if auto_export else 2
-        self.current_phase = "Khởi động Tự động Dựng AI..."
+        self.current_phase = "Khởi động Dựng thông minh..."
         self.current_stage = "Kiểm tra phân tích footage"
         self.current_folder = src
 
@@ -1976,7 +2037,7 @@ LOCAL AI CONTEXT DATA:
                     if rc != 0:
                         raise RuntimeError(f"Phân tích footage thất bại (mã {rc}).")
                 else:
-                    self._append_log(f"[AUTO] Đã có cache phân tích sẵn ({out_json.name}) -> chuyển thẳng sang AI Director v3.0.")
+                    self._append_log(f"[AUTO] Đã có cache phân tích sẵn ({out_json.name}) -> chuyển thẳng sang dựng thông minh.")
 
                 self._sync_log_status_from_file(out_json)
                 self.contact_sheets = sorted(str(s) for s in cache_dir.glob("director_contact_sheet*.jpg")) if cache_dir.is_dir() else []
@@ -1984,20 +2045,43 @@ LOCAL AI CONTEXT DATA:
                 if self._cancel_requested:
                     return
 
-                # Step 2: Run v3.0 2-Pass Multimodal Director + Video Proxy + Visual Judge V2 + QC Gate
+                # Step 2: Gemini Director + Smart Guardrail (or Offline Smart Edit Engine)
                 self.progress_current = 2
                 self.progress_total = 3 if auto_export else 2
-                self.current_phase = "Bước 2/3 · Đạo diễn Gemini v3.0 đang dựng kịch bản"
-                plan_obj = self._run_v3_gemini_director_pipeline(
-                    src=src,
-                    cache_dir=cache_dir,
-                    out_json=out_json,
-                    mode=mode,
-                    brief=brief,
-                    theme_pack_id=theme_pack_id,
-                    no_script_mode=no_script_mode,
-                    do_judge=bool(self.judge_2pass),
-                )
+                plan_obj: Optional[Dict[str, Any]] = None
+                if has_gemini_key:
+                    self.current_phase = "Bước 2/3 · Đạo diễn Gemini + Smart Guardrail đang dựng"
+                    try:
+                        plan_obj = self._run_v3_gemini_director_pipeline(
+                            src=src,
+                            cache_dir=cache_dir,
+                            out_json=out_json,
+                            mode=mode,
+                            brief=brief,
+                            theme_pack_id=theme_pack_id,
+                            no_script_mode=no_script_mode,
+                            do_judge=bool(self.judge_2pass),
+                        )
+                    except Exception as gem_exc:
+                        if self._cancel_requested:
+                            return
+                        self._append_log(f"[WARN] Gemini lỗi ({str(gem_exc)[:90]}) -> tự động chuyển Smart Edit Engine cục bộ.")
+                        plan_obj = None
+
+                if plan_obj is None and not self._cancel_requested:
+                    self.current_phase = "Bước 2/3 · Smart Edit Engine đang dựng logic cục bộ"
+                    self.current_stage = "Chọn take tốt nhất, cắt theo câu, ghép B-roll khớp từ khóa & Auto-QC..."
+                    if not has_gemini_key:
+                        self._append_log("[SMART] Không có Gemini API Key -> chạy Smart Edit Engine cục bộ (không cần mạng).")
+                    plan_obj = self._run_offline_smart_editor(
+                        src=src,
+                        cache_dir=cache_dir,
+                        out_json=out_json,
+                        mode=mode,
+                        brief=brief,
+                        theme_pack_id=theme_pack_id,
+                    )
+
                 if plan_obj is None or self._cancel_requested:
                     return
 
@@ -2010,11 +2094,11 @@ LOCAL AI CONTEXT DATA:
                     self.generated_plan_seq += 1
 
                 self.progress_current = 2
-                self._append_log(f"[OK] Gemini v3.0 đã dựng xong kịch bản '{plan_obj.get('project_name', 'CAedit_Project')}'!")
+                self._append_log(f"[OK] Đã dựng xong kịch bản '{plan_obj.get('project_name', 'CAedit_Project')}'!")
 
-                # Step 3: Optionally export directly to CapCut Desktop in the same 1-click flow
+                # Step 3: Optionally export directly to Final Cut Pro (.fcpxml) in the same 1-click flow
                 if auto_export:
-                    self.current_phase = "Bước 3/3 · Đang xuất thẳng sang CapCut Desktop"
+                    self.current_phase = "Bước 3/3 · Đang xuất thẳng sang Final Cut Pro"
                     self.current_stage = "Đóng gói FCPXML v1.10 Magnetic Timeline (A-Roll, B-Roll, Title, Marker)..."
                     out_root = get_fcp_projects_root()
                     os.environ["EDITORLO_SFX_MODE"] = self.sfx_mode
@@ -2526,11 +2610,30 @@ LOCAL AI CONTEXT DATA:
         except Exception as exc:
             return {"ok": False, "error": f"Lỗi Key Layout: {exc}"}
 
+    def get_editorial_receipt(self, raw_json: str) -> Dict[str, Any]:
+        obj = _extract_json_object(raw_json, folder_path=self.current_folder)
+        if obj is None:
+            return {"ok": False, "error": "Kịch bản JSON chưa hợp lệ."}
+        rec = obj.get("editorial_receipt")
+        if isinstance(rec, dict) and rec.get("logic_score") is not None:
+            return {"ok": True, "receipt": rec}
+        try:
+            _, meta = refine_director_plan(
+                obj,
+                analysis_data=None,
+                mode=str(obj.get("mode") or "review"),
+                sfx_mode=self.sfx_mode,
+                source_dir=str(self.current_folder or ""),
+            )
+            return {"ok": True, "receipt": meta.get("receipt") or {}}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
     def get_skydive_playbook(self) -> Dict[str, Any]:
         return {"ok": True, "text": build_skydive_playbook(APP_VERSION)}
 
     def run_auto_chain(self, opts: Dict[str, Any]) -> Dict[str, Any]:
-        """1-Click Auto Chain (Direction 1 + 2): runs selected pipeline steps sequentially inside ONE safe worker."""
+        """1-Click Auto Chain: runs Smart Edit Engine (Gemini + Guardrail or Offline) -> Auto-QC -> Exports."""
         if self.is_running:
             return {"ok": False, "error": "Đang có tiến trình chạy."}
 
@@ -2556,10 +2659,8 @@ LOCAL AI CONTEXT DATA:
         if do_ai:
             if not src or not src.is_dir():
                 return {"ok": False, "error": "Chưa chọn thư mục footage hợp lệ ở tab Studio."}
-            if not self.gemini_api_key.strip():
-                return {"ok": False, "error": "Chưa nhập Gemini API Key trong Cài đặt."}
         elif not raw_existing_json:
-            return {"ok": False, "error": "Chưa có kịch bản JSON ở tab Studio (hãy bật bước 'Dựng AI' hoặc dán JSON trước)."}
+            return {"ok": False, "error": "Chưa có kịch bản JSON ở tab Studio (hãy bật bước 'Dựng thông minh' hoặc dán JSON trước)."}
 
         step_count = sum(1 for f in (do_ai, do_tidy, do_capcut, do_mp4, do_highlights, do_youtube, do_xml) if f)
         self.is_running = True
@@ -2587,7 +2688,7 @@ LOCAL AI CONTEXT DATA:
                 if do_lufs:
                     export_env["EDITORLO_VOICE_CLEAN"] = "1"
 
-                # Step A: Analyze (if needed) + Gemini Director
+                # Step A: Analyze (if needed) + Gemini Director or Offline Smart Edit Engine
                 if do_ai and src is not None:
                     cache_dir = src / "Analysis_Cache"
                     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -2622,44 +2723,71 @@ LOCAL AI CONTEXT DATA:
                     self._sync_log_status_from_file(out_json)
                     self.contact_sheets = sorted(str(s) for s in cache_dir.glob("director_contact_sheet*.jpg")) if cache_dir.is_dir() else []
 
-                    self.current_phase = "Auto Chain · Đạo diễn Gemini v3.0 đang dựng kịch bản"
                     do_judge_chain = bool(opts.get("do_judge", self.judge_2pass))
-                    plan_obj = self._run_v3_gemini_director_pipeline(
-                        src=src,
-                        cache_dir=cache_dir,
-                        out_json=out_json,
-                        mode=mode,
-                        brief=brief,
-                        theme_pack_id=theme_pack_id,
-                        no_script_mode=no_script_mode,
-                        do_judge=do_judge_chain,
-                    )
+                    if self.gemini_api_key.strip():
+                        self.current_phase = "Auto Chain · Đạo diễn Gemini + Smart Guardrail"
+                        try:
+                            plan_obj = self._run_v3_gemini_director_pipeline(
+                                src=src,
+                                cache_dir=cache_dir,
+                                out_json=out_json,
+                                mode=mode,
+                                brief=brief,
+                                theme_pack_id=theme_pack_id,
+                                no_script_mode=no_script_mode,
+                                do_judge=do_judge_chain,
+                            )
+                        except Exception as gem_exc:
+                            if self._cancel_requested:
+                                self.agent_status = "READY"
+                                return
+                            self._append_log(f"[WARN] Gemini lỗi ({str(gem_exc)[:80]}) -> chuyển Smart Edit Engine cục bộ.")
+                            plan_obj = None
+
+                    if plan_obj is None and not self._cancel_requested:
+                        self.current_phase = "Auto Chain · Smart Edit Engine cục bộ"
+                        self.current_stage = "Chọn take tốt nhất, cắt đúng câu, B-roll khớp từ khóa..."
+                        plan_obj = self._run_offline_smart_editor(
+                            src=src,
+                            cache_dir=cache_dir,
+                            out_json=out_json,
+                            mode=mode,
+                            brief=brief,
+                            theme_pack_id=theme_pack_id,
+                        )
                     if plan_obj is None or self._cancel_requested:
                         self.agent_status = "READY"
                         return
-                    if do_judge_chain:
-                        report.append("[OK] Đã soi chéo Visual Judge V2 + QC Gate v3.0")
+                    rec_sum = (plan_obj.get("editorial_receipt") or {}).get("summary_vi") or ""
+                    if rec_sum:
+                        report.append(f"[OK] {rec_sum}")
                     plan_json_str = json.dumps(plan_obj, ensure_ascii=False, indent=2)
                     with self._lock:
                         self.generated_plan_json = plan_json_str
                         self.generated_plan_seq += 1
                     step_done += 1
                     self.progress_current = step_done
-                    report.append(f"[OK] Đã dựng kịch bản AI v3.0: {plan_obj.get('project_name')}")
+                    report.append(f"[OK] Đã dựng kịch bản thông minh: {plan_obj.get('project_name')}")
                 else:
                     plan_obj = _extract_json_object(plan_json_str, folder_path=src)
                     if plan_obj is None:
                         raise RuntimeError("Kịch bản JSON hiện tại không hợp lệ.")
 
-                # Step B: Tidy up Storyboard
+                # Step B: Tidy up Storyboard + Auto-QC Fix
                 if do_tidy and not self._cancel_requested:
-                    self.current_phase = "Auto Chain · Dọn gọn Storyboard (Tidy up)"
-                    self.current_stage = "Lọc cảnh trùng, bỏ đoạn lỗi & áp dụng B-Roll đã loại..."
+                    self.current_phase = "Auto Chain · Dọn take + Auto-QC"
+                    self.current_stage = "Lọc cảnh trùng, từ đệm, kiểm cắt cụt chữ..."
                     sel = load_broll_selection(str(src)) if (src and src.is_dir()) else {"pinned": [], "excluded": []}
                     t_res = tidy_plan_segments(plan_obj, excluded_files=sel.get("excluded") or [])
                     if t_res.get("ok"):
                         plan_obj = t_res["plan"]
-                        plan_json_str = t_res["plan_json"]
+                        try:
+                            from editorial_qc import auto_fix_timeline_qc
+                            plan_obj, qc_r = auto_fix_timeline_qc(plan_obj, source_dir=str(src or ""))
+                            report.append(f"[OK] Auto-QC: {qc_r.get('score', 100)}/100")
+                        except Exception:
+                            pass
+                        plan_json_str = json.dumps(plan_obj, ensure_ascii=False, indent=2)
                         with self._lock:
                             self.generated_plan_json = plan_json_str
                             self.generated_plan_seq += 1
