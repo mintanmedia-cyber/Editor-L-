@@ -150,7 +150,14 @@ def clean_audio_file_lufs(
         ]
     try:
         subprocess.run(cmd, check=True, creationflags=_win_flags())
-        return {"ok": True, "output_path": str(out_p), "target_lufs": target_lufs, "lr_fix_note": lr_note}
+        return {
+            "ok": True,
+            "output_path": str(out_p),
+            "target_lufs": target_lufs,
+            "lr_fix_note": lr_note,
+            "two_pass": bool(measured),
+            "chain": "5-Step Broadcast Polish (80Hz + FFT Denoise + EQ + Compressor + 2-pass -14 LUFS)",
+        }
     except Exception as exc:
         return {"ok": False, "error": f"Lỗi lọc âm thanh: {exc}"}
 
@@ -623,14 +630,28 @@ def extract_highlights_16_to_916(
 
 def generate_youtube_package(plan: Dict[str, Any], out_path: Optional[Path] = None) -> Dict[str, Any]:
     tl = plan.get("timeline") or {}
+    vsegs = tl.get("video_segments") or []
     tsegs = sorted(tl.get("text_segments") or [], key=lambda x: int(x.get("start_ms") or x.get("timeline_start_ms") or 0))
     proj_raw = str(plan.get("project_name") or "Video Moi").replace("_", " ").strip()
     mode = str(plan.get("mode") or "review").lower()
 
+    # Extract real hook line, numbers/prices, and duration from timeline
+    arolls = [v for v in vsegs if str(v.get("track") or "a_roll").lower() != "b_roll"]
+    total_sec = int(round(sum(max(0, int(v.get("out_ms") or 0) - int(v.get("in_ms") or 0)) for v in arolls) / 1000.0))
+    all_texts = [str(ts.get("text") or "").strip() for ts in tsegs if str(ts.get("text") or "").strip() and not ts.get("_auto_key_layout")]
+    if not all_texts:
+        all_texts = [str(v.get("transcript") or "").strip() for v in arolls if str(v.get("transcript") or "").strip()]
+    hook_line = all_texts[0] if all_texts else proj_raw
+    joined_txt = " ".join(all_texts)
+    nums_found = re.findall(r"\b\d+(?:[.,]\d+)?\s*(?:%|k|tr|triệu|nghìn|đ|vnd|s|giây|phút|h|gb|x)\b", joined_txt, flags=re.IGNORECASE)
+    key_stat = nums_found[0].strip() if nums_found else ""
+
     chapter_roles = {"chapter_title", "hook_title", "compare_label", "price_highlight", "cta_badge"}
     chapters: List[Tuple[int, str]] = [(0, "Mở đầu")]
     for ts in tsegs:
-        role = str(ts.get("archetype") or "").lower()
+        if ts.get("_auto_key_layout"):
+            continue
+        role = str(ts.get("archetype") or ts.get("role") or "").lower()
         t_ms = int(ts.get("start_ms") or ts.get("timeline_start_ms") or 0)
         txt = " ".join(str(ts.get("text") or "").split()).strip()
         if not txt or len(txt) < 2:
@@ -642,64 +663,94 @@ def generate_youtube_package(plan: Dict[str, Any], out_path: Optional[Path] = No
                 chapters.append((t_ms, txt))
 
     chapter_lines = [f"{_fmt_mmss(ms)} {lbl}" for ms, lbl in chapters]
+
+    # 3 Hook A/B variants (Marketing Psychology: Curiosity/Contrarian, Concrete Proof/Number, Loss Aversion)
+    dur_hint = f"{total_sec} giây" if total_sec >= 5 else "1 phút"
+    hook_a = f"Đừng vội chọn {proj_raw} trước khi xem hết {dur_hint} thực tế này!"
+    hook_b = (
+        f"Chỉ {key_stat} cho {proj_raw}: trải nghiệm thật có đúng như lời đồn?"
+        if key_stat else f"Điểm ăn tiền nhất của {proj_raw}: {hook_line[:70]}"
+    )
+    hook_c = f"Nhiều người mất tiền oan với {proj_raw} vì bỏ qua đúng 1 chi tiết này."
+
     if mode == "salon":
         titles = [
-            f"{proj_raw} — Quá trình thực hiện Trước & Sau chi tiết!",
-            f"Biến hình {proj_raw} tại tiệm | Lưu ý chăm sóc khách cần biết",
+            f"{proj_raw}: Quá trình Trước & Sau thực tế tại tiệm",
+            f"Biến hình {proj_raw} | 3 lưu ý chăm sóc khách cần biết",
             f"Trải nghiệm làm {proj_raw}: Từng bước từ A-Z cho người mới",
             f"{proj_raw} có hợp với bạn? Xem ngay kết quả thực tế",
             f"Bí quyết giữ {proj_raw} bền đẹp tại nhà (Kèm hướng dẫn)",
         ]
+        cta_line = "Bình luận tình trạng tóc của bạn bên dưới hoặc lưu lại video để mang ra tiệm nhé!"
         tags = "#salon #lamdep #tocdep #beforeafter #chamsoc #review"
     elif mode == "vlog":
         titles = [
-            f"VLOG: {proj_raw} — Một ngày thực tế không cắt ghép giả",
-            f"{proj_raw} | Góc nhìn chân thật & những khoảnh khắc hay nhất",
-            f"Trải nghiệm {proj_raw}: Có đáng để thử không?",
-            f"Nhật ký {proj_raw} — Chia sẻ ngắn gọn dễ xem",
-            f"{proj_raw} Vlog | Đáng nhớ hơn mình nghĩ!",
+            f"VLOG: {proj_raw} (Một ngày thực tế không cắt ghép màu mè)",
+            f"{proj_raw} | Góc nhìn chân thật & những khoảnh khắc đáng nhớ",
+            f"Trải nghiệm {proj_raw}: Có đáng để đi thử 1 lần?",
+            f"Nhật ký {proj_raw}: Chia sẻ gọn gàng, thực tế",
+            f"{proj_raw} Vlog | Bất ngờ hơn mình nghĩ!",
         ]
+        cta_line = "Bạn muốn mình trải nghiệm địa điểm nào tiếp theo? Comment bên dưới nhé!"
         tags = "#vlog #dailyvlog #trainghiem #lifestyle #youtube"
     elif mode == "recap":
         titles = [
-            f"RECAP: {proj_raw} — Tổng hợp highlight đắt giá nhất",
-            f"Toàn cảnh {proj_raw} trong vài phút (Highlight Recap)",
+            f"RECAP: {proj_raw} (Tổng hợp highlight đắt giá nhất)",
+            f"Toàn cảnh {proj_raw} trong {dur_hint} (Highlight Recap)",
             f"Những khoảnh khắc ấn tượng nhất tại {proj_raw}",
-            f"{proj_raw} Recap: Nhịp nhanh, gọn và đủ ý",
-            f"Nhìn lại {proj_raw} — Đáng xem từ đầu đến cuối",
+            f"{proj_raw} Recap: Nhịp nhanh, gọn và đủ cảm xúc",
+            f"Nhìn lại {proj_raw}: Đáng xem từ đầu đến cuối",
         ]
+        cta_line = "Lưu ngay video recap này và tag bạn bè đi cùng nhé!"
         tags = "#recap #highlight #sukien #event #video"
     elif mode == "food_silent":
         titles = [
-            f"{proj_raw} — Trải nghiệm ẩm thực & âm thanh chân thực",
-            f"Thưởng thức {proj_raw}: Góc quay cận cảnh ngon mắt",
+            f"{proj_raw}: Trải nghiệm ẩm thực & âm thanh chân thực",
+            f"Thưởng thức {proj_raw}: Cận cảnh cực cuốn mắt",
             f"{proj_raw} | ASMR Ẩm thực nhẹ nhàng dễ xem",
             f"Món này có ngon như lời đồn? ({proj_raw})",
             f"Hương vị {proj_raw} qua góc máy tối giản",
         ]
+        cta_line = "Lưu ngay quán này vào danh sách cuối tuần và rủ bạn thân đi thử nhé!"
         tags = "#amthuc #food #asmr #reviewan #delicious"
     else:
         titles = [
-            f"Review chi tiết {proj_raw}: Điểm mạnh & Điểm cần lưu ý!",
-            f"{proj_raw} có đáng tiền? Đánh giá thực tế sau khi dùng",
-            f"Trên tay {proj_raw} — Những điều ít ai nói rõ trước khi mua",
+            f"Review thật {proj_raw}: Điểm mạnh & Điểm cần cân nhắc",
+            f"{proj_raw} có đáng tiền? Trải nghiệm thực tế" + (f" ({key_stat})" if key_stat else ""),
+            f"Trên tay {proj_raw}: Những điều ít ai nói rõ trước khi mua",
             f"Đánh giá {proj_raw}: Ưu, nhược điểm & Lời khuyên chốt",
-            f"Xem xong video này rồi hãy quyết định mua {proj_raw}!",
+            f"Xem hết {dur_hint} này trước khi quyết định chọn {proj_raw}!",
         ]
-        tags = "#review #danhgia #congnghe #sanpham #techreview"
+        cta_line = "Lưu video để so sánh trước khi mua, và bình luận câu hỏi của bạn bên dưới nhé!"
+        tags = "#review #danhgia #trainghiem #chiase #shorts"
+
+    tiktok_caption = "\n".join([
+        f"{hook_b}",
+        f"Tóm gọn trong {dur_hint}: đi thẳng vào trải nghiệm thật, không nói vòng vo.",
+        cta_line,
+        tags,
+    ])
 
     content = "\n".join([
-        f"=== GÓI ĐĂNG YOUTUBE — {proj_raw.upper()} ===",
+        f"=== GÓI ĐĂNG ĐA KÊNH (HOOK A/B + YOUTUBE + TIKTOK/REELS): {proj_raw.upper()} ===",
         "",
-        "1) 5 GỢI Ý TIÊU ĐỀ:",
+        "1) 3 BIẾN THỂ HOOK A/B (TEST GIỮ CHÂN 3 GIÂY ĐẦU):",
+        f"  [A - Nghịch lý/Tò mò] {hook_a}",
+        f"  [B - Số liệu/Lợi ích] {hook_b}",
+        f"  [C - Nỗi đau/Tránh sai lầm] {hook_c}",
+        "",
+        "2) CAPTION NGẮN TIKTOK / REELS / SHORTS:",
+        tiktok_caption,
+        "",
+        "3) 5 TIÊU ĐỀ YOUTUBE CHUẨN TÌM KIẾM:",
         *[f"  - {t}" for t in titles],
         "",
-        "2) MỐC CHIA CHƯƠNG (CHAPTERS — ĐÃ TÍNH SAU KHI CẮT LỖI):",
+        "4) MỐC CHIA CHƯƠNG (CHAPTERS - ĐÃ TÍNH SAU KHI CẮT LỖI):",
         *chapter_lines,
         "",
-        "3) MÔ TẢ MẪU:",
-        f"Trong video này mình chia sẻ chi tiết về {proj_raw} — đi thẳng vào nội dung chính, rõ ràng và dễ áp dụng.",
-        "Bạn có câu hỏi hoặc muốn góp ý chủ đề tiếp theo thì để lại bình luận bên dưới nhé!",
+        "5) MÔ TẢ YOUTUBE & CTA CHỐT CHUYỂN ĐỔI:",
+        f"Trong video này mình chia sẻ trải nghiệm thật về {proj_raw}: đi thẳng vào điểm mạnh, điểm cần lưu ý và kết quả thực tế.",
+        cta_line,
         "",
         "⏱ Nội dung chính:",
         *chapter_lines,
@@ -711,7 +762,13 @@ def generate_youtube_package(plan: Dict[str, Any], out_path: Optional[Path] = No
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(content, encoding="utf-8")
 
-    return {"ok": True, "text": content, "chapters_count": len(chapters), "saved_path": str(out_path) if out_path else ""}
+    return {
+        "ok": True,
+        "text": content,
+        "hooks_ab": [hook_a, hook_b, hook_c],
+        "chapters_count": len(chapters),
+        "saved_path": str(out_path) if out_path else "",
+    }
 
 
 def sync_multicam_audio(primary_path: str, secondary_path: str, max_analyze_sec: float = 120.0) -> Dict[str, Any]:

@@ -1,8 +1,8 @@
 {
-  "version": "3.4.0-fcp",
+  "version": "3.4.1-fcp",
   "edition": "finalcut_macos",
   "released": "2026-12-25",
   "channel": "stable",
-  "notes": "Editor Lo FCP v3.4.0: Bo dung thong minh Smart Edit Engine (chon take tot nhat, cold-open cho Review/Am thuc, giu thu tu Vlog, cat dung cau, B-roll khop tu khoa, SFX theo su kien, bien ban dung minh bach, chay duoc ca khi khong co Gemini API Key) + don gon Studio & Pro Tools.",
+  "notes": "Editor Lo FCP v3.4.1: Karaoke chay tung chu khi xuat MP4, The tieu de / Lower-third dong, nut xuat GIF Hook <2MB, Goi dang Da kenh (3 bien the Hook A/B + TikTok + YouTube) va MCP Smart Edit + Auto-QC.",
   "released_at": "2026-12-26"
 }

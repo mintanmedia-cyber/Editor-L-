@@ -30,7 +30,7 @@ import traceback
 from typing import Any, Dict, List, Optional
 import webbrowser
 
-APP_VERSION = "3.4.0-fcp"
+APP_VERSION = "3.4.1-fcp"
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 
@@ -3013,6 +3013,40 @@ LOCAL AI CONTEXT DATA:
 
         threading.Thread(target=_worker, daemon=True).start()
         return {"ok": True}
+
+    def export_hook_gif_from_plan(self, raw_json: str = "") -> Dict[str, Any]:
+        """Export a crisp <2MB animated Hook GIF (3.8s) from the rendered MP4 or first A-Roll Hook."""
+        try:
+            from videouse_render import export_hook_gif
+            src_mp4: Optional[Path] = None
+            start_s = 0.0
+            dur_s = 3.8
+            proj = "EditorLo_Hook"
+            if self.last_mp4_path and Path(self.last_mp4_path).is_file():
+                src_mp4 = Path(self.last_mp4_path)
+                proj = src_mp4.stem
+            else:
+                obj = _extract_json_object(raw_json, folder_path=self.current_folder)
+                if obj and isinstance(obj.get("timeline"), dict):
+                    proj = re.sub(r"[^A-Za-z0-9_\-]+", "_", str(obj.get("project_name") or proj)).strip("_") or proj
+                    vsegs = obj["timeline"].get("video_segments") or []
+                    aroll = next((v for v in vsegs if str(v.get("track") or "a_roll") != "b_roll"), vsegs[0] if vsegs else None)
+                    if aroll and aroll.get("file_path") and Path(str(aroll["file_path"])).is_file():
+                        src_mp4 = Path(str(aroll["file_path"]))
+                        start_s = max(0.0, float(aroll.get("in_ms") or 0) / 1000.0)
+                        out_s = float(aroll.get("out_ms") or 0) / 1000.0
+                        if out_s > start_s + 0.8:
+                            dur_s = min(4.2, max(1.5, out_s - start_s))
+            if src_mp4 is None:
+                return {"ok": False, "error": "Chưa có video MP4 hoặc cảnh Hook hợp lệ để xuất GIF."}
+            out_dir = (self.current_folder / "Analysis_Cache") if (self.current_folder and self.current_folder.is_dir()) else (self.data_root / "Exports")
+            out_gif = out_dir / f"{proj}_Hook.gif"
+            res = export_hook_gif(src_mp4, out_gif, start_s=start_s, duration_s=dur_s)
+            if res.get("ok"):
+                self._append_log(f"[GIF] Đã xuất GIF Hook ({res['size_kb']} KB · {res['width']}px · {res['fps']}fps) -> {out_gif.name}")
+            return res
+        except Exception as exc:
+            return {"ok": False, "error": f"Lỗi xuất GIF Hook: {exc}"}
 
 
 def main() -> None:

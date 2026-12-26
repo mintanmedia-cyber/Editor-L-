@@ -1183,6 +1183,17 @@ def build_smart_plan(
         if kws:
             tseg["keywords"] = kws
             tseg["highlight_color"] = "#FFD60A"
+        if seg.get("words"):
+            tl_w = []
+            for ws, we, wt in seg["words"]:
+                if we >= seg["in_ms"] and ws <= seg["out_ms"]:
+                    tl_w.append([
+                        max(cursor_ms, cursor_ms + (ws - seg["in_ms"])),
+                        min(cursor_ms + dur_ms, cursor_ms + (we - seg["in_ms"])),
+                        wt,
+                    ])
+            if tl_w:
+                tseg["words"] = tl_w
         text_segments.append(tseg)
 
         wanted_sfx = None
