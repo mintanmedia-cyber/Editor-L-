@@ -1,7 +1,7 @@
 {
-  "version": "3.4.1",
+  "version": "3.5.0",
   "released": "2026-12-25",
   "channel": "stable",
-  "notes": "Editor Lo Desktop v3.4.1: Karaoke chay tung chu khi xuat MP4 (Remotion Captions style), The tieu de / Lower-third dong (HyperFrames style), nut xuat nhanh GIF Hook duoi 2MB, Goi dang Da kenh (3 bien the Hook A/B + TikTok + YouTube + CTA), va nang cap MCP Server them Smart Edit + Auto-QC.",
+  "notes": "Editor Lo Desktop v3.5.0: Man hinh Xem truoc Video truc tiep ngay trong Studio (phat thu clip goc khi chon thu muc, xem live Timeline co A-Roll/B-Roll + phu de + playhead + bam tung canh de tua, chuyen xem nhanh MP4 da xuat, ho tro FFmpeg frame fallback cho HEVC/ProRes/MXF), xoa bo o JSON trong du thua, sua cat mat nut Xuat va cot phai o man hinh nho, va mo khoa 1-Click Tu dong Dung cuc bo khong can API Key.",
   "released_at": "2026-12-26"
 }

@@ -30,7 +30,7 @@ import traceback
 from typing import Any, Dict, List, Optional
 import webbrowser
 
-APP_VERSION = "3.4.1"
+APP_VERSION = "3.5.0"
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 
@@ -576,6 +576,16 @@ class CAeditBridge:
         except Exception:
             pass
         hw = get_hardware_telemetry()
+        self._media_server = None
+        self.media_server_url = ""
+        self.media_server_token = ""
+        try:
+            from media_preview_server import LocalMediaPreviewServer
+            self._media_server = LocalMediaPreviewServer()
+            self.media_server_url = self._media_server.start()
+            self.media_server_token = self._media_server.token
+        except Exception as ms_exc:
+            self._append_log(f"[WARN] Preview server skipped: {ms_exc}")
         self._append_log(
             f"[SYS] Editor Lỏ v{APP_VERSION} (RealCore CAedit + video-use) · {hw['cpu_name']} ({hw['arch_label']}) · GPU: {hw['gpu_name']} · RAM {hw['ram_total_gb']}GB"
         )
@@ -722,6 +732,11 @@ class CAeditBridge:
 
     def on_closing(self) -> None:
         self.stop_active()
+        if getattr(self, "_media_server", None) is not None:
+            try:
+                self._media_server.stop()
+            except Exception:
+                pass
 
     def set_window(self, win: Any) -> None:
         self._window = win
@@ -895,7 +910,9 @@ class CAeditBridge:
             "gemini_model": self.gemini_model,
             "auto_export_capcut": self.auto_export_capcut,
             "telemetry": get_hardware_telemetry(),
-            "default_target": "auto_gemini" if self.gemini_api_key else "ai_agent",
+            "default_target": "auto_gemini",
+            "media_server_url": self.media_server_url,
+            "media_server_token": self.media_server_token,
             "data_root": str(self.data_root),
             "models_dir": str(get_models_dir()),
             "capcut_drafts_root": str(get_capcut_drafts_root()),
@@ -1014,17 +1031,25 @@ class CAeditBridge:
         if not p.is_dir():
             return {"ok": False, "error": "Thư mục không tồn tại."}
         exts = {".mp4", ".mov", ".m4v", ".mkv", ".mts", ".avi"}
-        clips = [f for f in p.iterdir() if f.is_file() and f.suffix.lower() in exts and not f.name.startswith("._")]
+        clips = sorted(
+            [f for f in p.iterdir() if f.is_file() and f.suffix.lower() in exts and not f.name.startswith("._")],
+            key=lambda x: x.name.lower(),
+        )
         cache_dir = p / "Analysis_Cache"
         analysis_file = cache_dir / f"analysis_{mode}.json"
         sheets = sorted(str(s) for s in cache_dir.glob("director_contact_sheet*.jpg")) if cache_dir.is_dir() else []
         self.contact_sheets = sheets
         self.current_folder = p
         self._sync_log_status_from_file(analysis_file)
+        clip_rows = [
+            {"name": f.name, "path": str(f), "size_mb": round(f.stat().st_size / 1048576.0, 1)}
+            for f in clips[:60]
+        ]
         return {
             "ok": True,
             "path": str(p),
             "clip_count": len(clips),
+            "clips": clip_rows,
             "has_cache": analysis_file.is_file(),
             "analysis_path": str(analysis_file),
             "contact_sheets": sheets,
