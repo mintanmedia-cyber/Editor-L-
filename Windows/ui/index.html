@@ -6,7 +6,7 @@
   <title>CAedit Studio — AI Auto-Editor for CapCut Desktop</title>
   <style>
     /* =====================================================================
-       Editor Lo Desktop v3.3.2 - Apple Pro / Linear Studio Design System
+       Editor Lo Desktop v3.4.0 - Apple Pro / Linear Studio Design System
        ===================================================================== */
     :root {
       --bg: #09090B;
@@ -1120,7 +1120,7 @@
       <div class="brand">
         <div class="brand-mark">EL</div>
         <span class="brand-name">Editor Lỏ</span>
-        <span class="brand-ver" id="verBadge">v3.3</span>
+        <span class="brand-ver" id="verBadge">v3.4</span>
       </div>
 
       <nav class="seg-nav">
@@ -1294,6 +1294,13 @@
                     <span style="width:6px;height:6px;border-radius:99px;background:var(--emerald);flex-shrink:0;"></span>
                     <span id="aiReceiptDeskText">Đã kiểm tra cấu trúc timeline</span>
                   </div>
+                  <details id="smartReceiptDetails" class="desk-adv" style="display:none;margin-top:-2px;">
+                    <summary>
+                      <span id="smartReceiptTitle">Biên bản dựng (Lý do từng nhát cắt)</span>
+                      <span style="color:var(--muted);">▾</span>
+                    </summary>
+                    <div id="smartReceiptBody" class="desk-adv-body" style="max-height:180px;overflow-y:auto;font-size:11px;color:var(--muted);gap:4px;"></div>
+                  </details>
 
                   <div id="qcResultBar" style="display:none;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-size:11.5px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -1375,7 +1382,7 @@
                 <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
                 <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
               </div>
-              <div class="console" id="consoleBox">Editor Lỏ v3.3 Studio sẵn sàng...</div>
+              <div class="console" id="consoleBox">Editor Lỏ v3.4 Studio sẵn sàng...</div>
             </div>
           </div>
 
@@ -1428,54 +1435,30 @@
                 </div>
               </div>
 
-              <!-- AI Director Card -->
+              <!-- Primary 1-Click Smart Edit Action -->
               <div style="display:flex;flex-direction:column;gap:8px;">
-                <div class="director-switch">
-                  <button class="dir-opt active" id="optAutoGemini" onclick="setTarget('auto_gemini')">
-                    <div class="dir-title"><span class="api-dot" id="apiStatusDot"></span><span>Gemini AI</span></div>
-                    <div class="dir-sub">1-Click</div>
-                  </button>
-                  <button class="dir-opt" id="optAgent" onclick="setTarget('ai_agent')">
-                    <div class="dir-title">AI Agent</div>
-                    <div class="dir-sub">Antigravity</div>
-                  </button>
-                  <button class="dir-opt" id="optChat" onclick="setTarget('ai_chat')">
-                    <div class="dir-title">AI Chat</div>
-                    <div class="dir-sub">Web</div>
-                  </button>
-                </div>
-
-                <!-- Mode A: Auto Gemini -->
                 <div id="modeAutoGemini" class="auto-gemini-box">
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                    <div style="font-size:11.5px;color:var(--muted);" id="geminiKeyHint">1 chạm: Phân tích → Dựng AI → Xuất CapCut.</div>
-                    <button class="link-btn" onclick="openSettings()" id="btnConfigKey">API Key</button>
+                    <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                      <span class="api-dot" id="apiStatusDot" style="flex-shrink:0;"></span>
+                      <div style="font-size:11.5px;color:var(--muted);" id="geminiKeyHint">Dựng thông minh 1 chạm (có key = Gemini + Smart Guard, không key = cục bộ).</div>
+                    </div>
+                    <button class="link-btn" onclick="openSettings()" id="btnConfigKey" style="flex-shrink:0;">API Key</button>
                   </div>
                   <label class="check-inline" style="justify-content:space-between;width:100%;">
                     <span id="lblAutoExport" style="font-size:11.5px;">Tự động xuất thẳng vào CapCut</span>
                     <input type="checkbox" id="chkAutoExport" checked onchange="onAutoExportToggle()" />
                   </label>
                   <button class="btn btn-cta" style="width:100%;" id="btnRunAutoGemini" onclick="runGeminiDirect()" disabled>
-                    ▶ Tự động Dựng &amp; Xuất CapCut
+                    ▶ Dựng thông minh &amp; Xuất CapCut
                   </button>
-                </div>
-
-                <!-- Mode B/C: Agent / Chat -->
-                <div id="modeManualBox" style="display:none;flex-direction:column;gap:8px;">
-                  <div class="mini-seg" id="agentToolSeg">
-                    <button class="mini-seg-btn active" id="btnAgentAntigravity" type="button" onclick="setAgentTool('antigravity')">Antigravity</button>
-                    <button class="mini-seg-btn" id="btnAgentClaude" type="button" onclick="setAgentTool('claude')">Claude Code</button>
-                  </div>
-                  <button class="btn btn-cta" style="width:100%;" id="btnCopyPrompt" onclick="copyPrompt()">Copy Lệnh AI Agent</button>
-                  <div class="hint-box" id="manualHintText">Dán lệnh vào Antigravity hoặc Claude để dựng trực tiếp timeline.</div>
-                  <button class="btn btn-sm" id="btnChatSheets" onclick="revealContactSheets()" style="display:none;">Mở ảnh Contact Sheet</button>
                 </div>
               </div>
 
-              <!-- Collapsible Advanced Drawer (Removes 60% clutter from main screen!) -->
+              <!-- Collapsible Advanced Drawer (Font, SFX, Tham chieu, AI Agent/Chat) -->
               <details class="desk-adv">
                 <summary>
-                  <span>Tùy chọn nâng cao (Font, SFX, Video mẫu)</span>
+                  <span>Tùy chọn nâng cao (Font, SFX, Tham chiếu, AI Agent)</span>
                   <span style="color:var(--muted);">▾</span>
                 </summary>
                 <div class="desk-adv-body">
@@ -1495,7 +1478,7 @@
                       </select>
                     </div>
                     <select id="selSfxMode" onchange="onSfxModeChange()">
-                      <option value="auto">SFX: Tự động theo Chủ đề</option>
+                      <option value="auto">SFX: Theo sự kiện (khuyên dùng)</option>
                       <option value="none">SFX: Tắt</option>
                       <option value="custom">SFX: Tùy chọn bên dưới</option>
                     </select>
@@ -1505,14 +1488,14 @@
                       <span style="font-size:11.5px;">Key Layout (Tiêu đề trên + Ý phụ dưới)</span>
                     </label>
                     <div class="inline-row" id="keyLayoutRow" style="display:none;">
-                      <input type="text" id="inpMainKey" placeholder="Main Key dải trên (để trống = AI tự đặt)..." />
+                      <input type="text" id="inpMainKey" placeholder="Main Key dải trên (để trống = tự đặt)..." />
                       <button class="btn btn-sm" type="button" id="btnApplyKeyLayout" onclick="applyDesktopKeyLayout()">Áp dụng</button>
                     </div>
                   </div>
 
                   <div class="v22-box" style="padding-top:8px;border-top:1px solid var(--border);">
                     <div class="field-hdr" style="margin-bottom:0;">
-                      <span class="field-lbl">Video &amp; Ảnh tham khảo</span>
+                      <span class="field-lbl">Tham chiếu (Video nhịp · Ảnh màu · Bố cục)</span>
                       <div style="display:flex;gap:4px;">
                         <button class="link-btn" type="button" id="btnPickRefFile" onclick="pickRefVideoFile()">File mẫu</button>
                         <button class="link-btn danger" type="button" id="btnClearRef" onclick="clearRefVideo()" style="display:none;">Xóa</button>
@@ -1531,6 +1514,35 @@
                     </div>
                     <button class="btn btn-sm" style="width:100%;" type="button" id="btnOpenBrollPicker" onclick="openBrollModal()">Chọn nhanh Top B-Roll</button>
                     <div id="lblRefRolesSummary" style="font-size:10.5px;color:var(--muted);display:none;"></div>
+                  </div>
+
+                  <div class="v22-box" style="padding-top:8px;border-top:1px solid var(--border);">
+                    <div class="field-hdr" style="margin-bottom:0;">
+                      <span class="field-lbl">Điều khiển ngoài (AI Agent / AI Chat Web)</span>
+                    </div>
+                    <div class="director-switch">
+                      <button class="dir-opt active" id="optAutoGemini" onclick="setTarget('auto_gemini')">
+                        <div class="dir-title"><span>Tự động</span></div>
+                        <div class="dir-sub">1-Click</div>
+                      </button>
+                      <button class="dir-opt" id="optAgent" onclick="setTarget('ai_agent')">
+                        <div class="dir-title">AI Agent</div>
+                        <div class="dir-sub">Antigravity</div>
+                      </button>
+                      <button class="dir-opt" id="optChat" onclick="setTarget('ai_chat')">
+                        <div class="dir-title">AI Chat</div>
+                        <div class="dir-sub">Web</div>
+                      </button>
+                    </div>
+                    <div id="modeManualBox" style="display:none;flex-direction:column;gap:8px;">
+                      <div class="mini-seg" id="agentToolSeg">
+                        <button class="mini-seg-btn active" id="btnAgentAntigravity" type="button" onclick="setAgentTool('antigravity')">Antigravity</button>
+                        <button class="mini-seg-btn" id="btnAgentClaude" type="button" onclick="setAgentTool('claude')">Claude Code</button>
+                      </div>
+                      <button class="btn btn-cta" style="width:100%;" id="btnCopyPrompt" onclick="copyPrompt()">Copy Lệnh AI Agent</button>
+                      <div class="hint-box" id="manualHintText">Dán lệnh vào Antigravity hoặc Claude để dựng trực tiếp timeline.</div>
+                      <button class="btn btn-sm" id="btnChatSheets" onclick="revealContactSheets()" style="display:none;">Mở ảnh Contact Sheet</button>
+                    </div>
                   </div>
                 </div>
               </details>
@@ -1575,34 +1587,33 @@
           </div>
 
           <div class="pro-grid">
-            <!-- v2.7 HERO: 1-Click Auto Chain (Skydive-Ready + Fast Batch Workflow) -->
+            <!-- 1-Click Auto Chain -->
             <div class="pro-card chain-hero" data-pro-cat="auto">
               <div class="inline-row" style="justify-content:space-between;align-items:flex-start;gap:14px;">
                 <div style="flex:1;min-width:260px;">
-                  <div class="pro-card-title">⚡ Chạy chuỗi 1 chạm (Auto Chain: Tối ưu cho người dùng &amp; Skydive)</div>
-                  <div class="pro-card-desc">Gom toàn bộ quy trình vào đúng 1 nút bấm. Khi chạy xong, nhãn trạng thái góc trên đổi xanh <strong>HOÀN TẤT</strong> để bạn hoặc Skydive bàn giao ngay sang CapCut / DaVinci Resolve.</div>
+                  <div class="pro-card-title">⚡ Chạy chuỗi 1 chạm (Dựng thông minh + Auto-QC + Xuất)</div>
+                  <div class="pro-card-desc">Luôn chạy tự động Phân tích → Dựng logic → Dọn take &amp; Auto-QC. Chỉ cần chọn thêm các đầu ra bạn muốn xuất cùng lúc.</div>
                 </div>
                 <div class="inline-row" style="flex-shrink:0;">
-                  <button class="btn btn-sm" type="button" id="btnOpenPlaybook" onclick="openPlaybookModal()">Xem Skydive Playbook</button>
                   <button class="btn btn-sm btn-emerald" style="padding:7px 14px;font-weight:700;" type="button" id="btnRunAutoChain" onclick="startAutoChain()">▶ CHẠY CHUỖI 1 CHẠM</button>
                 </div>
               </div>
               <div class="chain-checks">
-                <label class="check-inline"><input type="checkbox" id="chkChainAi" checked /><span>1. Phân tích &amp; Tự động dựng AI (Gemini)</span></label>
-                <label class="check-inline"><input type="checkbox" id="chkChainJudge" /><span>1b. Soi chéo Judge (Vòng 2 · B-Roll &amp; biểu cảm)</span></label>
-                <label class="check-inline"><input type="checkbox" id="chkChainTidy" checked /><span>2. Dọn gọn Storyboard (Tidy up - giữ cảnh khóa 🔒)</span></label>
-                <label class="check-inline"><input type="checkbox" id="chkChainCapcut" checked /><span>3. Xuất Dự Án CapCut Desktop</span></label>
-                <label class="check-inline"><input type="checkbox" id="chkChainMp4" /><span>4. Xuất MP4 kèm lọc ồn &amp; -14 LUFS</span></label>
-                <label class="check-inline"><input type="checkbox" id="chkChainHl" checked /><span>5. Tách 2-3 Highlight dọc 9:16 (Bám mặt người nói)</span></label>
-                <label class="check-inline"><input type="checkbox" id="chkChainYt" checked /><span>6. Xuất Gói đăng YouTube (.txt)</span></label>
-                <label class="check-inline"><input type="checkbox" id="chkChainXml" checked /><span>7. Xuất Timeline .XML (DaVinci / Premiere)</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainAi" checked /><span>1. Dựng thông minh (Gemini + Smart Guard / Cục bộ)</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainJudge" /><span>Soi chéo Judge vòng 2</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainTidy" checked /><span>2. Dọn take lặp &amp; Auto-QC</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainCapcut" checked /><span>Xuất Dự Án CapCut</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainMp4" /><span>Xuất MP4 (-14 LUFS)</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainHl" checked /><span>Xuất thêm: Highlight 9:16</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainYt" checked /><span>Xuất thêm: Gói YouTube (.txt)</span></label>
+                <label class="check-inline"><input type="checkbox" id="chkChainXml" checked /><span>Xuất thêm: Timeline .XML</span></label>
               </div>
               <div class="pro-out" id="proOutChain"></div>
             </div>
 
             <div class="pro-card" data-pro-cat="audio">
               <div class="pro-card-title">1. Lọc Giọng Studio 5 bước &amp; Chuẩn âm (-14 LUFS)</div>
-              <div class="pro-card-desc">Chuỗi Broadcast 5 tầng (Highpass 80Hz + FFT Denoise nhẹ + EQ ấm 180Hz / rõ giọng 3.2kHz + Vocal Compressor + 2-pass -14 LUFS), giữ nguyên hình gốc không re-encode.</div>
+              <div class="pro-card-desc">Chuỗi Broadcast 5 tầng (Highpass 80Hz + FFT Denoise nhẹ + EQ ấm 180Hz / rõ giọng 3.2kHz + Vocal Compressor + 2-pass -14 LUFS), giữ nguyên hình gốc.</div>
               <label class="check-inline">
                 <input type="checkbox" id="chkProVoiceClean" onchange="saveProVoicePrefs()" />
                 <span>Tự áp dụng lọc ồn &amp; -14 LUFS khi bấm <strong>Xuất MP4</strong></span>
@@ -1613,19 +1624,9 @@
               <div class="pro-out" id="proOutVoiceClean"></div>
             </div>
 
-            <div class="pro-card" data-pro-cat="auto">
-              <div class="pro-card-title">2. Từ điển riêng cho Whisper &amp; AI</div>
-              <div class="pro-card-desc">Ghi các tên sản phẩm, mã máy hoặc thuật ngữ hay bị nghe nhầm (cách nhau bởi dấu phẩy). Tự lưu cố định &amp; nạp vào cả Whisper lẫn Đạo diễn AI.</div>
-              <textarea id="inpWhisperDict" style="min-height:66px;font-size:12px;" placeholder="Ví dụ: Sony ZV-1, S-Log3, gimbal, balayage, keratin, CapCut Pro..."></textarea>
-              <div class="inline-row" style="justify-content:space-between;">
-                <span style="font-size:11px;color:var(--muted);" id="lblDictStatus">Chưa lưu từ điển</span>
-                <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="saveWhisperDict()">Lưu từ điển</button>
-              </div>
-            </div>
-
             <div class="pro-card" data-pro-cat="audio">
-              <div class="pro-card-title">3. Beat-Sync Auto Cut (Cắt khớp nhịp nhạc)</div>
-              <div class="pro-card-desc">Chọn 1 bài nhạc nền (MP3/WAV/M4A) — app tự dò BPM &amp; phách mạnh rồi xếp B-Roll mượt nhất khớp đúng nhịp trống (hợp Recap, cưới hỏi, Salon).</div>
+              <div class="pro-card-title">2. Beat-Sync Auto Cut (Cắt khớp nhịp nhạc)</div>
+              <div class="pro-card-desc">Chọn 1 bài nhạc nền (MP3/WAV/M4A) để dò BPM &amp; phách mạnh rồi xếp B-Roll mượt nhất khớp đúng nhịp trống.</div>
               <div class="inline-row">
                 <input type="text" id="inpBeatBgm" placeholder="Chưa chọn file nhạc nền..." readonly />
                 <button class="btn btn-sm" type="button" onclick="proPickBeatBgm()">Chọn nhạc</button>
@@ -1645,25 +1646,9 @@
               <div class="pro-out" id="proOutBeatSync"></div>
             </div>
 
-            <div class="pro-card" data-pro-cat="auto">
-              <div class="pro-card-title">4. Học ngược từ dự án CapCut bạn tự sửa tay</div>
-              <div class="pro-card-desc">Chọn 1 dự án CapCut bạn đã chỉnh theo gu (cắt ngắn hơn, đổi cỡ chữ/vị trí Y, chỉnh âm lượng) để AI tự nhớ cho các lần dựng sau.</div>
-              <div class="inline-row">
-                <select id="selLearnDraft" style="flex:1;">
-                  <option value="">-- Chọn dự án CapCut trên máy --</option>
-                </select>
-                <button class="btn btn-sm" type="button" onclick="proPickLearnDraftFolder()">Thư mục khác</button>
-              </div>
-              <div class="inline-row">
-                <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proRunLearnDraft()">Học thói quen dựng</button>
-                <span style="font-size:11px;color:var(--muted);" id="lblEditMemory"></span>
-              </div>
-              <div class="pro-out" id="proOutLearn"></div>
-            </div>
-
             <div class="pro-card" data-pro-cat="repurpose">
-              <div class="pro-card-title">5. Quay 1 lần → Tách Highlight 9:16 (Bám mặt người nói)</div>
-              <div class="pro-card-desc">Tự nhặt 2–3 đoạn đắt giá nhất (30–60s) từ video dài, dùng nhận diện khuôn mặt OpenCV tự căn khung dọc 9:16 bám người nói mượt mà.</div>
+              <div class="pro-card-title">3. Tách Highlight 9:16 (Bám mặt người nói)</div>
+              <div class="pro-card-desc">Tự nhặt 2-3 đoạn đắt giá nhất (30-60s) từ video dài, dùng nhận diện khuôn mặt căn khung dọc 9:16 mượt mà.</div>
               <div class="inline-row">
                 <select id="selHlCount" style="width:120px;">
                   <option value="2">2 Highlight</option>
@@ -1680,8 +1665,8 @@
             </div>
 
             <div class="pro-card" data-pro-cat="repurpose">
-              <div class="pro-card-title">6. Gói đăng YouTube (Chapters + Tiêu đề + Mô tả)</div>
-              <div class="pro-card-desc">Tạo mốc thời gian chia chương 00:00 chuẩn theo timeline thực tế sau khi đã cắt lỗi, kèm 5 gợi ý tiêu đề, mô tả &amp; hashtag.</div>
+              <div class="pro-card-title">4. Gói đăng YouTube (Chapters + Tiêu đề + Mô tả)</div>
+              <div class="pro-card-desc">Tạo mốc thời gian chia chương 00:00 chuẩn theo timeline thực tế sau khi đã cắt lỗi, kèm tiêu đề, mô tả &amp; hashtag.</div>
               <div class="inline-row">
                 <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proRunYoutubePkg()">Tạo gói đăng YouTube</button>
                 <button class="btn btn-sm" type="button" onclick="proCopyYoutubePkg()">Copy nội dung</button>
@@ -1691,8 +1676,8 @@
             </div>
 
             <div class="pro-card" data-pro-cat="audio">
-              <div class="pro-card-title">7. Đồng bộ 2 góc máy &amp; mic rời theo sóng âm</div>
-              <div class="pro-card-desc">So sóng âm giữa góc máy chính và máy quay phụ / file thu âm rời để tính chính xác độ lệch từng mili-giây trước khi ghép.</div>
+              <div class="pro-card-title">5. Đồng bộ 2 góc máy &amp; mic rời theo sóng âm</div>
+              <div class="pro-card-desc">So sóng âm giữa góc máy chính và máy quay phụ / file thu âm rời để tính độ lệch mili-giây trước khi ghép.</div>
               <div class="inline-row">
                 <input type="text" id="inpSyncPri" placeholder="File chính (Cam A)..." readonly />
                 <button class="btn btn-sm" type="button" onclick="proPickSyncFile('pri')">Chọn</button>
@@ -1706,8 +1691,8 @@
             </div>
 
             <div class="pro-card" data-pro-cat="repurpose">
-              <div class="pro-card-title">8. Xuất timeline .XML (DaVinci Resolve / Premiere Pro)</div>
-              <div class="pro-card-desc">Xuất kịch bản cắt dựng hiện tại ở tab Studio sang định dạng XML chuẩn để mang qua DaVinci Resolve hoặc Premiere kéo màu chuyên sâu.</div>
+              <div class="pro-card-title">6. Xuất timeline .XML (DaVinci Resolve / Premiere Pro)</div>
+              <div class="pro-card-desc">Xuất kịch bản cắt dựng hiện tại sang định dạng XML chuẩn để kéo màu chuyên sâu trên DaVinci Resolve / Premiere.</div>
               <div class="inline-row">
                 <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proRunExportXml()">Xuất file .XML</button>
                 <button class="btn btn-sm" type="button" onclick="proOpenSavedXml()" id="btnOpenXmlFile" style="display:none;">Mở vị trí file</button>
@@ -1715,13 +1700,13 @@
               <div class="pro-out" id="proOutXml"></div>
             </div>
 
-            <!-- 9. Smart Peak-Aligned SFX Library & External Packs (v2.9) -->
+            <!-- 7. Smart Peak-Aligned SFX Library & External Packs -->
             <div class="pro-card" data-pro-cat="audio" style="grid-column: 1 / -1;">
-              <div class="pro-card-title">9. Kho SFX cá nhân, Gói mở rộng (.zip) &amp; Canh đỉnh sóng âm (Peak-Aligned)</div>
-              <div class="pro-card-desc">Tự cắt tách âm thanh rời theo khoảng lặng (&ge;360ms), chống trùng SHA-256, tự phân loại motion &amp; canh chính xác đỉnh sóng âm (<em>whoosh / impact / click</em> khớp điểm chạm hình). Bạn cũng có thể thả gói <code>.zip</code> SFX rời vào thư mục <strong>SFX_Packs</strong> để app tự nhận mà không dính bản quyền vào repo.</div>
+              <div class="pro-card-title">7. Kho SFX cá nhân, Gói mở rộng (.zip) &amp; Canh đỉnh sóng âm</div>
+              <div class="pro-card-desc">Tự cắt tách âm thanh rời theo khoảng lặng (&ge;360ms), chống trùng SHA-256 &amp; canh chính xác đỉnh sóng âm (<em>whoosh / impact / click</em> khớp điểm chạm hình).</div>
               <label class="check-inline">
                 <input type="checkbox" id="chkSfxPeakAlign" checked onchange="saveSfxPeakPref()" />
-                <span>Canh mốc SFX theo đỉnh sóng âm (<strong>Peak-Aligned Anchor</strong> — tiếng gió/vuốt tự lấy đà trước điểm cắt)</span>
+                <span>Canh mốc SFX theo đỉnh sóng âm (<strong>Peak-Aligned Anchor</strong>)</span>
               </label>
               <div class="inline-row" style="flex-wrap:wrap;gap:6px;">
                 <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proImportSfxFolder()">Nhập thư mục SFX</button>
@@ -1733,16 +1718,50 @@
               <div class="pro-out" id="proOutSfxLib"></div>
             </div>
 
-            <!-- 10. Lightweight Local MCP Server (v3.1) -->
-            <div class="pro-card" data-pro-cat="auto" style="grid-column: 1 / -1;">
-              <div class="pro-card-title">10. MCP Server cục bộ cho Antigravity / Claude Code / Cursor (v3.1)</div>
-              <div class="pro-card-desc">Cho phép AI Agent bên ngoài đọc trực tiếp timeline đang dựng, khóa/mở khóa cảnh, cắt tỉa từng đoạn và chạy QC Gate mà không cần copy/paste JSON thủ công.</div>
-              <div class="inline-row" style="flex-wrap:wrap;gap:6px;">
-                <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proCopyMcpConfig()">Copy cấu hình MCP (JSON)</button>
-                <button class="btn btn-sm btn-emerald" type="button" onclick="pullFromMcp()">↻ Nạp thay đổi từ MCP về Studio</button>
+            <!-- Power-user tools tucked cleanly in collapsible Advanced drawer -->
+            <details class="desk-adv" data-pro-cat="auto" style="grid-column: 1 / -1;">
+              <summary>
+                <span>Công cụ nâng cao (Từ điển Whisper · Học gu CapCut · MCP Server)</span>
+                <span style="color:var(--muted);">▾</span>
+              </summary>
+              <div class="desk-adv-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;">
+                <div class="pro-card" data-pro-cat="auto">
+                  <div class="pro-card-title">Từ điển riêng cho Whisper &amp; AI</div>
+                  <div class="pro-card-desc">Tên sản phẩm, mã máy hoặc thuật ngữ hay bị nghe nhầm (cách nhau bởi dấu phẩy).</div>
+                  <textarea id="inpWhisperDict" style="min-height:60px;font-size:12px;" placeholder="Ví dụ: Sony ZV-1, S-Log3, gimbal, balayage, CapCut Pro..."></textarea>
+                  <div class="inline-row" style="justify-content:space-between;">
+                    <span style="font-size:11px;color:var(--muted);" id="lblDictStatus">Chưa lưu từ điển</span>
+                    <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="saveWhisperDict()">Lưu từ điển</button>
+                  </div>
+                </div>
+
+                <div class="pro-card" data-pro-cat="auto">
+                  <div class="pro-card-title">Học ngược từ dự án CapCut bạn tự sửa tay</div>
+                  <div class="pro-card-desc">Chọn 1 dự án CapCut bạn đã chỉnh theo gu để AI tự nhớ cho các lần dựng sau.</div>
+                  <div class="inline-row">
+                    <select id="selLearnDraft" style="flex:1;">
+                      <option value="">-- Chọn dự án CapCut trên máy --</option>
+                    </select>
+                    <button class="btn btn-sm" type="button" onclick="proPickLearnDraftFolder()">Thư mục khác</button>
+                  </div>
+                  <div class="inline-row">
+                    <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proRunLearnDraft()">Học thói quen dựng</button>
+                    <span style="font-size:11px;color:var(--muted);" id="lblEditMemory"></span>
+                  </div>
+                  <div class="pro-out" id="proOutLearn"></div>
+                </div>
+
+                <div class="pro-card" data-pro-cat="auto" style="grid-column: 1 / -1;">
+                  <div class="pro-card-title">MCP Server cục bộ (Antigravity / Claude Code / Cursor)</div>
+                  <div class="pro-card-desc">Cho phép AI Agent bên ngoài đọc trực tiếp timeline đang dựng, khóa/mở khóa cảnh và chạy QC Gate không cần copy/paste JSON.</div>
+                  <div class="inline-row" style="flex-wrap:wrap;gap:6px;">
+                    <button class="btn btn-sm btn-cta" style="padding:5px 12px;font-size:11.5px;" type="button" onclick="proCopyMcpConfig()">Copy cấu hình MCP (JSON)</button>
+                    <button class="btn btn-sm btn-emerald" type="button" onclick="pullFromMcp()">↻ Nạp thay đổi từ MCP về Studio</button>
+                  </div>
+                  <div class="pro-out" id="proOutMcp"></div>
+                </div>
               </div>
-              <div class="pro-out" id="proOutMcp"></div>
-            </div>
+            </details>
           </div>
         </div>
       </section>
@@ -2121,8 +2140,8 @@
       if ($('btnExportMp4')) $('btnExportMp4').disabled = !state.validPlan || state.isRunning;
       $('apiStatusDot').classList.toggle('ready', state.geminiKeySet);
       $('geminiKeyHint').textContent = state.geminiKeySet
-        ? `Gemini (${state.geminiModel}) sẵn sàng · 1 chạm phân tích, dựng & đưa thẳng vào CapCut.`
-        : 'Chưa gắn Gemini API Key — bấm "API Key" bên phải để bật chế độ tự động 1-Click.';
+        ? `Gemini (${state.geminiModel}) + Smart Guardrail sẵn sàng.`
+        : 'Smart Edit Engine cục bộ sẵn sàng (không cần key). Gắn API Key nếu muốn AI soi thêm ảnh.';
       $('statusPulse').classList.toggle('running', state.isRunning);
     }
 
@@ -3397,6 +3416,7 @@
       if (totalMs <= 0) totalMs = 1000;
 
       if (recBox && recTxt) {
+        const er = plan.editorial_receipt;
         const parts = [
           `${(totalMs / 1000).toFixed(1)}s`,
           `${aCnt} cảnh chính`,
@@ -3405,8 +3425,35 @@
           sfxs.length ? `${sfxs.length} SFX` : null,
           lockedCnt ? `${lockedCnt} cảnh khóa 🔒` : null,
         ].filter(Boolean);
-        recTxt.textContent = `Tóm tắt dựng: ${parts.join(' · ')}`;
+        if (er && typeof er.logic_score === 'number') {
+          recTxt.textContent = `Logic ${er.logic_score}/100 · ${parts.join(' · ')}`;
+        } else {
+          recTxt.textContent = `Tóm tắt dựng: ${parts.join(' · ')}`;
+        }
         recBox.classList.add('show');
+        const det = $('smartReceiptDetails');
+        const detBody = $('smartReceiptBody');
+        const detTitle = $('smartReceiptTitle');
+        if (det && detBody && er && ((er.cuts && er.cuts.length) || (er.dropped && er.dropped.length))) {
+          const bk = er.breakdown || {};
+          if (detTitle) {
+            detTitle.textContent = `Biên bản dựng (Logic ${er.logic_score}/100 · Hook ${bk.hook || '-'} · B-roll ${bk.broll_match || '-'} · Nhịp ${bk.pacing || '-'})`;
+          }
+          const lines = [];
+          (er.cuts || []).slice(0, 24).forEach((c) => {
+            lines.push(`<div><strong style="color:var(--ink-2);">#${c.index} [${escapeHtml(String(c.role || c.track || '').toUpperCase())}] ${escapeHtml(c.clip || '')}</strong> (${c.start_s}s, ${c.dur_s}s): ${escapeHtml(c.reason || '')}</div>`);
+          });
+          if (er.dropped && er.dropped.length) {
+            lines.push(`<div style="margin-top:4px;padding-top:4px;border-top:1px solid var(--border);color:var(--amber);font-weight:600;">Đã tự động loại (${er.dropped.length}):</div>`);
+            er.dropped.slice(0, 12).forEach((d) => {
+              lines.push(`<div>✕ <strong>${escapeHtml(d.clip || '')}</strong>: ${escapeHtml(d.reason || '')}${d.text ? ` ("${escapeHtml(d.text.slice(0, 50))}")` : ''}</div>`);
+            });
+          }
+          detBody.innerHTML = lines.join('');
+          det.style.display = 'block';
+        } else if (det) {
+          det.style.display = 'none';
+        }
       }
 
       laneA.innerHTML = '';
@@ -3482,11 +3529,17 @@
         const st = ((seg.timeline_start_ms || 0) / 1000).toFixed(1);
         const card = document.createElement('div');
         card.className = 'sb-card';
+        const roleBadge = seg.story_role ? `<span style="font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(56,189,248,.14);color:#38bdf8;font-weight:600;text-transform:uppercase;">${escapeHtml(seg.story_role)}</span>` : '';
+        const reasonLine = seg.edit_reason ? `<div style="font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;" title="${escapeHtml(seg.edit_reason)}">${escapeHtml(seg.edit_reason)}</div>` : '';
         card.innerHTML = `
-          <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
-            <span class="sb-tag ${isB ? 'broll' : 'aroll'}">${isB ? 'B-Roll' : 'A-Roll'}</span>
-            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;" title="${escapeHtml(fn)}">${seg.locked ? '🔒 ' : ''}${escapeHtml(fn)}</span>
-            <span style="color:var(--muted);font-size:10.5px;white-space:nowrap;">@${st}s · ${dur}s</span>
+          <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+              <span class="sb-tag ${isB ? 'broll' : 'aroll'}">${isB ? 'B-Roll' : 'A-Roll'}</span>
+              ${roleBadge}
+              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;" title="${escapeHtml(fn)}">${seg.locked ? '🔒 ' : ''}${escapeHtml(fn)}</span>
+              <span style="color:var(--muted);font-size:10.5px;white-space:nowrap;">@${st}s · ${dur}s</span>
+            </div>
+            ${reasonLine}
           </div>
           <div style="display:flex;gap:4px;">
             <button class="btn btn-sm sb-lock-btn ${seg.locked ? 'locked' : ''}" type="button" onclick="toggleStoryboardLock(${idx})" title="Khóa/Mở khóa cảnh">${seg.locked ? '🔒' : '🔓'}</button>

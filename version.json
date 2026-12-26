@@ -1,6 +1,7 @@
 {
-  "version": "3.3.2",
+  "version": "3.4.0",
   "released": "2026-12-25",
   "channel": "stable",
-  "notes": "Editor Lo Desktop v3.3.2 (Hotfix): Sua triet de loi treo dung im 1/38 khi quet Whisper tren Windows co GPU NVIDIA nhung thieu thu vien cublas64_12.dll (kiem tra DLL CUDA 12 truoc khi nap model, tu dong huy cache CUDA loi va chuyen muot sang CPU int8 + chay lai ngay clip dang do)."
+  "notes": "Editor Lo Desktop v3.4.0: Bo dung thong minh Smart Edit Engine (chon take tot nhat, bo cau chao ruom, cold-open cho Review/Am thuc, giu thu tu Vlog, cat dung ranh gioi cau, B-roll khop tu khoa, SFX/chuyen canh theo su kien, bien ban dung minh bach, chay duoc ca khi khong co Gemini API Key) + don gon giao dien Studio & Pro Tools + xoa 4 module thua.",
+  "released_at": "2026-12-26"
 }
