@@ -117,7 +117,7 @@ def write_project_md(
     total_ms = sum(max(0, int(v.get("out_ms", 0)) - int(v.get("in_ms", 0))) for v in arolls)
 
     lines = [
-        f"# {plan.get('project_name', 'EditorLo_Project')} — Session Memory (Editor Lỏ v2.0)",
+        f"# {plan.get('project_name', 'EditorLo_Project')} - Session Memory (Editor Lỏ v3.6)",
         "",
         f"- **Cập nhật:** {time.strftime('%Y-%m-%d %H:%M:%S')}",
         f"- **Chế độ / Theme Pack:** `{plan.get('mode', 'review')}` · `{plan.get('theme_pack_id', 'auto')}`",
@@ -144,6 +144,47 @@ def write_project_md(
     out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _build_atempo_chain(speed: float) -> List[str]:
+    """Chain FFmpeg atempo filters cleanly for any speed in [0.25, 4.0] so A/V never desyncs."""
+    s = max(0.25, min(4.0, float(speed)))
+    if abs(s - 1.0) < 0.001:
+        return []
+    parts: List[str] = []
+    while s > 2.0:
+        parts.append("atempo=2.0")
+        s /= 2.0
+    while s < 0.5:
+        parts.append("atempo=0.5")
+        s *= 2.0
+    if abs(s - 1.0) >= 0.001:
+        parts.append(f"atempo={s:.4f}")
+    return parts
+
+
+def _extract_seg_bounds(seg: Dict[str, Any]) -> Tuple[float, float, float]:
+    if seg.get("in_ms") is not None:
+        in_s = max(0.0, float(seg.get("in_ms")) / 1000.0)
+    elif seg.get("source_start_ms") is not None:
+        in_s = max(0.0, float(seg.get("source_start_ms")) / 1000.0)
+    else:
+        in_s = max(0.0, float(seg.get("source_start") or 0.0))
+
+    if seg.get("out_ms") is not None:
+        out_s = float(seg.get("out_ms")) / 1000.0
+    elif seg.get("source_end_ms") is not None:
+        out_s = float(seg.get("source_end_ms")) / 1000.0
+    elif seg.get("source_end") is not None:
+        out_s = float(seg.get("source_end"))
+    elif seg.get("duration_ms") is not None:
+        out_s = in_s + float(seg.get("duration_ms")) / 1000.0
+    elif seg.get("duration") is not None:
+        out_s = in_s + float(seg.get("duration"))
+    else:
+        out_s = in_s + 2.0
+    dur_s = max(0.25, out_s - in_s)
+    return in_s, out_s, dur_s
+
+
 def render_plan_to_mp4(
     plan_path: Path,
     output_mp4: Path,
@@ -156,28 +197,37 @@ def render_plan_to_mp4(
     tl = plan.get("timeline") or {}
     vsegs = tl.get("video_segments") or []
     tsegs = tl.get("text_segments") or []
+    asegs = tl.get("audio_segments") or []
 
-    arolls = [v for v in vsegs if (v.get("track") or "a_roll") == "a_roll"]
+    arolls = [v for v in vsegs if (v.get("track") or "a_roll").lower() != "b_roll"]
+    brolls = [v for v in vsegs if (v.get("track") or "").lower() == "b_roll"]
     if not arolls:
         arolls = list(vsegs)
+        brolls = []
     if not arolls:
         raise RuntimeError("Kịch bản JSON không có video_segments nào để xuất MP4.")
 
     aspect = str(plan.get("project_aspect_ratio") or "9:16").strip()
     if aspect == "16:9":
-        w, h, margin_v, sub_size = 1920, 1080, 34, 17
+        w, h = 1920, 1080
     elif aspect == "1:1":
-        w, h, margin_v, sub_size = 1080, 1080, 48, 17
+        w, h = 1080, 1080
     else:
-        # Platform safe-zone rule: MarginV=90 clears bottom ~30% TikTok/Reels/Shorts UI
-        w, h, margin_v, sub_size = 1080, 1920, 90, 18
+        w, h = 1080, 1920
 
-    # Explicit 16:9 or 9:16 subtitle override chosen by user
     is_2word = caption_style in ("2word_upper", "2word_auto", "2word_169", "2word_916")
+    # Respect explicit 16:9 or 9:16 subtitle layout presets chosen by user
+    sub_is_port = h > w
     if caption_style in ("2word_169", "clean_169"):
-        margin_v, sub_size = 34, 17
+        sub_is_port = False
     elif caption_style in ("2word_916", "clean_916"):
-        margin_v, sub_size = 90, 18
+        sub_is_port = True
+
+    _do_vc_global = (
+        bool(voice_clean)
+        if voice_clean is not None
+        else (str(os.environ.get("EDITORLO_VOICE_CLEAN", "0")).strip().lower() in ("1", "true", "yes"))
+    )
 
     ffmpeg = find_ffmpeg()
     output_mp4.parent.mkdir(parents=True, exist_ok=True)
@@ -190,7 +240,7 @@ def render_plan_to_mp4(
         valid_segments: List[Dict[str, Any]] = []
         out_cursor_s = 0.0
 
-        log("PHASE", "video-use FFmpeg · Cắt từng đoạn + Cân màu + 30ms Audio Fade")
+        log("PHASE", "video-use FFmpeg · Cắt từng đoạn + Cân màu + Zoom + 30ms Audio Fade")
         total = len(arolls)
 
         for idx, seg in enumerate(arolls, 1):
@@ -198,27 +248,9 @@ def render_plan_to_mp4(
             if not src.is_file():
                 log("WARN", f"Bỏ qua segment #{idx} (không thấy file: {src})")
                 continue
-            if seg.get("in_ms") is not None:
-                in_s = max(0.0, float(seg.get("in_ms")) / 1000.0)
-            elif seg.get("source_start_ms") is not None:
-                in_s = max(0.0, float(seg.get("source_start_ms")) / 1000.0)
-            else:
-                in_s = max(0.0, float(seg.get("source_start") or 0.0))
-
-            if seg.get("out_ms") is not None:
-                out_s = float(seg.get("out_ms")) / 1000.0
-            elif seg.get("source_end_ms") is not None:
-                out_s = float(seg.get("source_end_ms")) / 1000.0
-            elif seg.get("source_end") is not None:
-                out_s = float(seg.get("source_end"))
-            elif seg.get("duration_ms") is not None:
-                out_s = in_s + float(seg.get("duration_ms")) / 1000.0
-            elif seg.get("duration") is not None:
-                out_s = in_s + float(seg.get("duration"))
-            else:
-                out_s = in_s + 2.0
-            dur_s = max(0.25, out_s - in_s)
+            in_s, out_s, dur_s = _extract_seg_bounds(seg)
             speed = max(0.25, min(4.0, float(seg.get("speed") or 1.0)))
+            seg_scale = max(1.0, min(1.35, float(seg.get("scale") or 1.0)))
 
             log("PROGRESS", f"{idx}/{total} Đoạn {idx}/{total}: {src.name} ({in_s:.1f}s..{out_s:.1f}s)")
 
@@ -239,9 +271,17 @@ def render_plan_to_mp4(
             vf_parts = [
                 f"scale={w}:{h}:force_original_aspect_ratio=decrease",
                 f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black",
+            ]
+            # Honor jump-cut punch-in zoom (scale > 1.01) via clean center zoom + crop
+            if seg_scale > 1.01:
+                zw = int(round((w * seg_scale) / 2.0)) * 2
+                zh = int(round((h * seg_scale) / 2.0)) * 2
+                vf_parts.append(f"scale={zw}:{zh}:flags=lanczos")
+                vf_parts.append(f"crop={w}:{h}:(iw-{w})/2:(ih-{h})/2")
+            vf_parts.extend([
                 "setsar=1",
                 f"fps={fps}",
-            ]
+            ])
             if speed != 1.0:
                 vf_parts.append(f"setpts=PTS/{speed:.4f}")
             lut_raw = str(seg.get("lut_file_path") or "").strip()
@@ -269,13 +309,8 @@ def render_plan_to_mp4(
             if has_audio:
                 vol = float(seg.get("volume", 1.0))
                 af_parts = [f"volume={vol:.3f}"]
-                _do_vc = (
-                    bool(voice_clean)
-                    if voice_clean is not None
-                    else (str(os.environ.get("EDITORLO_VOICE_CLEAN", "0")).strip().lower() in ("1", "true", "yes"))
-                )
                 # Auto-fix stereo L/R mic imbalance if detected (or when Voice Clean is ON)
-                if _do_vc or str(seg.get("track") or "a_roll") == "a_roll":
+                if _do_vc_global or str(seg.get("track") or "a_roll") == "a_roll":
                     try:
                         from editorial_judge import detect_lr_channel_mismatch
                         lr_chk = detect_lr_channel_mismatch(str(src), probe_sec=18.0)
@@ -284,7 +319,7 @@ def render_plan_to_mp4(
                             log("Audio L/R", f"{src.name}: {lr_chk.get('note')}")
                     except Exception:
                         pass
-                if _do_vc:
+                if _do_vc_global:
                     af_parts.extend([
                         "highpass=f=80",
                         "afftdn=nf=-25:tn=1",
@@ -293,8 +328,8 @@ def render_plan_to_mp4(
                         "acompressor=threshold=-20dB:ratio=2.5:attack=10:release=120:makeup=1",
                         "loudnorm=I=-14:TP=-1.5:LRA=11",
                     ])
-                if speed != 1.0 and 0.5 <= speed <= 2.0:
-                    af_parts.append(f"atempo={speed:.4f}")
+                if speed != 1.0:
+                    af_parts.extend(_build_atempo_chain(speed))
                 # video-use Hard Rule #3: 30ms audio fades at every cut boundary
                 af_parts.append(f"afade=t=in:st=0:d={fade_d:.3f}")
                 af_parts.append(f"afade=t=out:st={fade_out_st:.3f}:d={fade_d:.3f}")
@@ -337,6 +372,119 @@ def render_plan_to_mp4(
             check=True,
             creationflags=_win_flags(),
         )
+
+        # v3.6 Composite B-Roll Overlays cleanly over A-Roll video while preserving continuous A-Roll voiceover!
+        prepared_brolls: List[Tuple[Path, float, float]] = []
+        if brolls and out_cursor_s > 0.4:
+            for bi, bseg in enumerate(brolls, 1):
+                bsrc = Path(str(bseg.get("file_path") or ""))
+                if not bsrc.is_file():
+                    continue
+                b_in, b_out, b_dur = _extract_seg_bounds(bseg)
+                b_spd = max(0.25, min(4.0, float(bseg.get("speed") or 1.0)))
+                b_tl_s = max(0.0, float(bseg.get("timeline_start_ms") or (float(bseg.get("timeline_start") or 0.0) * 1000.0)) / 1000.0)
+                if b_tl_s >= out_cursor_s - 0.15:
+                    continue
+                b_eff = min(b_dur / b_spd, max(0.25, out_cursor_s - b_tl_s))
+                b_read_dur = b_eff * b_spd
+                b_grade = ""
+                if grade_mode == "auto":
+                    try:
+                        b_grade, _ = auto_grade_for_clip(bsrc, start=b_in, duration=min(b_read_dur, 10.0))
+                    except Exception:
+                        b_grade = "eq=contrast=1.03:saturation=0.98"
+                elif grade_mode and grade_mode != "none":
+                    try:
+                        b_grade = get_preset(grade_mode)
+                    except Exception:
+                        b_grade = ""
+                b_vf = [
+                    f"scale={w}:{h}:force_original_aspect_ratio=increase",
+                    f"crop={w}:{h}",
+                    "setsar=1",
+                    f"fps={fps}",
+                ]
+                if b_spd != 1.0:
+                    b_vf.append(f"setpts=PTS/{b_spd:.4f}")
+                if b_grade:
+                    b_vf.append(b_grade)
+                b_vf.append("format=yuv420p")
+                b_clip = segs_dir / f"broll_{bi:04d}.mp4"
+                subprocess.run(
+                    [
+                        ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+                        "-ss", f"{b_in:.3f}", "-i", str(bsrc), "-t", f"{b_read_dur:.3f}",
+                        "-an", "-vf", ",".join(b_vf),
+                        "-c:v", "libx264", "-crf", "18", "-preset", "veryfast",
+                        str(b_clip),
+                    ],
+                    check=True,
+                    cwd=str(segs_dir),
+                    creationflags=_win_flags(),
+                )
+                prepared_brolls.append((b_clip, b_tl_s, b_tl_s + b_eff))
+
+        if prepared_brolls:
+            log("PHASE", f"video-use FFmpeg · Ghép phủ {len(prepared_brolls)} lớp B-Roll (giữ nguyên tiếng thoại A-Roll)")
+            ov_mp4 = work_dir / "base_broll.mp4"
+            ov_cmd = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(base_mp4)]
+            fc_parts: List[str] = []
+            cur_v = "0:v"
+            for bi, (b_clip, t0, t1) in enumerate(prepared_brolls, 1):
+                ov_cmd.extend(["-i", str(b_clip)])
+                bv_lbl = f"bv{bi}"
+                out_lbl = f"ov{bi}"
+                fc_parts.append(f"[{bi}:v]setpts=PTS-STARTPTS+{t0:.3f}/TB[{bv_lbl}]")
+                fc_parts.append(f"[{cur_v}][{bv_lbl}]overlay=0:0:enable='between(t,{t0:.3f},{t1:.3f})':eof_action=pass[{out_lbl}]")
+                cur_v = out_lbl
+            ov_cmd.extend([
+                "-filter_complex", ";".join(fc_parts),
+                "-map", f"[{cur_v}]", "-map", "0:a:0",
+                "-c:v", "libx264", "-crf", "18", "-preset", "veryfast",
+                "-c:a", "copy", "-movflags", "+faststart",
+                str(ov_mp4),
+            ])
+            subprocess.run(ov_cmd, check=True, creationflags=_win_flags())
+            base_mp4 = ov_mp4
+
+        # v3.6 Mix BGM (timeline.audio_segments) ducked smoothly underneath voiceover
+        valid_bgms = [
+            a for a in asegs
+            if isinstance(a, dict) and str(a.get("file_path") or "").strip() and Path(str(a.get("file_path"))).is_file()
+        ]
+        if valid_bgms and out_cursor_s > 0.4:
+            try:
+                bgm0 = valid_bgms[0]
+                bgm_path = Path(str(bgm0["file_path"]))
+                bgm_in = max(0.0, float(bgm0.get("in_ms") or 0) / 1000.0)
+                bgm_vol = max(0.04, min(0.65, float(bgm0.get("volume") if bgm0.get("volume") is not None else 0.16)))
+                bgm_fade_out = max(0.0, out_cursor_s - 0.8)
+                bgm_mp4 = work_dir / "base_bgm.mp4"
+                log("BGM", f"Trộn nhạc nền {bgm_path.name} (vol={bgm_vol:.2f}, ducked dưới thoại)...")
+                bgm_fc = (
+                    f"[0:a:0]aresample=48000,aformat=channel_layouts=stereo[voice];"
+                    f"[1:a:0]atrim=start={bgm_in:.3f}:duration={out_cursor_s:.3f},asetpts=PTS-STARTPTS,"
+                    f"aresample=48000,aformat=channel_layouts=stereo,volume={bgm_vol:.3f},"
+                    f"afade=t=in:st=0:d=0.4,afade=t=out:st={bgm_fade_out:.3f}:d=0.8[bgm_raw];"
+                    f"[voice]asplit=2[v_mix][v_sc];"
+                    f"[bgm_raw][v_sc]sidechaincompress=threshold=0.04:ratio=4:attack=25:release=260:makeup=1[bgm_duck];"
+                    f"[v_mix][bgm_duck]amix=inputs=2:duration=first:normalize=0,"
+                    + ("loudnorm=I=-14:TP=-1.5:LRA=11[aout]" if _do_vc_global else "alimiter=limit=0.95:latency=1:level=0[aout]")
+                )
+                subprocess.run(
+                    [
+                        ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+                        "-i", str(base_mp4), "-stream_loop", "-1", "-i", str(bgm_path),
+                        "-map", "0:v:0", "-filter_complex", bgm_fc, "-map", "[aout]",
+                        "-c:v", "copy", "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "224k",
+                        "-movflags", "+faststart", str(bgm_mp4),
+                    ],
+                    check=True,
+                    creationflags=_win_flags(),
+                )
+                base_mp4 = bgm_mp4
+            except Exception as _bgm_exc:
+                log("BGM", f"Bỏ qua trộn nhạc nền ({_bgm_exc})")
 
         # v2.9 Peak-Aligned Smart SFX Stem Mixing (only activates if user has Personal SFX or SFX_Packs & SFX != off)
         _sfx_mode_env = str(os.environ.get("EDITORLO_SFX_MODE", "auto")).strip().lower()
@@ -400,6 +548,46 @@ def render_plan_to_mp4(
                 return False
             return any(clean == k or (len(k) >= 3 and k in clean) for k in kws_lower)
 
+        def _norm_tok(tok: str) -> str:
+            return re.sub(r"[^\wÀ-ỹ]", "", str(tok or "").strip().lower())
+
+        def _align_raw_words_to_clean(raw_words: Any, clean_words: List[str], start_s: float) -> List[Tuple[float, float, str]]:
+            """Align Whisper raw_words to filler-cleaned clean_words, skipping removed filler tokens cleanly."""
+            if not isinstance(raw_words, list) or not raw_words or not clean_words:
+                return []
+            parsed: List[Tuple[float, float, str]] = []
+            for rw in raw_words:
+                if isinstance(rw, (list, tuple)) and len(rw) >= 2:
+                    wt0, wt1 = float(rw[0]) / 1000.0, float(rw[1]) / 1000.0
+                    wtxt = str(rw[2]) if len(rw) >= 3 else ""
+                elif isinstance(rw, dict):
+                    wt0 = float(rw.get("start_ms") or (float(rw.get("start") or 0) * 1000.0)) / 1000.0
+                    wt1 = float(rw.get("end_ms") or (float(rw.get("end") or 0) * 1000.0)) / 1000.0
+                    wtxt = str(rw.get("word") or rw.get("text") or "")
+                else:
+                    continue
+                parsed.append((max(start_s, wt0), max(wt0 + 0.06, wt1), wtxt))
+            if len(parsed) == len(clean_words):
+                return [(p[0], p[1], cw) for p, cw in zip(parsed, clean_words)]
+            # Greedy subsequence match ignoring stripped fillers/stutters in raw_words
+            if len(parsed) > len(clean_words):
+                matched: List[Tuple[float, float, str]] = []
+                ri = 0
+                for cw in clean_words:
+                    ncw = _norm_tok(cw)
+                    found = -1
+                    for look in range(ri, min(len(parsed), ri + 5)):
+                        if _norm_tok(parsed[look][2]) == ncw and ncw:
+                            found = look
+                            break
+                    if found == -1:
+                        return []
+                    matched.append((parsed[found][0], parsed[found][1], cw))
+                    ri = found + 1
+                if len(matched) == len(clean_words):
+                    return matched
+            return []
+
         def _build_word_karaoke_events(
             raw_text: str,
             start_s: float,
@@ -416,18 +604,8 @@ def render_plan_to_mp4(
             )
             kws_lower = [str(k).strip().lower() for k in kws if str(k).strip()]
 
-            # Build per-word (t0, t1, text) using real Whisper timestamps if available, else char-weighted pacing
-            timed_words: List[Tuple[float, float, str]] = []
-            if isinstance(raw_words, list) and len(raw_words) == len(words):
-                for rw, wtxt in zip(raw_words, words):
-                    if isinstance(rw, (list, tuple)) and len(rw) >= 2:
-                        wt0, wt1 = float(rw[0]) / 1000.0, float(rw[1]) / 1000.0
-                    elif isinstance(rw, dict):
-                        wt0 = float(rw.get("start_ms") or (float(rw.get("start") or 0) * 1000.0)) / 1000.0
-                        wt1 = float(rw.get("end_ms") or (float(rw.get("end") or 0) * 1000.0)) / 1000.0
-                    else:
-                        wt0, wt1 = start_s, start_s + 0.2
-                    timed_words.append((max(start_s, wt0), max(wt0 + 0.08, wt1), wtxt))
+            # Build per-word (t0, t1, text) using real Whisper timestamps aligned to cleaned text, else char-weighted pacing
+            timed_words = _align_raw_words_to_clean(raw_words, words, start_s)
             if not timed_words:
                 weights = [max(2, len(re.sub(r"[^\wÀ-ỹ]", "", w))) for w in words]
                 tot_w = float(sum(weights) or 1)
@@ -439,12 +617,23 @@ def render_plan_to_mp4(
                 if timed_words:
                     timed_words[-1] = (timed_words[-1][0], max(timed_words[-1][0] + 0.08, start_s + dur_s), timed_words[-1][2])
 
-            page_sz = words_per_page if is_2word else max(6, len(timed_words))
+            # Bridge small inter-word gaps (<= 150ms) so ASS subtitles NEVER flicker blank between words!
+            bridged: List[Tuple[float, float, str]] = []
+            for idx_w, (wt0, wt1, wtxt) in enumerate(timed_words):
+                if idx_w + 1 < len(timed_words):
+                    nxt_t0 = timed_words[idx_w + 1][0]
+                    if 0.0 <= (nxt_t0 - wt1) <= 0.15:
+                        wt1 = nxt_t0
+                    elif wt1 > nxt_t0:
+                        wt1 = max(wt0 + 0.02, nxt_t0)
+                bridged.append((wt0, wt1, wtxt))
+
+            page_sz = words_per_page if is_2word else max(6, len(bridged))
             events: List[Tuple[float, float, str, str]] = []
-            for p_start in range(0, len(timed_words), page_sz):
-                page = timed_words[p_start : p_start + page_sz]
+            for p_start in range(0, len(bridged), page_sz):
+                page = bridged[p_start : p_start + page_sz]
                 for active_i, (wt0, wt1, _) in enumerate(page):
-                    if wt1 <= wt0 + 0.02:
+                    if wt1 <= wt0 + 0.01:
                         continue
                     parts: List[str] = []
                     for j, (_, _, wtxt) in enumerate(page):
@@ -463,7 +652,7 @@ def render_plan_to_mp4(
 
         # Each entry: (start_s, end_s, style_name, ass_text)
         ass_entries: List[Tuple[float, float, str, str]] = []
-        is_port = h > w
+        is_port = sub_is_port
         has_key_main = any(str(t.get("role") or t.get("archetype") or "").lower() == "key_main" for t in tsegs)
         for ts in tsegs:
             txt = str(ts.get("text") or "").strip()
@@ -508,15 +697,23 @@ def render_plan_to_mp4(
 
         ass_entries.sort(key=lambda x: x[0])
 
+        # Bridge tiny <=150ms gaps between consecutive Caption entries across cue boundaries too
+        cap_indices = [i for i, e in enumerate(ass_entries) if e[2] == "Caption"]
+        for ci in range(len(cap_indices) - 1):
+            i0, i1 = cap_indices[ci], cap_indices[ci + 1]
+            e0, e1 = ass_entries[i0], ass_entries[i1]
+            if 0.0 < (e1[0] - e0[1]) <= 0.15:
+                ass_entries[i0] = (e0[0], e1[0], e0[2], e0[3])
+
         # Hard Rule #1: Subtitles burned LAST in filter chain (with exact pixel PlayResX/PlayResY -> ZERO overlap!)
         if ass_entries and caption_style != "none":
             log("PHASE", f"video-use FFmpeg · Đốt karaoke từng chữ & thẻ tiêu đề ASS ({len(ass_entries)} lớp, {w}x{h})")
             ass_path = output_mp4.with_suffix(".ass")
-            cap_fs = int(round(w * 0.056)) if is_port else int(round(h * 0.060))
-            km_fs = int(round(w * 0.044)) if is_port else int(round(h * 0.046))
-            ks_fs = int(round(w * 0.036)) if is_port else int(round(h * 0.038))
-            tc_fs = int(round(w * 0.048)) if is_port else int(round(h * 0.050))
-            lt_fs = int(round(w * 0.034)) if is_port else int(round(h * 0.036))
+            cap_fs = int(round(w * 0.056)) if is_port else int(round(h * 0.054))
+            km_fs = int(round(w * 0.044)) if is_port else int(round(h * 0.044))
+            ks_fs = int(round(w * 0.036)) if is_port else int(round(h * 0.036))
+            tc_fs = int(round(w * 0.048)) if is_port else int(round(h * 0.048))
+            lt_fs = int(round(w * 0.034)) if is_port else int(round(h * 0.034))
             cap_mv = int(round(h * 0.19)) if is_port else int(round(h * 0.08))
             ks_mv = int(round(h * 0.30)) if is_port else int(round(h * 0.17))
             lt_mv = int(round(h * 0.36)) if is_port else int(round(h * 0.22))
@@ -645,7 +842,7 @@ def export_hook_gif(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Editor Lo v3.4 Direct MP4 & Hook GIF Renderer")
+    parser = argparse.ArgumentParser(description="Editor Lo v3.6 Direct MP4 & Hook GIF Renderer")
     parser.add_argument("--plan", required=True, help="Path to CAedit director_plan_*.json")
     parser.add_argument("--out", required=True, help="Output final.mp4 path")
     parser.add_argument("--grade", default="auto", choices=["auto", "salon_glow", "subtle", "neutral_punch", "warm_cinematic", "none"])

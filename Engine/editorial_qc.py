@@ -240,9 +240,214 @@ def detect_vietnamese_dead_weight(plan: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _snapshot_aroll_timeline(plan: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Capture original A-roll timeline spans and tag each segment with a temporary _repack_id."""
+    tl = (plan or {}).get("timeline") or {}
+    vids = tl.get("video_segments") or []
+    snap: List[Dict[str, Any]] = []
+    cursor_ms = 0
+    rid = 0
+    for seg in vids:
+        if not isinstance(seg, dict) or str(seg.get("track") or "a_roll").lower() == "b_roll":
+            continue
+        rid += 1
+        seg["_repack_id"] = rid
+        s_in, s_out, dur_s = _seg_times(seg)
+        spd = max(0.25, min(4.0, float(seg.get("speed") or 1.0)))
+        eff_ms = max(200, int(round((dur_s / spd) * 1000.0)))
+        if seg.get("timeline_start_ms") is not None:
+            tl_s = max(0, int(round(float(seg["timeline_start_ms"]))))
+        elif seg.get("timeline_start") is not None:
+            tl_s = max(0, int(round(float(seg["timeline_start"]) * 1000.0)))
+        else:
+            tl_s = cursor_ms
+        tl_e = tl_s + eff_ms
+        snap.append({"rid": rid, "old_start_ms": tl_s, "old_end_ms": tl_e})
+        cursor_ms = max(cursor_ms + eff_ms, tl_e)
+    return snap
+
+
+def _repack_timeline_from_snapshot(plan: Dict[str, Any], old_snap: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Repack surviving A-roll segments contiguously from 0ms and shift B-roll, text_segments,
+    and sfx_events cleanly according to the exact old->new A-roll span map.
+    """
+    tl = (plan or {}).setdefault("timeline", {})
+    vids = tl.get("video_segments") or []
+    arolls = [s for s in vids if isinstance(s, dict) and str(s.get("track") or "a_roll").lower() != "b_roll"]
+    brolls = [s for s in vids if isinstance(s, dict) and str(s.get("track") or "a_roll").lower() == "b_roll"]
+
+    # 1. Pack A-roll segments contiguously and build rid -> new span map
+    new_by_rid: Dict[int, Tuple[int, int]] = {}
+    cursor_ms = 0
+    for seg in arolls:
+        rid = seg.pop("_repack_id", None)
+        s_in, s_out, dur_s = _seg_times(seg)
+        spd = max(0.25, min(4.0, float(seg.get("speed") or 1.0)))
+        eff_ms = max(350, int(round((max(0.35, dur_s) / spd) * 1000.0)))
+        seg["timeline_start_ms"] = cursor_ms
+        if "timeline_start" in seg:
+            seg["timeline_start"] = round(cursor_ms / 1000.0, 3)
+        if "duration_ms" in seg:
+            seg["duration_ms"] = eff_ms
+        if "duration" in seg:
+            seg["duration"] = round(eff_ms / 1000.0, 3)
+        if rid is not None:
+            new_by_rid[int(rid)] = (cursor_ms, cursor_ms + eff_ms)
+        cursor_ms += eff_ms
+    total_new_ms = cursor_ms
+
+    # Build ordered old->new span records
+    span_records: List[Dict[str, Any]] = []
+    for rec in old_snap:
+        rid = rec["rid"]
+        mapped = new_by_rid.get(rid)
+        span_records.append({
+            "old_s": rec["old_start_ms"],
+            "old_e": rec["old_end_ms"],
+            "kept": mapped is not None,
+            "new_s": mapped[0] if mapped else None,
+            "new_e": mapped[1] if mapped else None,
+        })
+
+    def _map_ms(t_ms: int) -> Tuple[Optional[int], bool]:
+        """Return (mapped_ms, was_in_dropped_span)."""
+        if not span_records:
+            return max(0, t_ms), False
+        for sr in span_records:
+            if sr["old_s"] <= t_ms < sr["old_e"]:
+                if not sr["kept"]:
+                    return None, True
+                off = t_ms - sr["old_s"]
+                new_len = max(1, sr["new_e"] - sr["new_s"])
+                return sr["new_s"] + min(off, new_len), False
+        # At exact boundary or in gap: snap to nearest kept boundary
+        last_kept_end = 0
+        for sr in span_records:
+            if sr["old_e"] <= t_ms:
+                if sr["kept"]:
+                    last_kept_end = sr["new_e"]
+            else:
+                if sr["kept"]:
+                    return sr["new_s"], False
+                return last_kept_end, False
+        return min(total_new_ms, last_kept_end), False
+
+    # 2. Shift B-roll segments cleanly
+    kept_brolls: List[Dict[str, Any]] = []
+    for b in brolls:
+        b.pop("_repack_id", None)
+        old_st = int(round(float(b.get("timeline_start_ms") or (float(b.get("timeline_start") or 0.0) * 1000.0))))
+        _, _, b_dur_s = _seg_times(b)
+        b_spd = max(0.25, min(4.0, float(b.get("speed") or 1.0)))
+        b_eff_ms = max(400, int(round((b_dur_s / b_spd) * 1000.0)))
+        mapped_st, dropped_here = _map_ms(old_st + min(200, b_eff_ms // 4))
+        if dropped_here and not b.get("locked"):
+            continue
+        new_st = max(0, (mapped_st - min(200, b_eff_ms // 4)) if mapped_st is not None else 0)
+        if total_new_ms > 0 and new_st >= total_new_ms - 350:
+            if not b.get("locked"):
+                continue
+            new_st = max(0, total_new_ms - b_eff_ms)
+        if total_new_ms > 0 and new_st + b_eff_ms > total_new_ms:
+            avail_ms = total_new_ms - new_st
+            if avail_ms < 500 and not b.get("locked"):
+                continue
+            if "out_ms" in b and "in_ms" in b:
+                b["out_ms"] = int(b["in_ms"]) + int(round(max(400, avail_ms) * b_spd))
+        b["timeline_start_ms"] = int(new_st)
+        if "timeline_start" in b:
+            b["timeline_start"] = round(new_st / 1000.0, 3)
+        kept_brolls.append(b)
+    tl["video_segments"] = arolls + kept_brolls
+
+    # 3. Shift text_segments cleanly
+    new_texts: List[Dict[str, Any]] = []
+    for ts in tl.get("text_segments") or []:
+        if not isinstance(ts, dict):
+            continue
+        role = str(ts.get("role") or ts.get("archetype") or "").lower()
+        if role == "key_main" and total_new_ms > 0:
+            ts["start_ms"] = 0
+            ts["end_ms"] = total_new_ms
+            ts["duration_ms"] = total_new_ms
+            if "start" in ts:
+                ts["start"] = 0.0
+            if "duration" in ts:
+                ts["duration"] = round(total_new_ms / 1000.0, 2)
+            new_texts.append(ts)
+            continue
+        old_st = int(round(float(
+            ts.get("start_ms") if ts.get("start_ms") is not None
+            else (ts.get("timeline_start_ms") if ts.get("timeline_start_ms") is not None
+                  else float(ts.get("start") or 0.0) * 1000.0)
+        )))
+        if ts.get("end_ms") is not None:
+            old_ed = int(round(float(ts["end_ms"])))
+        elif ts.get("duration_ms") is not None:
+            old_ed = old_st + int(round(float(ts["duration_ms"])))
+        else:
+            old_ed = old_st + int(round(float(ts.get("duration") or 1.8) * 1000.0))
+        old_mid = (old_st + old_ed) // 2
+        mapped_mid, dropped_mid = _map_ms(old_mid)
+        if dropped_mid:
+            continue
+        mapped_st, _ = _map_ms(old_st)
+        mapped_ed, _ = _map_ms(max(old_st + 100, old_ed - 1))
+        if mapped_st is None:
+            mapped_st = max(0, (mapped_mid or 0) - max(150, (old_ed - old_st) // 2))
+        if mapped_ed is None or mapped_ed <= mapped_st + 150:
+            mapped_ed = min(total_new_ms, mapped_st + max(350, old_ed - old_st)) if total_new_ms > 0 else (mapped_st + max(350, old_ed - old_st))
+        delta_ms = int(mapped_st) - old_st
+        dur_ms = max(250, int(mapped_ed) - int(mapped_st))
+        ts["start_ms"] = int(mapped_st)
+        ts["end_ms"] = int(mapped_st + dur_ms)
+        ts["duration_ms"] = int(dur_ms)
+        if "timeline_start_ms" in ts:
+            ts["timeline_start_ms"] = int(mapped_st)
+        if "start" in ts:
+            ts["start"] = round(mapped_st / 1000.0, 3)
+        if "duration" in ts:
+            ts["duration"] = round(dur_ms / 1000.0, 3)
+        if isinstance(ts.get("words"), list) and delta_ms != 0:
+            shifted_w = []
+            for w in ts["words"]:
+                if isinstance(w, (list, tuple)) and len(w) >= 3:
+                    w0 = max(int(mapped_st), int(w[0]) + delta_ms)
+                    w1 = min(int(mapped_st + dur_ms), max(w0 + 40, int(w[1]) + delta_ms))
+                    shifted_w.append([w0, w1, w[2]])
+                elif isinstance(w, dict):
+                    wc = dict(w)
+                    if "start_ms" in wc:
+                        wc["start_ms"] = max(int(mapped_st), int(wc["start_ms"]) + delta_ms)
+                    if "end_ms" in wc:
+                        wc["end_ms"] = min(int(mapped_st + dur_ms), max(int(wc.get("start_ms", mapped_st)) + 40, int(wc["end_ms"]) + delta_ms))
+                    shifted_w.append(wc)
+            ts["words"] = shifted_w
+        new_texts.append(ts)
+    tl["text_segments"] = new_texts
+
+    # 4. Shift sfx_events cleanly
+    new_sfxs: List[Dict[str, Any]] = []
+    for sx in tl.get("sfx_events") or []:
+        if not isinstance(sx, dict):
+            continue
+        old_t = int(round(float(sx.get("start_ms") if sx.get("start_ms") is not None else (sx.get("timeline_start_ms") or 0))))
+        mapped_t, dropped_t = _map_ms(old_t)
+        if dropped_t or mapped_t is None:
+            continue
+        sx["start_ms"] = int(mapped_t)
+        if "timeline_start_ms" in sx:
+            sx["timeline_start_ms"] = int(mapped_t)
+        new_sfxs.append(sx)
+    tl["sfx_events"] = new_sfxs
+    return plan
+
+
 def apply_dead_weight_trim_to_plan(plan: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """
-    Apply Vietnamese dead-weight removal cleanly to a plan copy, preserving all locked scenes.
+    Apply Vietnamese dead-weight removal cleanly to a plan copy, preserving all locked scenes
+    and repacking timeline_start_ms across all tracks if any video segment is removed.
     """
     out = copy.deepcopy(plan or {})
     tl = out.setdefault("timeline", {})
@@ -254,7 +459,9 @@ def apply_dead_weight_trim_to_plan(plan: Dict[str, Any]) -> Tuple[Dict[str, Any]
     }
     vids = tl.get("video_segments") or []
     removed_segs = 0
+    old_snap: List[Dict[str, Any]] = []
     if drop_vid_indices:
+        old_snap = _snapshot_aroll_timeline(out)
         new_vids = []
         for idx, seg in enumerate(vids):
             if idx in drop_vid_indices and not seg.get("locked"):
@@ -278,6 +485,13 @@ def apply_dead_weight_trim_to_plan(plan: Dict[str, Any]) -> Tuple[Dict[str, Any]
             ts["text"] = cl
         new_texts.append(ts)
     tl["text_segments"] = new_texts
+
+    if removed_segs > 0 and old_snap:
+        _repack_timeline_from_snapshot(out, old_snap)
+    else:
+        for seg in tl.get("video_segments") or []:
+            if isinstance(seg, dict):
+                seg.pop("_repack_id", None)
 
     report["removed_segments"] = removed_segs
     report["cleaned_captions"] = cleaned_texts
@@ -634,12 +848,12 @@ def auto_fix_timeline_qc(plan: Dict[str, Any], source_dir: str = "") -> Tuple[Di
     One-click Auto-Fix:
     1. Apply Vietnamese dead-weight trim (fillers, stutters, repeat-takes)
     2. Remove micro-flicker cuts < 0.35s (respecting locked scenes)
-    3. Pad clipped-word edges by +65ms breath margin
+    3. Pad clipped-word edges by +65ms breath margin (post-micro-cut indices!)
     4. Trim leading Hook dead-air by 0.35s when detected
-    5. Auto-enrich Karaoke keywords
+    5. Repack timeline_start_ms across A-roll, B-roll, text_segments, and sfx_events
+    6. Auto-enrich Karaoke keywords
     """
     fixed, dw_rep = apply_dead_weight_trim_to_plan(plan)
-    pre_qc = run_timeline_auto_qc(fixed, source_dir=source_dir)
     tl = fixed.setdefault("timeline", {})
     vids = tl.get("video_segments") or []
     fixes_applied: List[str] = []
@@ -649,7 +863,11 @@ def auto_fix_timeline_qc(plan: Dict[str, Any], source_dir: str = "") -> Tuple[Di
             f"Lọc mỡ thừa: -{dw_rep.get('removed_segments', 0)} cảnh đúp/đệm, sửa {dw_rep.get('cleaned_captions', 0)} câu phụ đề"
         )
 
-    # Remove flicker micro-cuts (<0.35s) unless locked
+    # Snapshot original A-roll spans BEFORE micro-cut drop, edge pad, or hook trim
+    old_snap = _snapshot_aroll_timeline(fixed)
+    timing_changed = False
+
+    # Remove flicker micro-cuts (<0.35s) BEFORE running pre_qc so clipped-word seg_index stays accurate
     clean_vids = []
     dropped_micro = 0
     for seg in vids:
@@ -663,7 +881,11 @@ def auto_fix_timeline_qc(plan: Dict[str, Any], source_dir: str = "") -> Tuple[Di
     if dropped_micro:
         tl["video_segments"] = clean_vids
         vids = clean_vids
+        timing_changed = True
         fixes_applied.append(f"Xóa {dropped_micro} đoạn giật <0.35s")
+
+    # Run pre_qc AFTER micro-cut drop so hit["seg_index"] matches current arolls exactly
+    pre_qc = run_timeline_auto_qc(fixed, source_dir=source_dir)
 
     # Apply breath padding for clipped words & hook dead air
     arolls = [s for s in vids if isinstance(s, dict) and str(s.get("track") or "a_roll") == "a_roll"]
@@ -682,6 +904,7 @@ def auto_fix_timeline_qc(plan: Dict[str, Any], source_dir: str = "") -> Tuple[Di
                         elif "source_start" in seg:
                             seg["source_start"] = max(0.0, round(float(seg["source_start"]) - 0.065, 3))
                         padded += 1
+                        timing_changed = True
                     elif hit.get("edge") == "end":
                         if "out_ms" in seg:
                             seg["out_ms"] = int(seg["out_ms"]) + 65
@@ -690,18 +913,29 @@ def auto_fix_timeline_qc(plan: Dict[str, Any], source_dir: str = "") -> Tuple[Di
                         elif "source_end" in seg:
                             seg["source_end"] = round(float(seg["source_end"]) + 0.065, 3)
                         padded += 1
+                        timing_changed = True
         if chk.get("id") == "hook-dead-air" and chk.get("status") == "warn" and arolls and not arolls[0].get("locked"):
             h = arolls[0]
-            if "in_ms" in h:
-                h["in_ms"] = int(h["in_ms"]) + 350
-            elif "source_start_ms" in h:
-                h["source_start_ms"] = int(h["source_start_ms"]) + 350
-            elif "source_start" in h:
-                h["source_start"] = round(float(h["source_start"]) + 0.35, 3)
-            fixes_applied.append("Cắt 0.35s khoảng lặng đầu Hook")
+            _, _, h_dur = _seg_times(h)
+            if h_dur >= 0.85:
+                if "in_ms" in h:
+                    h["in_ms"] = int(h["in_ms"]) + 350
+                elif "source_start_ms" in h:
+                    h["source_start_ms"] = int(h["source_start_ms"]) + 350
+                elif "source_start" in h:
+                    h["source_start"] = round(float(h["source_start"]) + 0.35, 3)
+                timing_changed = True
+                fixes_applied.append("Cắt 0.35s khoảng lặng đầu Hook")
 
     if padded:
         fixes_applied.append(f"Nới đệm hơi +65ms chống cụt chữ ({padded} mép cắt)")
+
+    if timing_changed and old_snap:
+        _repack_timeline_from_snapshot(fixed, old_snap)
+    else:
+        for seg in tl.get("video_segments") or []:
+            if isinstance(seg, dict):
+                seg.pop("_repack_id", None)
 
     # Enrich keywords cleanly
     fixed, kw_count = enrich_karaoke_keywords_and_key_layout(fixed, enable_keyword_hl=True, enable_key_layout=False)
