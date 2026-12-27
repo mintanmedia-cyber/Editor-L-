@@ -136,19 +136,33 @@ class LocalMediaPreviewServer:
                         t_sec = max(0.0, float((qs.get("t") or ["0.4"])[0]))
                     except Exception:
                         t_sec = 0.4
-                    w_px = 240 if parsed.path == "/thumb" else min(960, max(240, int((qs.get("w") or ["720"])[0])))
-                    jpg = parent.extract_frame_jpeg(target, t_sec, w_px)
-                    if not jpg:
+                    if parsed.path == "/thumb":
+                        w_px = 240
+                    else:
+                        try:
+                            w_px = min(1920, max(120, int((qs.get("w") or ["720"])[0])))
+                        except Exception:
+                            w_px = 720
+                    img_bytes = parent.extract_frame_jpeg(target, t_sec, w_px)
+                    if not img_bytes:
                         self.send_error(500, "Frame extraction failed")
                         return
+                    if img_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+                        img_mime = "image/png"
+                    elif img_bytes[:4] == b"RIFF" and img_bytes[8:12] == b"WEBP":
+                        img_mime = "image/webp"
+                    elif img_bytes.startswith(b"GIF8"):
+                        img_mime = "image/gif"
+                    else:
+                        img_mime = "image/jpeg"
                     self.send_response(200)
                     self._send_cors()
-                    self.send_header("Content-Type", "image/jpeg")
-                    self.send_header("Content-Length", str(len(jpg)))
+                    self.send_header("Content-Type", img_mime)
+                    self.send_header("Content-Length", str(len(img_bytes)))
                     self.end_headers()
                     if not head_only:
                         try:
-                            self.wfile.write(jpg)
+                            self.wfile.write(img_bytes)
                         except (BrokenPipeError, ConnectionResetError):
                             pass
                     return

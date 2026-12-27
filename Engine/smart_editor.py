@@ -491,6 +491,7 @@ def _build_broll_catalog(
             "windows": windows,
             "asmr_peaks_ms": c.get("asmr_peaks_ms") or [],
             "times_used": 0,
+            "used_ranges": [],
         })
 
     return pool, rejected
@@ -500,9 +501,11 @@ def _match_best_broll(
     speech_text: str,
     pool: List[Dict[str, Any]],
     last_used_fn: str = "",
+    require_semantic: bool = False,
 ) -> Tuple[Optional[Dict[str, Any]], float, List[str]]:
     """
     Score every B-roll candidate semantically against spoken text + visual quality + freshness.
+    When require_semantic=True, skips zero-relevance non-pinned clips so unrelated B-roll is never forced.
     Returns (best_item, score, matched_keywords).
     """
     if not pool:
@@ -522,6 +525,8 @@ def _match_best_broll(
 
         direct_hits = sorted(sp_content & item["content_tokens"])
         concept_hits = sorted(sp_concepts & item["concepts"])
+        if require_semantic and not direct_hits and not concept_hits and not item.get("pinned"):
+            continue
 
         sem_score = min(45.0, len(direct_hits) * 20.0 + len(concept_hits) * 14.0)
         qual_score = (item["quality"] / 100.0) * 26.0
@@ -538,18 +543,49 @@ def _match_best_broll(
     return best_item, round(best_score, 1), best_hits
 
 
-def _pick_window_for_broll(item: Dict[str, Any], target_dur_ms: int) -> Tuple[int, int]:
-    """Pick clean window, rotating to alternate clean window if clip was already used once."""
-    wins = item["windows"]
-    w0, w1, _ = wins[min(item["times_used"], len(wins) - 1)]
-    avail = max(600, w1 - w0)
-    if avail <= target_dur_ms:
-        return w0, w1
-    # If reusing same single window, step into second half so we don't repeat exact same frames
-    if item["times_used"] > 0 and avail >= target_dur_ms * 2:
-        start = w0 + min(avail - target_dur_ms, target_dur_ms + 300)
-        return int(start), int(start + target_dur_ms)
-    return int(w0), int(w0 + target_dur_ms)
+def _pick_window_for_broll(
+    item: Dict[str, Any],
+    target_dur_ms: int,
+    min_fresh_ms: int = 1200,
+    allow_overlap: bool = False,
+) -> Optional[Tuple[int, int]]:
+    """
+    Pick a clean window from item['windows'] that does not replay frames already used in item['used_ranges'].
+    Returns (in_ms, out_ms) or None if no non-overlapping sub-window >= min_fresh_ms remains.
+    """
+    wins = item.get("windows") or []
+    used = list(item.get("used_ranges") or [])
+    if not wins:
+        return None
+
+    for w0, w1, _ in wins:
+        if w1 <= w0:
+            continue
+        # Subtract already-used intervals from [w0, w1]
+        free_spans: List[Tuple[int, int]] = [(int(w0), int(w1))]
+        for u0, u1 in used:
+            nxt_free: List[Tuple[int, int]] = []
+            for f0, f1 in free_spans:
+                if u1 <= f0 or u0 >= f1:
+                    nxt_free.append((f0, f1))
+                else:
+                    if u0 > f0:
+                        nxt_free.append((f0, u0))
+                    if u1 < f1:
+                        nxt_free.append((u1, f1))
+            free_spans = nxt_free
+        # Pick longest free sub-span >= min_fresh_ms
+        best_span = max(free_spans, key=lambda sp: sp[1] - sp[0]) if free_spans else None
+        if best_span and (best_span[1] - best_span[0]) >= min_fresh_ms:
+            s0, s1 = best_span
+            dur = min(target_dur_ms, s1 - s0)
+            return int(s0), int(s0 + dur)
+
+    if allow_overlap:
+        w0, w1, _ = wins[0]
+        dur = min(target_dur_ms, max(600, w1 - w0))
+        return int(w0), int(w0 + dur)
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -796,7 +832,10 @@ def _build_visual_montage_plan(
         else:
             target = prof["target_broll_ms"]
 
-        in_ms, out_ms = _pick_window_for_broll(item, target)
+        picked_win = _pick_window_for_broll(item, target, allow_overlap=True)
+        if not picked_win:
+            continue
+        in_ms, out_ms = picked_win
         dur_ms = max(900, out_ms - in_ms)
         trans = prof["chapter_trans"] if (idx == 1 and story_items[0][1] == "hook") else None
 
@@ -833,6 +872,7 @@ def _build_visual_montage_plan(
             last_sfx_ms = cursor_ms
 
         item["times_used"] += 1
+        item.setdefault("used_ranges", []).append((in_ms, out_ms))
         cursor_ms += dur_ms
 
     resolved_pack = prof["theme_default"] if theme_pack_id in ("auto", "", None) else theme_pack_id
@@ -1008,6 +1048,7 @@ def build_smart_plan(
         sent["story_role"] = _classify_story_role(sent["clean_text"], idx, total_s, sent["is_live_demo"])
 
     # Step 4: Cold-Open Hook (ONLY for Review / Am thuc; Vlog stays strictly chronological!)
+    _VI_CLAUSE_BREAKERS = {"va", "nhung", "ma", "vi", "de", "khi", "nen", "roi", "hay", "hoac", "lai", "khien"}
     if prof["allow_cold_open"] and len(kept_sents) >= 3:
         first_score = kept_sents[0]["hook_score"]
         best_mid_idx = -1
@@ -1025,29 +1066,78 @@ def build_smart_plan(
             and ((first_score < 35 and best_mid_score >= 48) or (first_score < 60 and best_mid_score >= 70 and best_mid_score >= first_score + 15))
         )
         if should_cold_open:
+            est_total_ms = sum(max(400, int(s["out_ms"]) - int(s["in_ms"])) for s in kept_sents)
+            is_short_video = est_total_ms < 35_000
             src_s = copy.deepcopy(kept_sents[best_mid_idx])
-            # Cap cold-open teaser at <= 3.5s, snapped to word boundary
             co_in = src_s["in_ms"]
             co_out = src_s["out_ms"]
-            if co_out - co_in > 3500:
+            # Snap Cold-Open end to a natural clause/punctuation boundary within 1.8s..3.8s so it never cuts mid-clause
+            if co_out - co_in > 3800:
                 if src_s["words"]:
-                    fit_words = [w for w in src_s["words"] if w[0] >= co_in and w[1] <= co_in + 3380]
-                    if fit_words:
-                        co_out = min(src_s["clip_dur_ms"] or (co_in + 3500), fit_words[-1][1] + 100)
-                        src_s["clean_text"] = " ".join(w[2] for w in fit_words).strip()
-                    else:
-                        co_out = co_in + 3400
-                else:
-                    co_out = co_in + 3400
+                    in_win = [w for w in src_s["words"] if w[0] >= co_in and w[1] <= co_in + 3720]
+                    clause_idx = -1
+                    # 1) Prefer punctuation boundary (.,?!;:) or natural pause >= 180ms inside 1.8s..3.8s
+                    for wi, w in enumerate(in_win):
+                        rel_end = w[1] - co_in
+                        if rel_end < 1800:
+                            continue
+                        nxt_gap = (in_win[wi + 1][0] - w[1]) if (wi + 1 < len(in_win)) else 0
+                        if w[2].endswith((",", ".", "?", "!", ";", ":")) or nxt_gap >= 180:
+                            clause_idx = wi
+                    # 2) If no punctuation/pause, break right before a Vietnamese clause conjunction inside 1.8s..3.6s
+                    if clause_idx == -1:
+                        for wi in range(len(in_win) - 1, 0, -1):
+                            rel_end = in_win[wi - 1][1] - co_in
+                            if 1800 <= rel_end <= 3600 and _strip_accents(in_win[wi][2]).lower().strip(".,?!;:") in _VI_CLAUSE_BREAKERS:
+                                clause_idx = wi - 1
+                                break
+                    if clause_idx >= 0:
+                        picked = in_win[: clause_idx + 1]
+                        co_out = min(src_s["clip_dur_ms"] or (co_in + 3800), picked[-1][1] + 90)
+                        src_s["clean_text"] = " ".join(w[2] for w in picked).strip()
+                        src_s["words"] = picked
+                    elif co_out - co_in <= 4500:
+                        # Keep complete sentence intact (<=4.5s) rather than chopping mid-clause!
+                        pass
+                    elif in_win:
+                        co_out = min(src_s["clip_dur_ms"] or (co_in + 3800), in_win[-1][1] + 90)
+                        src_s["clean_text"] = " ".join(w[2] for w in in_win).strip()
+                        src_s["words"] = in_win
+                elif co_out - co_in > 4500:
+                    co_out = co_in + 3600
+
             src_s["in_ms"] = co_in
             src_s["out_ms"] = co_out
             src_s["story_role"] = "hook"
             src_s["cold_open"] = True
-            src_s["reason_tags"] = [f"Cold-open Hook ({best_mid_score}đ) kéo lên đầu <=3.5s giữ chân người xem"]
+            if is_short_video:
+                # On short videos (<35s), MOVE the hook instead of repeating it verbatim seconds later
+                kept_sents.pop(best_mid_idx)
+                src_s["reason_tags"] = [f"Cold-open Hook ({best_mid_score}đ) đưa lên mở đầu trọn câu (không lặp lại)"]
+            else:
+                src_s["reason_tags"] = [f"Cold-open Hook ({best_mid_score}đ) kéo lên đầu theo ranh giới mệnh đề"]
             kept_sents[0]["story_role"] = "context"
             kept_sents.insert(0, src_s)
 
-    # Step 5: Merge tiny gaps <=250ms within the same clip, same story section & same live-demo flag
+    # Step 5: Resolve breath-padding source overlaps & merge tiny gaps <=250ms within same clip/section
+    for k in range(1, len(kept_sents)):
+        prev_s = kept_sents[k - 1]
+        cur_s = kept_sents[k]
+        if (
+            not prev_s.get("cold_open")
+            and not cur_s.get("cold_open")
+            and prev_s["file_path"] == cur_s["file_path"]
+            and cur_s["in_ms"] < prev_s["out_ms"]
+            and cur_s["out_ms"] > prev_s["in_ms"]
+        ):
+            # Split padded overlap cleanly at midpoint so neither syllable plays twice!
+            mid = (int(prev_s["out_ms"]) + int(cur_s["in_ms"])) // 2
+            min_prev_out = int(prev_s["in_ms"]) + 350
+            max_cur_in = int(cur_s["out_ms"]) - 350
+            split_pt = max(min_prev_out, min(max_cur_in, mid))
+            prev_s["out_ms"] = split_pt
+            cur_s["in_ms"] = split_pt
+
     merged_aroll: List[Dict[str, Any]] = []
     for sent in kept_sents:
         if (
@@ -1224,7 +1314,7 @@ def build_smart_plan(
 
     total_timeline_ms = cursor_ms
 
-    # Step 7: Semantic B-Roll Placement (protects Hook 2.5s, CTA 2.2s, and Live-Demo!)
+    # Step 7: Semantic B-Roll Placement (protects Hook 2.5s, CTA 2.2s, Live-Demo, no zero-relevance fallback & no duplicate frames!)
     broll_pool, broll_drops = _build_broll_catalog(clips, shot_log_map=shot_log_map, broll_selection=broll_selection)
     dropped_log.extend(broll_drops)
 
@@ -1260,12 +1350,28 @@ def build_smart_plan(
         if avail_span < prof["min_broll_ms"]:
             continue
 
-        matched_b, match_score, hit_words = _match_best_broll(meta["clean_text"], broll_pool, last_used_fn=last_broll_fn)
+        target_ov = min(avail_span, prof["max_broll_ms"], max(prof["min_broll_ms"], prof["target_broll_ms"]))
+        # Only consider B-roll clips that still have a fresh non-overlapping window >= 1100ms
+        fresh_pool = [
+            it for it in broll_pool
+            if _pick_window_for_broll(it, int(target_ov), min_fresh_ms=1100, allow_overlap=False) is not None
+        ]
+        if not fresh_pool:
+            continue
+
+        matched_b, match_score, hit_words = _match_best_broll(
+            meta["clean_text"],
+            fresh_pool,
+            last_used_fn=last_broll_fn,
+            require_semantic=True,
+        )
         if not matched_b:
             continue
 
-        target_ov = min(avail_span, prof["max_broll_ms"], max(prof["min_broll_ms"], prof["target_broll_ms"]))
-        b_in, b_out = _pick_window_for_broll(matched_b, int(target_ov))
+        picked_win = _pick_window_for_broll(matched_b, int(target_ov), min_fresh_ms=1100, allow_overlap=False)
+        if not picked_win:
+            continue
+        b_in, b_out = picked_win
         actual_dur = min(int(target_ov), max(0, b_out - b_in))
         if actual_dur < 1100:
             continue
@@ -1275,7 +1381,7 @@ def build_smart_plan(
         if abs(ov_start - tl_s) < 200 and sp_info["seg"].get("transition"):
             sp_info["seg"]["transition"] = None
 
-        hit_txt = f"khớp từ khóa '{', '.join(hit_words)}'" if hit_words else f"chất lượng cao Q={int(matched_b['quality'])}"
+        hit_txt = f"khớp từ khóa '{', '.join(hit_words)}'" if hit_words else f"ghim ưu tiên Q={int(matched_b['quality'])}"
         b_reason = f"B-roll {hit_txt} (điểm {match_score}, đoạn mượt {b_in/1000:.1f}-{b_out/1000:.1f}s)"
 
         bseg = {
@@ -1321,6 +1427,7 @@ def build_smart_plan(
             last_sfx_ms = ov_start
 
         matched_b["times_used"] += 1
+        matched_b.setdefault("used_ranges", []).append((b_in, b_out))
         last_broll_end_ms = ov_start + actual_dur
         last_broll_fn = matched_b["fn_l"]
 
@@ -1381,10 +1488,11 @@ def refine_director_plan(
 
     # 1. Dead-weight filler + repeat-take cleanup
     plan, dw_rep = apply_dead_weight_trim_to_plan(plan)
-    if dw_rep.get("dropped_repeat_takes"):
-        notes.append(f"loại {dw_rep['dropped_repeat_takes']} take lặp")
-    if dw_rep.get("cleaned_fillers"):
-        notes.append(f"lọc {dw_rep['cleaned_fillers']} từ đệm")
+    if dw_rep.get("removed_segments"):
+        notes.append(f"loại {dw_rep['removed_segments']} take lặp/đoạn đệm")
+        dropped_log.append({"clip": "Timeline", "text": "", "reason": f"Loại {dw_rep['removed_segments']} take lặp / đoạn đệm"})
+    if dw_rep.get("cleaned_captions"):
+        notes.append(f"lọc {dw_rep['cleaned_captions']} câu từ đệm")
 
     # Build lookup tables from analysis_data
     clips = list((analysis_data or {}).get("clips") or [])
@@ -1573,9 +1681,10 @@ def refine_director_plan(
     )
     plan, qc_rep = auto_fix_timeline_qc(plan, source_dir=source_dir)
 
-    # Build cuts log for receipt
+    # Build cuts log for receipt from the updated post-QC plan timeline
+    tl_final = plan.get("timeline") or {}
     cuts_log: List[Dict[str, Any]] = []
-    for idx, seg in enumerate(tl.get("video_segments") or [], start=1):
+    for idx, seg in enumerate(tl_final.get("video_segments") or [], start=1):
         d_ms = max(0, int(seg.get("out_ms") or 0) - int(seg.get("in_ms") or 0))
         cuts_log.append({
             "index": idx,

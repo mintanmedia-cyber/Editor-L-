@@ -30,7 +30,7 @@ import traceback
 from typing import Any, Dict, List, Optional
 import webbrowser
 
-APP_VERSION = "3.5.0-fcp"
+APP_VERSION = "3.6.0-fcp"
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 
@@ -2052,9 +2052,10 @@ LOCAL AI CONTEXT DATA:
                     ]
                     if brief.strip():
                         cmd.extend(["--brief", brief.strip()])
-                    cmd.append("--skip-local-vlm")
-                    export_env["EDITORLO_SKIP_LOCAL_VLM"] = "1"
-                    export_env["EDITORLO_FAST_SCAN"] = "1"
+                    if self.fast_scan:
+                        cmd.append("--skip-local-vlm")
+                    export_env["EDITORLO_SKIP_LOCAL_VLM"] = "1" if self.fast_scan else "0"
+                    export_env["EDITORLO_FAST_SCAN"] = "1" if self.fast_scan else "0"
                     rc = self._run_subprocess_streaming(cmd, export_env, parse_pipeline=True)
                     if self._cancel_requested:
                         self.current_phase = "Đã dừng theo yêu cầu"
@@ -2733,12 +2734,13 @@ LOCAL AI CONTEXT DATA:
                             "--out", str(out_json),
                             "--luts-dir", str(get_luts_dir()),
                             "--lang", "auto",
-                            "--skip-local-vlm",
                         ]
+                        if self.fast_scan:
+                            cmd.append("--skip-local-vlm")
                         if brief:
                             cmd.extend(["--brief", brief])
-                        export_env["EDITORLO_SKIP_LOCAL_VLM"] = "1"
-                        export_env["EDITORLO_FAST_SCAN"] = "1"
+                        export_env["EDITORLO_SKIP_LOCAL_VLM"] = "1" if self.fast_scan else "0"
+                        export_env["EDITORLO_FAST_SCAN"] = "1" if self.fast_scan else "0"
                         rc = self._run_subprocess_streaming(cmd, export_env, parse_pipeline=True)
                         if self._cancel_requested:
                             self.agent_status = "READY"

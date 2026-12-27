@@ -1,8 +1,8 @@
 {
-  "version": "3.5.0-fcp",
+  "version": "3.6.0-fcp",
   "edition": "finalcut_macos",
-  "released": "2026-12-26",
+  "released": "2026-12-27",
   "channel": "stable",
-  "notes": "Editor Lo FCP v3.5.0: Man hinh Xem truoc Video truc tiep ngay trong Studio (phat thu clip goc khi chon thu muc, xem live Timeline co A-Roll/B-Roll + phu de + playhead + bam tung canh de tua, chuyen xem nhanh MP4 da xuat, ho tro FFmpeg frame fallback cho HEVC/ProRes/MXF), xoa bo o JSON trong du thua, sua cat mat nut Xuat va cot phai o man hinh nho, va mo khoa 1-Click Tu dong Dung cuc bo khong can API Key.",
-  "released_at": "2026-12-26"
+  "notes": "Editor Lo FCP v3.6.0: Xuat MP4 ho tro ghep B-Roll phu + zoom 1.08x + tron nhac nen BGM, sua chong am padding va nhap nhay phu de Karaoke, toi uu Cold-Open theo dau cau va dong bo timeline sau Auto-QC/Storyboard, nang cap khong gian Studio va Preview Monitor.",
+  "released_at": "2026-12-27"
 }
