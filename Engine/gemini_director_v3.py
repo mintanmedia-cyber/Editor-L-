@@ -582,15 +582,24 @@ def build_and_upload_video_proxy(
 # ---------------------------------------------------------------------------
 # 4. VISUAL JUDGE V2 PROMPT ENHANCER & DETERMINISTIC EDITORIAL QC GATE
 # ---------------------------------------------------------------------------
+VIRAL_VI_FORMULA_BLOCK = """
+=== CÔNG THỨC NHỊP DỰNG VIDEO NGẮN TIẾNG VIỆT (TỪ PHÂN TÍCH VIDEO TRIỆU VIEW) ===
+1. HOOK MỞ ĐẦU (0-3s, 6-14 từ): Vào thẳng câu hỏi / nghịch lý / tình huống lạ. TUYỆT ĐỐI KHÔNG giữ lời chào ("Xin chào mọi người...").
+2. NHỊP CÂU CHUYỆN (4-5 nhịp, mỗi nhịp 10-15s): Đổi hình/góc máy hoặc chèn B-Roll mỗi 2.0-3.5s (dọc 9:16) hoặc 3-7s (ngang 16:9).
+3. ĐIỂM LẬT / TWIST (65-85% thời lượng): Đánh dấu `story_role: "twist"` và `bgm_dropout: true` khi câu thoại có bước ngoặt ("hóa ra", "thật ra", "vốn dĩ", "chứng tỏ", "bất ngờ") + gắn SFX nhấn `impact`/`ding`.
+4. KẾT ĐÓNG VÒNG (1-2 câu cuối): Nối lại ý Hook mở đầu hoặc hỏi người xem kéo bình luận, không tóm tắt dài dòng.
+"""
+
+
 def enhance_judge_prompt_with_shot_log(base_judge_prompt: str, shot_log_block: str) -> str:
-    if not shot_log_block or not shot_log_block.strip():
-        return base_judge_prompt
-    return (
-        f"{shot_log_block}\n"
-        "HÃY ĐỐI CHIẾU bản nháp JSON với Sổ cảnh quay Pass 1 ở trên và ảnh Contact Sheet đính kèm "
-        "để chắc chắn mọi đoạn B-Roll khớp 100% nội dung lời thoại, không lặp góc và không che mặt ở Hook!\n\n"
-        f"{base_judge_prompt}"
-    )
+    prefix = f"{VIRAL_VI_FORMULA_BLOCK}\n"
+    if shot_log_block and shot_log_block.strip():
+        prefix += (
+            f"{shot_log_block}\n"
+            "HÃY ĐỐI CHIẾU bản nháp JSON với Sổ cảnh quay Pass 1 ở trên và ảnh Contact Sheet đính kèm "
+            "để chắc chắn mọi đoạn B-Roll khớp 100% nội dung lời thoại, không lặp góc và không che mặt ở Hook!\n\n"
+        )
+    return f"{prefix}{base_judge_prompt}"
 
 
 def apply_deterministic_qc_gate(

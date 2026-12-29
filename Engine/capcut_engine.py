@@ -159,6 +159,115 @@ def _probe_video_specs(file_path: str, cache: Dict[str, Tuple[int, int, int]]) -
     return specs
 
 
+def read_capcut_json_safe(json_path: Path) -> Dict[str, Any]:
+    """Read a CapCut draft JSON safely, catching encrypted JianYing/CapCut builds cleanly."""
+    raw = json_path.read_bytes()
+    if not raw.lstrip().startswith(b"{"):
+        raise ValueError(
+            f"File {json_path.name} bị mã hóa (CapCut/JianYing bản nội địa mã hóa dự án). "
+            "Hãy dùng CapCut bản Quốc tế hoặc xuất MP4 trực tiếp trong Editor Lỏ."
+        )
+    return json.loads(raw.decode("utf-8"))
+
+
+def get_bundled_bevietnam_font() -> Optional[Path]:
+    """Return bundled SIL OFL BeVietnamPro-Bold.ttf (full Vietnamese diacritics)."""
+    cands = [
+        Path(__file__).resolve().parent.parent / "Assets" / "Fonts" / "BeVietnamPro-Bold.ttf",
+        Path.home() / "Documents" / "CAedit_Data" / "Fonts" / "BeVietnamPro-Bold.ttf",
+    ]
+    for p in cands:
+        if p.is_file():
+            return p
+    return None
+
+
+def balance_vi_caption_lines(text: str, max_chars: int = 26) -> str:
+    """Wrap Vietnamese caption into max 2 balanced lines without a 1-word orphan on line 2."""
+    clean = " ".join(str(text or "").strip().split())
+    if not clean or "\n" in text or len(clean) <= max_chars:
+        return text
+    words = clean.split(" ")
+    if len(words) <= 3:
+        return clean
+    best_i = -1
+    best_diff = 10_000
+    for i in range(1, len(words) - 1):
+        if len(words) - i < 2:
+            continue
+        diff = abs(len(" ".join(words[:i])) - len(" ".join(words[i:])))
+        if diff < best_diff:
+            best_diff = diff
+            best_i = i
+    if best_i > 0:
+        return " ".join(words[:best_i]) + "\n" + " ".join(words[best_i:])
+    return clean
+
+
+def validate_capcut_draft(draft_info: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Pre-write CapCut Draft Integrity Validator (Editor Lo v3.7):
+      - Verifies zero duplicate material IDs
+      - Verifies every segment's material_id & extra_material_refs exist
+      - Auto-snaps/clamps keyframes strictly inside [0, duration)
+      - Verifies zero A-roll track overlaps and valid positive durations
+    Returns {"ok": bool, "warnings": List[str], "errors": List[str], "fixed_keyframes": int}.
+    """
+    warnings: List[str] = []
+    errors: List[str] = []
+    fixed_kf = 0
+
+    mat_ids = set()
+    mats = draft_info.get("materials") or {}
+    for bucket_name, bucket in mats.items():
+        if not isinstance(bucket, list):
+            continue
+        for item in bucket:
+            if isinstance(item, dict) and item.get("id"):
+                mid = str(item["id"])
+                if mid in mat_ids:
+                    errors.append(f"duplicate_material_id:{bucket_name}:{mid}")
+                mat_ids.add(mid)
+
+    total_dur = int(draft_info.get("duration") or 0)
+    tracks = draft_info.get("tracks") or []
+    for ti, tr in enumerate(tracks):
+        ttype = str(tr.get("type") or "")
+        prev_end = -1
+        for si, seg in enumerate(tr.get("segments") or []):
+            mid = str(seg.get("material_id") or "")
+            if mid and mid not in mat_ids:
+                errors.append(f"missing_material_ref:track{ti}:seg{si}:{mid}")
+            for ref in seg.get("extra_material_refs") or []:
+                if ref and str(ref) not in mat_ids:
+                    warnings.append(f"missing_extra_ref:track{ti}:seg{si}:{ref}")
+            trng = seg.get("target_timerange") or {}
+            st = int(trng.get("start") or 0)
+            du = int(trng.get("duration") or 0)
+            if du <= 0:
+                errors.append(f"non_positive_duration:track{ti}:seg{si}:{du}")
+            if ttype == "video" and ti == 0 and st < prev_end - 2000:
+                errors.append(f"aroll_overlap:seg{si}:start={st}<prev_end={prev_end}")
+            prev_end = max(prev_end, st + du)
+            if total_dur > 0 and st + du > total_dur + 50_000:
+                warnings.append(f"segment_past_end:track{ti}:seg{si}")
+            # Clamp any keyframe time_offset strictly into [0, max(0, du - 1)]
+            for kf_grp in seg.get("common_keyframes") or []:
+                for pt in kf_grp.get("keyframe_list") or []:
+                    toff = int(pt.get("time_offset") or 0)
+                    max_off = max(0, du - 1)
+                    if toff < 0 or toff > max_off:
+                        pt["time_offset"] = max(0, min(max_off, toff))
+                        fixed_kf += 1
+
+    return {
+        "ok": len(errors) == 0,
+        "warnings": warnings,
+        "errors": errors,
+        "fixed_keyframes": fixed_kf,
+    }
+
+
 def build_capcut_project(
     plan: Dict[str, Any],
     sample_dir: Path,
@@ -172,8 +281,8 @@ def build_capcut_project(
     if not sample_info_path.exists() or not sample_meta_path.exists():
         raise FileNotFoundError(f"CapCut Sample_Draft templates missing in {sample_dir}")
 
-    sample_info = json.loads(sample_info_path.read_text(encoding="utf-8"))
-    sample_meta = json.loads(sample_meta_path.read_text(encoding="utf-8"))
+    sample_info = read_capcut_json_safe(sample_info_path)
+    sample_meta = read_capcut_json_safe(sample_meta_path)
 
     # Extract reusable object prototypes from the real CapCut draft
     proto_video = copy.deepcopy(sample_info["materials"]["videos"][0])
@@ -1181,8 +1290,13 @@ def build_capcut_project(
                 log("DELOG", f"Added 2-layer DeLog Adjust (Empty Grade + LUT) for A-Roll ({slog3_aroll_spans_count} span(s)).")
 
     if broll_track["segments"]:
+        _cc_layout_mode = str(plan.get("layout_mode") or os.environ.get("EDITORLO_LAYOUT_MODE") or "fullscreen").strip().lower()
         for seg in broll_track["segments"]:
             seg["track_render_index"] = next_track_render_idx
+            if _cc_layout_mode == "split_916" and is_portrait_project:
+                seg.setdefault("clip", {})
+                seg["clip"]["scale"] = {"x": 0.65, "y": 0.65}
+                seg["clip"]["transform"] = {"x": 0.0, "y": 0.48}
         draft_info["tracks"].append(broll_track)
         next_track_render_idx += 1
 
@@ -1879,6 +1993,11 @@ def build_capcut_project(
                 if l_font.get("cache_verified") and l_font.get("path"):
                     resolved_font_path = str(l_font["path"])
                 has_bg_pill = bool((learned_arch.get("background") or {}).get("enabled"))
+            if not resolved_font_path or not Path(str(resolved_font_path)).is_file():
+                _bvp = get_bundled_bevietnam_font()
+                if _bvp is not None:
+                    resolved_font_path = str(_bvp)
+            txt_str = balance_vi_caption_lines(txt_str, max_chars=24 if is_portrait_project else 38)
             txt_str, font_size, did_wrap = measure_and_wrap_text(
                 txt_str,
                 font_path=resolved_font_path,
@@ -1902,8 +2021,10 @@ def build_capcut_project(
             tmat["add_type"] = 0
             tmat["group_id"] = ""
             tmat["font_size"] = font_size
-            tmat["line_max_width"] = 0.88
-            tmat["line_spacing"] = 0.04
+            # Honor 9:16 TikTok/Reels safe area (6% left + 11% right => 0.80 max width)
+            tmat["line_max_width"] = 0.80 if is_portrait_project else 0.88
+            # Vietnamese diacritics need 0.14 line_spacing so stacked marks never collide
+            tmat["line_spacing"] = 0.14
             tmat["letter_spacing"] = 0.0
             tmat["alignment"] = 1
 
@@ -2714,38 +2835,51 @@ def build_capcut_project(
                 }
                 draft_info["materials"].setdefault("audio_fades", []).append(bgm_fade)
                 extra_refs.append(bgm_fade["id"])
+                kf_map: Dict[int, float] = {}
                 if asmr_windows_us:
-                    # Smooth volume ducking during golden ASMR moments
-                    kf_pts = []
                     duck_v = round(max(0.10, vol * 0.45), 3)
                     for aw0, aw1 in sorted(asmr_windows_us):
                         t_rel0 = max(0, aw0 - start_us)
                         t_rel1 = min(dur_us, aw1 - start_us)
                         if t_rel1 <= t_rel0 + 200_000:
                             continue
-                        for t_off, v_val in (
-                            (max(0, t_rel0 - 150_000), vol),
-                            (t_rel0, duck_v),
-                            (t_rel1, duck_v),
-                            (min(dur_us, t_rel1 + 200_000), vol),
-                        ):
-                            kf_pts.append({
-                                "id": _new_uuid(),
-                                "curveType": "Line",
-                                "time_offset": int(t_off),
-                                "left_control": {"x": 0.0, "y": 0.0},
-                                "right_control": {"x": 0.0, "y": 0.0},
-                                "values": [float(v_val)],
-                                "string_value": "",
-                                "graphID": "",
-                            })
-                    if kf_pts:
-                        aseg["common_keyframes"] = [{
-                            "id": _new_uuid(),
-                            "material_id": "",
-                            "property_type": "KFTypeVolume",
-                            "keyframe_list": kf_pts,
-                        }]
+                        kf_map[max(0, t_rel0 - 150_000)] = vol
+                        kf_map[t_rel0] = duck_v
+                        kf_map[t_rel1] = duck_v
+                        kf_map[min(dur_us - 1, t_rel1 + 200_000)] = vol
+                # Comic BGM dropout on twist/reveal beats
+                for vseg_tw in video_segments:
+                    if vseg_tw.get("bgm_dropout") or str(vseg_tw.get("story_role") or "").lower() == "twist":
+                        tw_s = max(0, int(vseg_tw.get("timeline_start_ms", 0)) * 1000 - start_us)
+                        if 100_000 < tw_s < dur_us - 600_000:
+                            kf_map[max(0, tw_s - 60_000)] = vol
+                            kf_map[tw_s] = 0.02
+                            kf_map[min(dur_us - 1, tw_s + 420_000)] = 0.02
+                            kf_map[min(dur_us - 1, tw_s + 650_000)] = vol
+                # Subtle +4 dB outro lift on final 2.4s if timeline >= 6s
+                if dur_us >= 6_000_000:
+                    lift_t = max(0, dur_us - 2_400_000)
+                    lift_v = round(min(1.0, vol * 1.58), 3)
+                    kf_map[max(0, lift_t - 350_000)] = vol
+                    kf_map[lift_t] = lift_v
+                    kf_map[max(0, dur_us - 33_333)] = lift_v
+                if kf_map:
+                    kf_pts = [{
+                        "id": _new_uuid(),
+                        "curveType": "Line",
+                        "time_offset": int(max(0, min(max(0, dur_us - 1), t_off))),
+                        "left_control": {"x": 0.0, "y": 0.0},
+                        "right_control": {"x": 0.0, "y": 0.0},
+                        "values": [float(v_val)],
+                        "string_value": "",
+                        "graphID": "",
+                    } for t_off, v_val in sorted(kf_map.items())]
+                    aseg["common_keyframes"] = [{
+                        "id": _new_uuid(),
+                        "material_id": "",
+                        "property_type": "KFTypeVolume",
+                        "keyframe_list": kf_pts,
+                    }]
             aseg["extra_material_refs"] = extra_refs
             aseg["track_render_index"] = 3
             _place_audio_segment(aseg)
@@ -2831,6 +2965,17 @@ def build_capcut_project(
                 "type": "effect",
             })
             log("VideoFX", f"Applied {len(vfx_track_segs)} learned CapCut Video Effect(s) from Asset Library.")
+
+    # Pre-write CapCut Draft Integrity Validator (v3.7)
+    val_rep = validate_capcut_draft(draft_info)
+    if val_rep.get("fixed_keyframes"):
+        log("VALIDATOR", f"Auto-clamped {val_rep['fixed_keyframes']} out-of-range keyframe(s).")
+    if not val_rep.get("ok"):
+        log("VALIDATOR", f"Draft warnings/errors: {val_rep.get('errors')[:5]}")
+    elif val_rep.get("warnings"):
+        log("VALIDATOR", f"Draft check OK with {len(val_rep['warnings'])} warning(s).")
+    else:
+        log("VALIDATOR", "CapCut draft integrity validated 100% (0 errors, 0 warnings).")
 
     # Write main CapCut JSON files (both draft_info.json for macOS/v5+ and draft_content.json for CapCut Windows!)
     info_json_str = json.dumps(draft_info, ensure_ascii=False)

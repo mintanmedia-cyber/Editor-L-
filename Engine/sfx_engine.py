@@ -47,59 +47,111 @@ SAMPLE_RATE = 44100
 AUDIO_EXTS = {".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".aiff", ".aif", ".wma"}
 
 MOTION_PATTERNS: Dict[str, str] = {
-    "typing": "typing|keyboard|typewriter|ban phim|go chu",
-    "word": "click|tap|tick|key|pop|snap|go nhe|cham chu|tach|nhan chu|cutlin|ui_hint|ding|blip",
-    "shine": "sparkle|shine|glitter|shimmer|lap lanh|anh kim|magic",
-    "mechanical": "shutter|camera|may anh|man trap|lay net|mechanical|co khi|lens|focus",
+    "typing": "typing|keyboard|typewriter|ban phim|go chu|pencil|writing|scribble",
+    "word": "click|tap|tick|key|pop|plop|bubble|snap|go nhe|cham chu|tach|nhan chu|cutlin|ui_hint|ding|bell|chime|notification|alert|blip|boop",
+    "shine": "sparkle|shine|glitter|shimmer|lap lanh|anh kim|magic|twinkle|kalimba|harp",
+    "mechanical": "shutter|camera|may anh|man trap|lay net|mechanical|co khi|lens|focus|photo|flash|projector|filmstrip",
     "spark": "spark|flash|tia lua|chớp|chop",
     "bounce": "bounce|boing|spring|lo xo|nay",
-    "whoosh": "whoosh|woosh|swoosh|swipe|swish|slide|luot|vuot|quet gio|transition|chuyen canh|whip|flick|zoom|wipe",
-    "clock": "clock|timer|dong ho|dem nguoc|ticking",
-    "count": "count|counter|dem so|tang so|cash|coin",
-    "buildup": "rise|riser|rising|buildup|build up|bay len|dang am|swell",
-    "impact": "impact|slam|hit|boom|punch|lock|khoa|thud|drop|bass hit|sub",
-    "cinematic": "cinematic|dien anh|epic|reveal|open|mo tieu de|intro|ambient hit",
+    "whoosh": "whoosh|woosh|swoosh|swipe|swish|slide|luot|vuot|quet gio|transition|chuyen canh|whip|flick|zoom|wipe|flyby|fly by",
+    "clock": "clock|timer|dong ho|dem nguoc|ticking|tick tock|countdown",
+    "count": "count|counter|dem so|tang so|cash|register|coin|money|kaching|ka-ching|jackpot",
+    "buildup": "rise|riser|rising|buildup|build up|bay len|dang am|swell|tension|suspense|uplifter|drum roll|drumroll|snare roll",
+    "impact": "impact|slam|hit|boom|punch|lock|khoa|thud|drop|bass hit|bass drop|sub|stamp|smack|kick|explosion|blast|thunder|dramatic|stinger|gong|cymbal|crash",
+    "cinematic": "cinematic|dien anh|epic|reveal|open|mo tieu de|intro|ambient hit|heartbeat|heart beat|pulse",
     "blur": "blur|mo dan",
-    "roll": "roll|cuon",
-    "end": "confirm|success|chot|done|end|outro|wrong|soft",
+    "roll": "roll|cuon|paper|newspaper|page|book|flip",
+    "end": "confirm|success|correct|level up|win|achievement|chot|done|end|outro|wrong|fail|error|buzzer|deny|mistake|sad trombone|soft",
+    "glitch": "glitch|digital|data|computer|beep|interface|hologram|record scratch|scratch|vinyl|rewind|comedy",
+    "ambience": "wind|ambience|ambient|atmosphere|room tone|nature|crowd|cheer|applause|clap|laugh|gasp|footsteps|knock|door|vehicle|car|horn",
 }
 
 BLOCK_VOICE_MUSIC = "speech|music|voice|vocal|song|nhac|giong|hat|narration|dialogue|podcast|bgm|acapella|lyrics|loi thoai"
 
-# Map Editor Lo's existing SFX aliases -> canonical motion family + fallback chain
+# VO-relative SFX auto-leveling offsets (dB relative to voiceover median, capped at PEAK_CEIL_DB)
+VO_LEVEL_OFFSETS: Dict[str, float] = {
+    "hit": -0.5,
+    "accent": -3.5,
+    "soft": -6.5,
+    "bed": -10.0,
+    "low": -13.0,
+}
+PEAK_CEIL_DB = -4.0
+MAX_ONESHOT_TAIL_MS = 1600
+
+# Map Editor Lo's SFX aliases & 29-cue taxonomy -> canonical motion family
 ALIAS_TO_MOTION: Dict[str, str] = {
     "pop": "word",
+    "popup": "word",
+    "appear": "word",
     "ding": "word",
+    "bell": "word",
+    "chime": "word",
     "cutlin": "word",
     "click": "word",
+    "tick": "word",
     "ui_hint": "word",
     "wrong_soft": "end",
+    "fail": "end",
+    "wrong": "end",
+    "buzzer": "end",
+    "success": "end",
+    "correct": "end",
     "swish": "whoosh",
     "whoosh": "whoosh",
+    "swoosh": "whoosh",
     "swipe": "whoosh",
     "wipe": "whoosh",
     "flick": "whoosh",
     "zoom": "whoosh",
+    "transition": "whoosh",
     "riser": "buildup",
     "rise": "buildup",
+    "tension": "buildup",
+    "drum_roll": "buildup",
     "buildup": "buildup",
     "hit": "impact",
     "impact": "impact",
+    "stamp": "impact",
+    "slam": "impact",
+    "punch": "impact",
+    "thud": "impact",
+    "boom": "impact",
+    "bass_drop": "impact",
+    "thunder": "impact",
+    "gong": "impact",
     "lock": "impact",
     "sub": "impact",
     "camera": "mechanical",
     "shutter": "mechanical",
+    "photo": "mechanical",
     "mechanical": "mechanical",
     "spark": "spark",
     "shine": "shine",
     "magic": "shine",
+    "sparkle": "shine",
     "typing": "typing",
+    "keyboard": "typing",
     "count": "count",
+    "cash": "count",
+    "money": "count",
+    "coin": "count",
     "clock": "clock",
+    "timer": "clock",
     "bounce": "bounce",
     "cinematic": "cinematic",
+    "heartbeat": "cinematic",
     "open": "cinematic",
     "intro": "cinematic",
+    "paper": "roll",
+    "flip": "roll",
+    "glitch": "glitch",
+    "comedy_stop": "glitch",
+    "scratch": "glitch",
+    "crowd": "ambience",
+    "laugh": "ambience",
+    "wind": "ambience",
+    "ambience": "ambience",
     "next": "word",
     "end": "end",
 }
@@ -110,9 +162,13 @@ MOTION_FALLBACKS: Dict[str, List[str]] = {
     "buildup": ["buildup", "whoosh", "cinematic"],
     "mechanical": ["mechanical", "spark", "word"],
     "clock": ["clock", "count", "word"],
+    "count": ["count", "word", "shine"],
     "cinematic": ["cinematic", "impact", "buildup"],
     "word": ["word", "end", "spark"],
     "shine": ["shine", "spark", "word"],
+    "glitch": ["glitch", "mechanical", "word"],
+    "roll": ["roll", "whoosh", "word"],
+    "ambience": ["ambience", "whoosh", "cinematic"],
     "end": ["end", "word", "impact"],
 }
 
@@ -718,9 +774,6 @@ def resolve_sfx_for_event(
     ext_pack = discover_external_packs()
     ext_items: Dict[str, Dict[str, Any]] = ext_pack.get("items") or {}
 
-    if not personal_ready and not ext_items:
-        return None
-
     def _score_pool(pool: Dict[str, Dict[str, Any]], wanted_motion: str, source_tag: str) -> Optional[Tuple[float, str, Dict[str, Any]]]:
         best: Optional[Tuple[float, str, Dict[str, Any]]] = None
         for k, m in pool.items():
@@ -778,14 +831,34 @@ def resolve_sfx_for_event(
                     chosen_source = str(chosen_item.get("pack_name") or "pack")
                     break
 
+    # 3. Automatic zero-dependency Procedural SFX fallback so Desktop NEVER outputs 0 SFX!
     if chosen_item is None or chosen_key is None:
-        return None
-
-    # Resolve concrete local WAV path
-    if chosen_source == "personal":
-        wav_path: Optional[Path] = lib_dir / str(chosen_item["file"])
+        try:
+            from procedural_sfx import get_procedural_sfx_path, resolve_procedural_kind
+            p_kind = resolve_procedural_kind(raw_alias or motion)
+            wav_path = get_procedural_sfx_path(p_kind)
+            if wav_path and wav_path.is_file():
+                chosen_key = f"proc_{p_kind}"
+                chosen_source = "procedural"
+                # Quick duration / peak lookup for procedural WAV
+                with wave.open(str(wav_path), "rb") as wf:
+                    p_sr = wf.getframerate() or 48000
+                    p_n = wf.getnframes()
+                chosen_item = {
+                    "name": f"Procedural {p_kind}",
+                    "duration_ms": int(round((p_n / float(p_sr)) * 1000.0)),
+                    "peak_ms": 180.0 if p_kind == "whoosh" else (850.0 if p_kind == "riser" else 20.0),
+                }
+            else:
+                return None
+        except Exception:
+            return None
     else:
-        wav_path = _materialize_pack_wav(chosen_item)
+        # Resolve concrete local WAV path
+        if chosen_source == "personal":
+            wav_path = lib_dir / str(chosen_item["file"])
+        else:
+            wav_path = _materialize_pack_wav(chosen_item)
 
     if not wav_path or not wav_path.is_file():
         return None
@@ -805,27 +878,58 @@ def resolve_sfx_for_event(
         trim_in_ms = 0
 
     eff_dur_ms = max(80, dur_ms - trim_in_ms)
+    # Auto-trim long one-shot ring-out tails (<= peak + 1.6s) unless bed/low ambience
+    level_name = str(event.get("level") or ("hit" if event.get("strong") else ("soft" if motion == "word" else "accent"))).lower()
+    if level_name in ("hit", "accent", "soft"):
+        cue_off_ms = max(0, int(round(peak_ms - trim_in_ms))) if prefer_peak_align else 0
+        eff_dur_ms = min(eff_dur_ms, cue_off_ms + MAX_ONESHOT_TAIL_MS)
     if end_ms is not None and aligned_start_ms + eff_dur_ms > end_ms:
         eff_dur_ms = max(80, end_ms - aligned_start_ms)
 
-    default_db = -7.0 if event.get("strong") else (-10.0 if motion == "word" else -12.0)
-    db_val = float(event.get("db") if event.get("db") is not None else default_db)
-    vol_linear = float(event.get("volume")) if event.get("volume") is not None else round(min(1.0, max(0.08, 10.0 ** (db_val / 20.0))), 3)
+    # VO-relative auto-leveling (capped at PEAK_CEIL_DB = -4.0 dBFS!)
+    vo_ref_db = float(event.get("vo_med_db") if event.get("vo_med_db") is not None else -14.0)
+    if event.get("db") is not None:
+        db_val = min(PEAK_CEIL_DB, float(event["db"]))
+    elif level_name in VO_LEVEL_OFFSETS:
+        db_val = min(PEAK_CEIL_DB, max(-24.0, vo_ref_db + VO_LEVEL_OFFSETS[level_name]))
+    else:
+        default_db = -7.0 if event.get("strong") else (-10.0 if motion == "word" else -12.0)
+        db_val = min(PEAK_CEIL_DB, default_db)
+    vol_linear = float(event.get("volume")) if event.get("volume") is not None else round(min(0.85, max(0.06, 10.0 ** (db_val / 20.0))), 3)
 
     return {
         "id": chosen_key,
         "name": str(chosen_item.get("name") or wav_path.stem),
         "source": chosen_source,
         "motion": motion,
+        "level": level_name,
         "file_path": str(wav_path.resolve()),
         "target_ms": target_ms,
         "peak_ms": round(peak_ms, 1),
         "aligned_start_ms": aligned_start_ms,
         "trim_in_ms": trim_in_ms,
         "duration_ms": eff_dur_ms,
-        "db": db_val,
+        "db": round(db_val, 2),
         "volume": vol_linear,
     }
+
+
+def _resample_mono_pcm(samples: array.array, src_sr: int, dst_sr: int) -> array.array:
+    """Fast linear resampler so 48kHz procedural WAVs mix cleanly at 44.1kHz SAMPLE_RATE."""
+    if src_sr == dst_sr or not samples or src_sr <= 0:
+        return samples
+    ratio = src_sr / float(dst_sr)
+    out_len = max(1, int(round(len(samples) / ratio)))
+    n = len(samples)
+    out = array.array("h")
+    for i in range(out_len):
+        pos = i * ratio
+        idx = int(pos)
+        frac = pos - idx
+        s0 = samples[idx] if idx < n else samples[-1]
+        s1 = samples[idx + 1] if (idx + 1) < n else s0
+        out.append(max(-32767, min(32767, int(round(s0 + (s1 - s0) * frac)))))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -836,8 +940,9 @@ def mix_plan_sfx_to_wav(
     total_duration_ms: int,
     out_wav_path: Path,
     prefer_peak_align: bool = True,
+    vo_med_db: float = -14.0,
 ) -> Dict[str, Any]:
-    """Mix resolved SFX events into a clean 44.1kHz PCM16 WAV stem with edge fades & tanh soft limiter."""
+    """Mix resolved SFX events (library/pack/procedural fallback) into a clean 44.1kHz PCM16 WAV stem."""
     if not sfx_events or total_duration_ms <= 0:
         return {"ok": False, "placed": 0, "reason": "no_events"}
 
@@ -846,13 +951,20 @@ def mix_plan_sfx_to_wav(
     wav_cache: Dict[str, Tuple[array.array, int]] = {}
 
     for ev in sfx_events:
-        resolved = resolve_sfx_for_event(ev, used_counts=used, timeline_duration_ms=total_duration_ms, prefer_peak_align=prefer_peak_align)
+        ev_in = dict(ev) if isinstance(ev, dict) else {}
+        if ev_in.get("vo_med_db") is None:
+            ev_in["vo_med_db"] = vo_med_db
+        resolved = resolve_sfx_for_event(ev_in, used_counts=used, timeline_duration_ms=total_duration_ms, prefer_peak_align=prefer_peak_align)
         if not resolved:
             continue
         fp = resolved["file_path"]
         if fp not in wav_cache:
             try:
-                wav_cache[fp] = _read_wav_bytes_to_mono(Path(fp).read_bytes())
+                raw_s, raw_sr = _read_wav_bytes_to_mono(Path(fp).read_bytes())
+                if raw_sr != SAMPLE_RATE and raw_s:
+                    raw_s = _resample_mono_pcm(raw_s, raw_sr, SAMPLE_RATE)
+                    raw_sr = SAMPLE_RATE
+                wav_cache[fp] = (raw_s, raw_sr)
             except Exception:
                 continue
         samples, sr = wav_cache[fp]
@@ -864,7 +976,9 @@ def mix_plan_sfx_to_wav(
             continue
         part = samples[a_idx:b_idx]
         part_peak = max((abs(v) for v in part), default=1) / 32768.0
-        gain = (10.0 ** (resolved["db"] / 20.0)) * 0.82 / max(0.10, part_peak)
+        # Enforce -4.0 dBFS peak ceiling per SFX clip
+        target_lin = min(10.0 ** (PEAK_CEIL_DB / 20.0), 10.0 ** (resolved["db"] / 20.0))
+        gain = target_lin * 0.85 / max(0.10, part_peak)
         start_samp = max(0, int(round((resolved["aligned_start_ms"] / 1000.0) * SAMPLE_RATE)))
         cues.append((start_samp, part, gain, resolved))
 

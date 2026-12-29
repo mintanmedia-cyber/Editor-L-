@@ -30,7 +30,7 @@ import traceback
 from typing import Any, Dict, List, Optional
 import webbrowser
 
-APP_VERSION = "3.6.0"
+APP_VERSION = "3.7.0"
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 
@@ -533,6 +533,13 @@ class CAeditBridge:
         self.judge_2pass: bool = bool(prefs.get("judge_2pass", False))
         self.sfx_peak_align: bool = bool(prefs.get("sfx_peak_align", True))
         self.whisper_dict: str = str(prefs.get("whisper_dict") or "").strip()
+        self.pexels_api_key: str = str(prefs.get("pexels_api_key") or "").strip()
+        self.pixabay_api_key: str = str(prefs.get("pixabay_api_key") or "").strip()
+        self.dual_no_sfx: bool = bool(prefs.get("dual_no_sfx", False))
+        self.layout_mode: str = str(prefs.get("layout_mode") or "fullscreen").strip()
+        self.skin_smooth: bool = bool(prefs.get("skin_smooth", False))
+        self.matched_color_vf: str = str(prefs.get("matched_color_vf") or "").strip()
+        self.last_post_qa: Optional[Dict[str, Any]] = None
         _detected_repo = auto_detect_git_remote([INSTALL_ROOT, APP_ROOT])
         self.ota_repo: str = str(prefs.get("ota_repo") or _detected_repo or "").strip()
         self.ota_branch: str = str(prefs.get("ota_branch") or "main").strip() or "main"
@@ -635,6 +642,12 @@ class CAeditBridge:
             "judge_2pass": self.judge_2pass,
             "sfx_peak_align": self.sfx_peak_align,
             "whisper_dict": self.whisper_dict,
+            "pexels_api_key": self.pexels_api_key,
+            "pixabay_api_key": self.pixabay_api_key,
+            "dual_no_sfx": self.dual_no_sfx,
+            "layout_mode": self.layout_mode,
+            "skin_smooth": self.skin_smooth,
+            "matched_color_vf": self.matched_color_vf,
             "ota_repo": self.ota_repo,
             "ota_branch": self.ota_branch,
             "ota_token_set": bool(self.ota_token),
@@ -694,6 +707,26 @@ class CAeditBridge:
         if "whisper_dict" in payload:
             self.whisper_dict = str(payload["whisper_dict"] or "").strip()
             updates["whisper_dict"] = self.whisper_dict
+        if "pexels_api_key" in payload:
+            self.pexels_api_key = str(payload["pexels_api_key"] or "").strip()
+            updates["pexels_api_key"] = self.pexels_api_key
+        if "pixabay_api_key" in payload:
+            self.pixabay_api_key = str(payload["pixabay_api_key"] or "").strip()
+            updates["pixabay_api_key"] = self.pixabay_api_key
+        if "dual_no_sfx" in payload:
+            self.dual_no_sfx = bool(payload["dual_no_sfx"])
+            updates["dual_no_sfx"] = self.dual_no_sfx
+        if "layout_mode" in payload:
+            lm = str(payload["layout_mode"] or "fullscreen").strip().lower()
+            if lm in ("fullscreen", "split_916"):
+                self.layout_mode = lm
+                updates["layout_mode"] = lm
+        if "skin_smooth" in payload:
+            self.skin_smooth = bool(payload["skin_smooth"])
+            updates["skin_smooth"] = self.skin_smooth
+        if "matched_color_vf" in payload:
+            self.matched_color_vf = str(payload["matched_color_vf"] or "").strip()
+            updates["matched_color_vf"] = self.matched_color_vf
         if "ota_repo" in payload:
             self.ota_repo = str(payload["ota_repo"] or "").strip()
             updates["ota_repo"] = self.ota_repo
@@ -808,6 +841,11 @@ class CAeditBridge:
         env["EDITORLO_VOICE_CLEAN"] = "1" if self.voice_clean else "0"
         env["EDITORLO_SFX_PEAK_ALIGN"] = "1" if self.sfx_peak_align else "0"
         env["EDITORLO_WHISPER_DICT"] = self.whisper_dict
+        env["EDITORLO_DUAL_NO_SFX"] = "1" if self.dual_no_sfx else "0"
+        env["EDITORLO_LAYOUT_MODE"] = self.layout_mode
+        env["EDITORLO_SKIN_SMOOTH"] = "1" if self.skin_smooth else "0"
+        if self.matched_color_vf:
+            env["EDITORLO_CUSTOM_GRADE_VF"] = self.matched_color_vf
         # Put bundled ffmpeg (from INSTALL_ROOT or APP_ROOT) & macOS Homebrew on PATH first
         extra_bins: List[str] = []
         for bdir in (INSTALL_ROOT / "bin", APP_ROOT / "bin"):
@@ -898,6 +936,13 @@ class CAeditBridge:
             "judge_2pass": self.judge_2pass,
             "sfx_peak_align": self.sfx_peak_align,
             "whisper_dict": self.whisper_dict,
+            "pexels_api_key": self.pexels_api_key,
+            "pixabay_api_key": self.pixabay_api_key,
+            "dual_no_sfx": self.dual_no_sfx,
+            "layout_mode": self.layout_mode,
+            "skin_smooth": self.skin_smooth,
+            "matched_color_vf": self.matched_color_vf,
+            "last_post_qa": self.last_post_qa,
             "ota_repo": self.ota_repo,
             "ota_branch": self.ota_branch,
             "ota_token_set": bool(self.ota_token),
@@ -2992,6 +3037,10 @@ LOCAL AI CONTEXT DATA:
         raw_json: str,
         grade_mode: str = "auto",
         caption_style: str = "2word_auto",
+        dual_no_sfx: Optional[bool] = None,
+        layout_mode: str = "",
+        skin_smooth: Optional[bool] = None,
+        custom_grade_vf: str = "",
     ) -> Dict[str, Any]:
         if self.is_running:
             return {"ok": False, "error": "Đang có tiến trình chạy."}
@@ -3003,6 +3052,11 @@ LOCAL AI CONTEXT DATA:
         out_dir = (self.current_folder / "Analysis_Cache") if (self.current_folder and self.current_folder.is_dir()) else (self.data_root / "Exports")
         out_dir.mkdir(parents=True, exist_ok=True)
         out_mp4 = out_dir / f"{proj}_EditorLo_final.mp4"
+
+        use_dual = self.dual_no_sfx if dual_no_sfx is None else bool(dual_no_sfx)
+        use_layout = str(layout_mode or self.layout_mode or "fullscreen").strip().lower()
+        use_smooth = self.skin_smooth if skin_smooth is None else bool(skin_smooth)
+        use_grade_vf = str(custom_grade_vf or self.matched_color_vf or "").strip()
 
         tmp_plan = Path(tempfile.gettempdir()) / f"editorlo_mp4_plan_{os.getpid()}.json"
         tmp_plan.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -3017,11 +3071,20 @@ LOCAL AI CONTEXT DATA:
         ]
         if self.voice_clean:
             cmd.append("--voice-clean")
+        if use_dual:
+            cmd.append("--dual-no-sfx")
+        if use_layout in ("fullscreen", "split_916"):
+            cmd.extend(["--layout-mode", use_layout])
+        if use_smooth:
+            cmd.append("--skin-smooth")
+        if use_grade_vf and str(grade_mode) == "ref_match":
+            cmd.extend(["--custom-grade-vf", use_grade_vf])
+
         self.is_running = True
         self.progress_current = 0
         self.progress_total = 0
-        self.current_phase = "Đang xuất MP4 (video-use 6 Hard Rules)..."
-        self.current_stage = f"Màu {grade_mode} · 30ms fade · Phụ đề {caption_style}"
+        self.current_phase = "Đang xuất MP4 (v3.7)..."
+        self.current_stage = f"Màu {grade_mode} · Bố cục {use_layout} · Phụ đề {caption_style}"
         self._append_log(f"[VIDEO-USE] Bắt đầu render MP4 -> {out_mp4.name}")
 
         def _worker() -> None:
@@ -3029,10 +3092,19 @@ LOCAL AI CONTEXT DATA:
                 export_env = self._build_env("auto")
                 rc = self._run_subprocess_streaming(cmd, export_env, parse_pipeline=True)
                 if rc == 0 and out_mp4.is_file():
-                    self.mp4_export_seq += 1
                     self.last_mp4_path = str(out_mp4)
                     self.last_project_md = str(out_mp4.parent / "project.md")
                     self.last_error = ""
+                    # Run automatic Post-Render Video QA (black frames, frozen frames, luma, peak)
+                    try:
+                        from editorial_qc import run_post_render_video_qa
+                        qa_sheet = str(out_mp4.parent / f"{out_mp4.stem}_qa_sheet.jpg")
+                        qa_rep = run_post_render_video_qa(str(out_mp4), out_contact_sheet=qa_sheet)
+                        self.last_post_qa = qa_rep
+                        self._append_log(f"[POST-QA] {qa_rep.get('summary_vi', '')}")
+                    except Exception as qa_exc:
+                        self._append_log(f"[WARN] Bỏ qua hậu kiểm MP4 ({qa_exc})")
+                    self.mp4_export_seq += 1
                     self.agent_status = "DONE"
                     self.agent_status_note = f"Đã xuất {out_mp4.name}"
                     self.current_phase = "Xuất MP4 hoàn tất"
@@ -3088,6 +3160,172 @@ LOCAL AI CONTEXT DATA:
             return res
         except Exception as exc:
             return {"ok": False, "error": f"Lỗi xuất GIF Hook: {exc}"}
+
+    def match_color_reference(self, ref_path: str = "", sample_clip_path: str = "") -> Dict[str, Any]:
+        """v3.7 LUT-free 3-option color reference matcher (Nhe / Can bang / Dam)."""
+        try:
+            from color_matcher import generate_color_match_options
+            rp = str(ref_path or self.ref_roles.get("color_image") or "").strip()
+            if not rp:
+                return {"ok": False, "error": "Chưa có ảnh màu mẫu. Hãy bấm + Ảnh Màu trước."}
+            sp = str(sample_clip_path or "").strip()
+            if not sp and self.current_folder and self.current_folder.is_dir():
+                for f in sorted(self.current_folder.iterdir()):
+                    if f.is_file() and f.suffix.lower() in VIDEO_EXTS:
+                        sp = str(f)
+                        break
+            if not sp:
+                return {"ok": False, "error": "Hãy chọn thư mục chứa video trước khi khớp 3 màu."}
+            res = generate_color_match_options(rp, sp)
+            if res.get("ok"):
+                self._append_log(f"[COLOR] Đã tạo 3 phương án khớp màu từ {Path(rp).name} (không cần LUT).")
+            return res
+        except Exception as exc:
+            return {"ok": False, "error": f"Lỗi khớp màu: {exc}"}
+
+    def apply_matched_color_grade(self, level: str, ffmpeg_filter: str) -> Dict[str, Any]:
+        """Persist chosen LUT-free matched FFmpeg grade filter for MP4 exports."""
+        vf = str(ffmpeg_filter or "").strip()
+        if not vf:
+            return {"ok": False, "error": "Chuỗi bộ lọc màu trống."}
+        self.matched_color_vf = vf
+        self._save_prefs({"matched_color_vf": vf})
+        self._append_log(f"[COLOR] Đã áp dụng tông màu khớp mẫu ({level}).")
+        return {"ok": True, "level": level, "ffmpeg_filter": vf}
+
+    def fetch_stock_broll(self, folder_path: str = "", query: str = "", count: int = 3, aspect: str = "9:16") -> Dict[str, Any]:
+        """v3.7 Optional free Pexels / Pixabay vertical stock B-roll downloader."""
+        try:
+            from stock_broll import fetch_stock_broll_clips
+            fp = str(folder_path or (self.current_folder if self.current_folder else "")).strip()
+            if not fp:
+                return {"ok": False, "error": "Hãy chọn thư mục dự án trước."}
+            q = str(query or Path(fp).name).strip()
+            res = fetch_stock_broll_clips(
+                fp, q,
+                pexels_key=self.pexels_api_key,
+                pixabay_key=self.pixabay_api_key,
+                count=max(1, min(6, int(count or 3))),
+                aspect=str(aspect or "9:16"),
+            )
+            if res.get("ok"):
+                self._append_log(f"[STOCK] Đã tải {res['count']} clip B-Roll miễn phí ({res['query_en']}).")
+            return res
+        except Exception as exc:
+            return {"ok": False, "error": f"Lỗi tải Stock B-Roll: {exc}"}
+
+    def pro_isolate_voice_bgm(self, media_path: str = "") -> Dict[str, Any]:
+        """v3.7 (C5) Separate vocal & background music into two 48kHz WAV stems."""
+        try:
+            from audio_vad import isolate_voice_and_bgm
+            mp = str(media_path or "").strip()
+            if not mp and self._window is not None:
+                picked = self._window.create_file_dialog(
+                    webview.OPEN_DIALOG,
+                    allow_multiple=False,
+                    file_types=("Media Files (*.mp4;*.mov;*.wav;*.mp3;*.m4a)", "All Files (*.*)"),
+                )
+                if picked:
+                    mp = str(picked[0])
+            if not mp:
+                return {"ok": False, "error": "Đã hủy chọn file media."}
+            out_dir = str(Path(mp).parent / "Isolated_Audio")
+            res = isolate_voice_and_bgm(mp, out_dir=out_dir)
+            if res.get("ok"):
+                self._append_log(f"[ISOLATE] Tách thành công ({res.get('engine')}): vocal + bgm -> {out_dir}")
+            return res
+        except Exception as exc:
+            return {"ok": False, "error": f"Lỗi tách giọng & nhạc nền: {exc}"}
+
+    def apply_timestamp_feedback_command(self, raw_json: str, command_text: str) -> Dict[str, Any]:
+        """
+        v3.7 Parse & apply structured Vietnamese feedback syntax directly on timeline JSON:
+          - "Cảnh 2 cắt bớt 1s" / "Canh 2 cat bot 0.5s"
+          - "Cảnh 3 xóa" / "Giây 8 xóa cảnh"
+          - "Cảnh 1 đổi chữ <nội dung mới>"
+        """
+        obj = _extract_json_object(raw_json, folder_path=self.current_folder)
+        if obj is None:
+            return {"ok": False, "error": "Chưa có kịch bản JSON hợp lệ để sửa theo lệnh."}
+        tl = obj.get("timeline") or {}
+        vsegs = tl.get("video_segments") or []
+        if not vsegs:
+            return {"ok": False, "error": "Timeline chưa có cảnh nào."}
+
+        raw_cmd = str(command_text or "").strip()
+        low = raw_cmd.lower()
+
+        # Resolve target segment index either by "cảnh N" or "giây T"
+        target_idx = -1
+        m_sc = re.search(r"(?:cảnh|canh|scene)\s*#?(\d+)", low)
+        m_sec = re.search(r"(?:giây|giay|sec)\s*(\d+(?:[.,]\d+)?)", low)
+        if m_sc:
+            target_idx = int(m_sc.group(1)) - 1
+        elif m_sec:
+            t_ms = int(round(float(m_sec.group(1).replace(",", ".")) * 1000.0))
+            for i, seg in enumerate(vsegs):
+                st = int(seg.get("timeline_start_ms") or 0)
+                spd = max(0.25, float(seg.get("speed") or 1.0))
+                dur = int(round((int(seg.get("out_ms") or 0) - int(seg.get("in_ms") or 0)) / spd))
+                if st <= t_ms < st + dur:
+                    target_idx = i
+                    break
+
+        if not (0 <= target_idx < len(vsegs)):
+            return {"ok": False, "matched": False, "error": "Không tìm thấy cảnh tương ứng."}
+
+        seg = vsegs[target_idx]
+        msg = ""
+
+        # Action 1: Delete scene
+        if any(k in low for k in ("xóa", "xoa", "bỏ", "bo ", "delete", "remove")):
+            if seg.get("locked"):
+                return {"ok": False, "matched": True, "error": f"Cảnh #{target_idx + 1} đang khóa."}
+            vsegs.pop(target_idx)
+            msg = f"Đã xóa Cảnh #{target_idx + 1} & dồn khít timeline."
+        # Action 2: Trim duration ("cắt bớt 1s" / "rút 0.5s")
+        elif any(k in low for k in ("cắt", "cat", "rút", "rut", "trim")):
+            m_amt = re.search(r"(?:bớt|bot|rút|rut|giảm|giam|trim)\s*(\d+(?:[.,]\d+)?)\s*(?:s|giây|giay)?", low)
+            trim_ms = int(round(float((m_amt.group(1) if m_amt else "1").replace(",", ".")) * 1000.0))
+            in_m = int(seg.get("in_ms") or 0)
+            out_m = int(seg.get("out_ms") or 0)
+            new_out = max(in_m + 450, out_m - trim_ms)
+            seg["out_ms"] = new_out
+            msg = f"Đã cắt bớt {((out_m - new_out) / 1000.0):.1f}s khỏi Cảnh #{target_idx + 1}."
+        # Action 3: Replace subtitle text ("Cảnh 1 đổi chữ Xin chào...")
+        elif any(k in low for k in ("đổi chữ", "doi chu", "sửa chữ", "sua chu")):
+            m_txt = re.search(r"(?:đổi chữ|doi chu|sửa chữ|sua chu)\s+(.+)$", raw_cmd, re.IGNORECASE)
+            if m_txt:
+                new_t = m_txt.group(1).strip().strip('"').strip("'")
+                st_m = int(seg.get("timeline_start_ms") or 0)
+                t_list = tl.get("text_segments") or []
+                for ts in t_list:
+                    ts_st = int(ts.get("start_ms") or ts.get("timeline_start_ms") or 0)
+                    if abs(ts_st - st_m) <= 600:
+                        ts["text"] = new_t
+                        break
+                seg["transcript"] = new_t
+                msg = f"Đã đổi chữ Cảnh #{target_idx + 1} thành: {new_t}"
+            else:
+                return {"ok": False, "matched": True, "error": "Chưa ghi nội dung chữ mới."}
+        else:
+            return {"ok": False, "matched": False, "error": "Chưa nhận diện hành động (hỗ trợ: xóa, cắt bớt Xs, đổi chữ ...)."}
+
+        # Contiguously repack A-roll timeline_start_ms
+        cur = 0
+        for s in vsegs:
+            if (s.get("track") or "a_roll") != "b_roll":
+                spd = max(0.25, float(s.get("speed") or 1.0))
+                d = max(350, int(round((int(s.get("out_ms") or 0) - int(s.get("in_ms") or 0)) / spd)))
+                s["timeline_start_ms"] = cur
+                cur += d
+
+        new_json = json.dumps(obj, ensure_ascii=False, indent=2)
+        with self._lock:
+            self.generated_plan_json = new_json
+            self.generated_plan_seq += 1
+        self._append_log(f"[FEEDBACK] {msg}")
+        return {"ok": True, "matched": True, "summary": msg, "plan_json": new_json}
 
 
 def main() -> None:
