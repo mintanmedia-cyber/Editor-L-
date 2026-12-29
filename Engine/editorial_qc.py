@@ -1152,3 +1152,192 @@ def enrich_karaoke_keywords_and_key_layout(
         tl["text_segments"] = base_texts
 
     return out, kw_total
+
+
+# ---------------------------------------------------------------------------
+# #5. POST-RENDER VIDEO QA SUITE (v3.7: Black / Freeze / Dark Luma / Peak Clip)
+# ---------------------------------------------------------------------------
+
+def run_post_render_video_qa(
+    mp4_path: str,
+    out_contact_sheet: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Post-render automated QA on a finished MP4:
+      1. FFmpeg `blackdetect` (catches unintended black frames >= 0.12s)
+      2. FFmpeg `freezedetect` (catches frozen video frames >= 1.2s)
+      3. Median frame luma check (< 0.30 dark-frame warning across 6 evenly spaced frames)
+      4. Audio sample peak check (> -0.5 dBFS clipping warning)
+      5. Generates a fast 3x2 `qa_contact_sheet.jpg` if out_contact_sheet is provided
+    """
+    src = Path(mp4_path)
+    if not src.is_file():
+        return {"ok": False, "status": "fail", "score": 0, "summary_vi": f"Không thấy file MP4: {src}", "checks": []}
+
+    import sys
+    try:
+        from platform_compat import find_ffmpeg
+        ffmpeg = find_ffmpeg()
+    except Exception:
+        ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
+    win_flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+
+    checks: List[Dict[str, Any]] = []
+    score = 100
+    black_spans: List[Dict[str, float]] = []
+    freeze_spans: List[Dict[str, float]] = []
+    peak_db: Optional[float] = None
+    median_luma: Optional[float] = None
+    dur_s = 0.0
+
+    try:
+        r_dur = subprocess.run(
+            [ffmpeg, "-hide_banner", "-i", str(src)],
+            capture_output=True, text=True, timeout=12, creationflags=win_flags,
+        )
+        m_d = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", r_dur.stderr or "")
+        if m_d:
+            dur_s = int(m_d.group(1)) * 3600 + int(m_d.group(2)) * 60 + float(m_d.group(3))
+    except Exception:
+        pass
+
+    try:
+        proc = subprocess.run(
+            [
+                ffmpeg, "-hide_banner", "-i", str(src),
+                "-vf", "blackdetect=d=0.12:pix_th=0.08,freezedetect=n=-50dB:d=1.2",
+                "-af", "volumedetect",
+                "-f", "null", "-",
+            ],
+            capture_output=True, text=True, timeout=60, creationflags=win_flags,
+        )
+        err = proc.stderr or ""
+        for bm in re.finditer(r"black_start:([\d.]+)\s+black_end:([\d.]+)\s+black_duration:([\d.]+)", err):
+            black_spans.append({
+                "start": round(float(bm.group(1)), 2),
+                "end": round(float(bm.group(2)), 2),
+                "dur": round(float(bm.group(3)), 2),
+            })
+        for fm in re.finditer(r"freeze_start:\s*([\d.]+)", err):
+            freeze_spans.append({"start": round(float(fm.group(1)), 2)})
+        m_pk = re.search(r"max_volume:\s*([-\d.]+)\s*dB", err)
+        if m_pk:
+            peak_db = float(m_pk.group(1))
+    except Exception:
+        pass
+
+    if black_spans:
+        score -= min(30, len(black_spans) * 15)
+        checks.append({
+            "id": "black-frames",
+            "status": "warn",
+            "title": f"Phát hiện {len(black_spans)} đoạn khung đen",
+            "detail": ", ".join(f"{b['start']}s ({b['dur']}s)" for b in black_spans[:3]),
+        })
+    else:
+        checks.append({"id": "black-frames", "status": "pass", "title": "Không có khung đen lỗi", "detail": "0 black frames"})
+
+    if freeze_spans:
+        score -= min(20, len(freeze_spans) * 10)
+        checks.append({
+            "id": "frozen-frames",
+            "status": "warn",
+            "title": f"Phát hiện {len(freeze_spans)} đoạn hình đứng yên (>1.2s)",
+            "detail": ", ".join(f"t={f['start']}s" for f in freeze_spans[:3]),
+        })
+    else:
+        checks.append({"id": "frozen-frames", "status": "pass", "title": "Chuyển động mượt (không đơ hình)", "detail": "0 freeze spans"})
+
+    if peak_db is not None and peak_db > -0.5:
+        score -= 12
+        checks.append({
+            "id": "audio-peak",
+            "status": "warn",
+            "title": f"Âm lượng chạm đỉnh ({peak_db:.1f} dBFS > -0.5 dBFS)",
+            "detail": "Nên giảm nhẹ âm lượng SFX hoặc nhạc nền để tránh rè",
+        })
+    else:
+        checks.append({
+            "id": "audio-peak",
+            "status": "pass",
+            "title": f"Đỉnh âm thanh an toàn ({peak_db:.1f} dBFS)" if peak_db is not None else "Âm thanh ổn định",
+            "detail": "Dưới ngưỡng -0.5 dBFS",
+        })
+
+    sheet_saved: Optional[str] = None
+    if dur_s > 0.4:
+        try:
+            import statistics
+            import tempfile
+            from PIL import Image
+
+            with tempfile.TemporaryDirectory(prefix="editorlo_qa_") as td:
+                td_p = Path(td)
+                lumas: List[float] = []
+                imgs = []
+                for idx in range(6):
+                    ts = max(0.15, min(dur_s - 0.15, dur_s * (idx + 0.5) / 6.0))
+                    fp = td_p / f"qa_{idx}.jpg"
+                    subprocess.run(
+                        [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{ts:.2f}", "-i", str(src), "-frames:v", "1", "-vf", "scale=320:-2", str(fp)],
+                        check=True, timeout=15, creationflags=win_flags,
+                    )
+                    if fp.is_file():
+                        im = Image.open(fp).convert("RGB")
+                        g_vals = sorted(im.convert("L").resize((96, 96), Image.BILINEAR).getdata())
+                        if g_vals:
+                            lumas.append(g_vals[len(g_vals) // 2] / 255.0)
+                        imgs.append(im)
+                if lumas:
+                    median_luma = round(float(statistics.median(lumas)), 3)
+                if out_contact_sheet and imgs:
+                    fw, fh = imgs[0].size
+                    grid = Image.new("RGB", (fw * 3, fh * 2), (10, 10, 14))
+                    for i, im in enumerate(imgs[:6]):
+                        grid.paste(im.resize((fw, fh)), ((i % 3) * fw, (i // 3) * fh))
+                    out_p = Path(out_contact_sheet)
+                    out_p.parent.mkdir(parents=True, exist_ok=True)
+                    grid.save(out_p, "JPEG", quality=85)
+                    sheet_saved = str(out_p)
+        except Exception:
+            pass
+
+    if median_luma is not None and median_luma < 0.30:
+        score -= 10
+        checks.append({
+            "id": "frame-luma",
+            "status": "warn",
+            "title": f"Khung hình hơi tối (luma trung vị {median_luma:.2f} < 0.30)",
+            "detail": "Nên bật Tự cân sáng hoặc chọn bộ lọc màu sáng hơn",
+        })
+    elif median_luma is not None:
+        checks.append({
+            "id": "frame-luma",
+            "status": "pass",
+            "title": f"Ánh sáng khung hình tốt (luma {median_luma:.2f})",
+            "detail": "Đạt chuẩn hiển thị điện thoại",
+        })
+
+    score = max(0, min(100, score))
+    warns = sum(1 for c in checks if c["status"] != "pass")
+    status = "pass" if warns == 0 else ("warn" if score >= 70 else "fail")
+    summary_vi = (
+        f"Hậu kiểm MP4 {score}/100: Đạt chuẩn (0 khung đen, 0 đơ hình"
+        + (f", peak {peak_db:.1f} dBFS" if peak_db is not None else "")
+        + ")"
+        if warns == 0
+        else f"Hậu kiểm MP4 {score}/100: {warns} cảnh báo cần lưu ý"
+    )
+    return {
+        "ok": True,
+        "status": status,
+        "score": score,
+        "checks": checks,
+        "summary_vi": summary_vi,
+        "black_spans": black_spans,
+        "freeze_spans": freeze_spans,
+        "median_luma": median_luma,
+        "peak_db": peak_db,
+        "duration_s": round(dur_s, 2),
+        "contact_sheet_path": sheet_saved,
+    }

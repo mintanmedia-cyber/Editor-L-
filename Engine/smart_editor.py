@@ -160,6 +160,7 @@ def _score_hook_potential(text: str, dur_ms: int, emphasis: str = "normal") -> i
     if not no_acc:
         return 0
     score = 10
+    wc = len(text.split())
     if "?" in text or any(hm in no_acc for hm in HOOK_QUESTION_MARKERS):
         score += 30
     if _NUM_RE.search(no_acc):
@@ -169,7 +170,10 @@ def _score_hook_potential(text: str, dur_ms: int, emphasis: str = "normal") -> i
         score += min(22, 11 * len(kws))
     if str(emphasis).lower() == "high":
         score += 15
-    if 1300 <= dur_ms <= 3600:
+    # Viral Vietnamese formula: crisp 6-14 word hook spoken under 3.2s grabs viewers immediately
+    if 6 <= wc <= 14 and 1200 <= dur_ms <= 3200:
+        score += 14
+    elif 1300 <= dur_ms <= 3600:
         score += 10
     elif dur_ms > 5500:
         score -= 8
@@ -180,14 +184,23 @@ def _score_hook_potential(text: str, dur_ms: int, emphasis: str = "normal") -> i
     return max(0, min(100, score))
 
 
+_TWIST_MARKERS: Tuple[str, ...] = (
+    "hoa ra", "that ra", "von di", "chung to", "bat ngo", "su that la", "ai ngo", "tuong la",
+)
+
+
 def _classify_story_role(text: str, idx: int, total: int, is_live_demo: bool = False) -> str:
     no_acc = " ".join(_norm_tokens_no_accent(text))
     if idx == 0:
         return "hook"
-    # CTA near end
+    # CTA near end (loop-back 1-2 sentences)
     if total >= 3 and idx >= max(1, total - max(1, total // 4)):
         if any(cm in no_acc for cm in CTA_MARKERS) or idx == total - 1:
             return "cta"
+    # Viral twist / reveal at ~60-90% of timeline (triggers comic BGM dropout + accent SFX!)
+    pos_ratio = idx / float(max(1, total - 1))
+    if total >= 4 and 0.55 <= pos_ratio <= 0.90 and any(tm in no_acc for tm in _TWIST_MARKERS):
+        return "twist"
     if is_live_demo or any(pm in no_acc for pm in PROOF_MARKERS):
         return "proof"
     if _NUM_RE.search(no_acc) or extract_vietnamese_keywords(text, max_keywords=2):
@@ -1222,13 +1235,14 @@ def build_smart_plan(
             "timeline_start_ms": cursor_ms,
             "speed": 1.0,
             "scale": scale,
-            "motion_feel": "slow_push_in" if (role == "cta" and dur_ms >= 2200) else None,
+            "motion_feel": "slow_push_in" if (role in ("cta", "twist") and dur_ms >= 2000) else None,
             "mute": False,
             "is_asmr": False,
             "volume": 1.0,
             "transition": trans,
             "transcript": seg["clean_text"],
             "story_role": role,
+            "bgm_dropout": bool(role == "twist"),
             "cold_open": bool(seg.get("cold_open")),
             "edit_reason": reason_str,
         }
@@ -1255,7 +1269,7 @@ def build_smart_plan(
         archetype = (
             "hook_title" if role == "hook"
             else ("cta_badge" if role == "cta"
-                  else ("stat_metric" if (_NUM_RE.search(seg["clean_text"]) and kws) else "emphasis_caption"))
+                  else ("stat_metric" if (role == "twist" or (_NUM_RE.search(seg["clean_text"]) and kws)) else "emphasis_caption"))
         )
         tseg: Dict[str, Any] = {
             "text": seg["clean_text"],
@@ -1287,23 +1301,32 @@ def build_smart_plan(
         text_segments.append(tseg)
 
         wanted_sfx = None
+        sfx_level = "accent"
         if role == "hook" and idx == 0:
-            wanted_sfx = "popup"
+            wanted_sfx = "pop"
+            sfx_level = "accent"
+        elif role == "twist":
+            wanted_sfx = "impact"
+            sfx_level = "hit"
         elif idx == 1 and merged_aroll[0].get("cold_open"):
-            wanted_sfx = "swish"
+            wanted_sfx = "whoosh"
+            sfx_level = "soft"
         elif archetype == "stat_metric":
             wanted_sfx = "ding"
+            sfx_level = "accent"
         elif role == "cta":
-            wanted_sfx = "popup"
+            wanted_sfx = "pop"
+            sfx_level = "soft"
         chosen_sfx = _pick_sfx(wanted_sfx or "")
         if chosen_sfx and (cursor_ms - last_sfx_ms >= prof["sfx_cooldown_ms"]):
             sfx_events.append({
                 "sfx_type": chosen_sfx,
                 "type": chosen_sfx,
+                "level": sfx_level,
                 "start_ms": cursor_ms,
                 "timeline_start_ms": cursor_ms,
                 "volume": 0.55,
-                "reason": f"Sự kiện {archetype}",
+                "reason": f"Sự kiện {role if role == 'twist' else archetype}",
             })
             last_sfx_ms = cursor_ms
 

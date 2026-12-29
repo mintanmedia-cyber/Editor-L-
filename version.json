@@ -1,8 +1,8 @@
 {
-  "version": "3.6.0-fcp",
+  "version": "3.7.0-fcp",
   "edition": "finalcut_macos",
-  "released": "2026-12-27",
+  "released": "2026-12-29",
   "channel": "stable",
-  "notes": "Editor Lo FCP v3.6.0: Xuat MP4 ho tro ghep B-Roll phu + zoom 1.08x + tron nhac nen BGM, sua chong am padding va nhap nhay phu de Karaoke, toi uu Cold-Open theo dau cau va dong bo timeline sau Auto-QC/Storyboard, nang cap khong gian Studio va Preview Monitor.",
-  "released_at": "2026-12-27"
+  "notes": "Editor Lo FCP v3.7.0: Tich hop Procedural SFX 14 loai + 29 nhom cue + can muc theo thoai, Xuat kep kem ban khong SFX, Font BeVietnamPro-Bold + chong rot chu le dong 2, Safe-Zone 9:16 tren Monitor, Hau kiem MP4 tu dong (den/do hinh/luma/peak), Lenh sua theo moc thoi gian, Khop mau 3 phuong an khong can LUT, Cong thuc nhip twist tieng Viet, Kho B-Roll mien phi Pexels/Pixabay, Bo cuc chia doi 9:16, Lam min da nhe va Tach Giong/Nhac nen.",
+  "released_at": "2026-12-29"
 }

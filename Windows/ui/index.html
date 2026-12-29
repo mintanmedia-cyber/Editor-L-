@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Editor Lỏ FCP v3.6: AI Auto-Editor for Final Cut Pro (macOS)</title>
+  <title>Editor Lỏ FCP v3.7: AI Auto-Editor for Final Cut Pro (macOS)</title>
   <style>
     /* =====================================================================
-       Editor Lo FCP v3.6.0 - Apple Pro / Linear Studio Design System
+       Editor Lo FCP v3.7.0 - Apple Pro / Linear Studio Design System
        ===================================================================== */
     :root {
       --bg: #09090B;
@@ -1177,6 +1177,33 @@
       padding: 4px 11px; border-radius: 7px; max-width: 100%; text-align: center;
       display: none; line-height: 1.3;
     }
+    .desk-safezone-hud {
+      position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
+      aspect-ratio: 9 / 16; height: 100%; max-width: 100%;
+      pointer-events: none; z-index: 6; display: none;
+      box-sizing: border-box;
+    }
+    .desk-safezone-hud.show { display: block; }
+    .desk-sz-zone {
+      position: absolute; background: rgba(255, 69, 58, 0.24); border: 1px dashed rgba(255, 105, 97, 0.72);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 8.5px; font-weight: 700; color: rgba(255, 255, 255, 0.9); letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .desk-sz-top { top: 0; left: 0; right: 0; height: 8%; border-top: none; border-left: none; border-right: none; }
+    .desk-sz-bot { bottom: 0; left: 0; right: 0; height: 22%; border-bottom: none; border-left: none; border-right: none; }
+    .desk-sz-left { top: 8%; bottom: 22%; left: 0; width: 6%; border-left: none; }
+    .desk-sz-right { top: 8%; bottom: 22%; right: 0; width: 11%; border-right: none; writing-mode: vertical-rl; font-size: 8px; }
+    .btn-tr.sz-on { background: rgba(255, 69, 58, 0.2); border-color: rgba(255, 69, 58, 0.55); color: #ff6961; }
+    .cm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .cm-card {
+      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      background: var(--bg); cursor: pointer; display: flex; flex-direction: column;
+      transition: border-color 0.14s, transform 0.12s;
+    }
+    .cm-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .cm-card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: #000; }
+    .cm-card-body { padding: 7px 9px; display: flex; flex-direction: column; gap: 2px; }
     .desk-mon-empty {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 8px; text-align: center; padding: 14px; color: var(--muted);
@@ -1237,7 +1264,7 @@
       <div class="brand">
         <div class="brand-mark">EL</div>
         <span class="brand-name">Editor Lỏ</span>
-        <span class="brand-ver" id="verBadge">v3.6 FCP</span>
+        <span class="brand-ver" id="verBadge">v3.7 FCP</span>
       </div>
 
       <nav class="seg-nav">
@@ -1392,6 +1419,13 @@
                       <div class="desk-ov-keysub" id="deskOvKeySub"></div>
                       <div class="desk-ov-caption" id="deskOvCaption"></div>
                     </div>
+                    <!-- v3.7 Toggleable TikTok / Reels / Shorts 9:16 Safe-Zone HUD (8% top, 22% bottom, 11% right, 6% left) -->
+                    <div class="desk-safezone-hud" id="deskSafeZoneHud" aria-hidden="true">
+                      <div class="desk-sz-zone desk-sz-top">8% Top</div>
+                      <div class="desk-sz-zone desk-sz-left"></div>
+                      <div class="desk-sz-zone desk-sz-right">11% UI</div>
+                      <div class="desk-sz-zone desk-sz-bot">22% Caption / CTA</div>
+                    </div>
 
                     <!-- Compact Empty Overlay inside Monitor (only when no clip & no plan loaded) -->
                     <div id="pasteZone" class="desk-mon-empty">
@@ -1415,6 +1449,7 @@
                     <button class="btn-tr" type="button" onclick="deskNextCut()" title="Cảnh tiếp">⏭</button>
                     <input type="range" id="deskScrub" min="0" max="1000" value="0" oninput="onDeskScrubInput(this.value)" />
                     <span class="desk-timecode" id="deskTimecode">00:00.0 / 00:00.0</span>
+                    <button class="btn-tr" type="button" id="btnDeskSafeZone" onclick="toggleDesktopSafeZone()" title="Bật/tắt khung an toàn 9:16 TikTok/Reels" style="font-size:10px;font-weight:700;padding:0 6px;width:auto;">9:16</button>
                     <button class="btn-tr" type="button" id="btnDeskMute" onclick="toggleDeskMute()" title="Bật / Tắt tiếng">🔊</button>
                   </div>
                 </div>
@@ -1516,6 +1551,7 @@
                   <option value="subtle">Màu: Nhẹ tự nhiên</option>
                   <option value="neutral_punch">Màu: Trong trẻo</option>
                   <option value="warm_cinematic">Màu: Ấm điện ảnh</option>
+                  <option value="ref_match">Màu: Khớp mẫu (3 mức)</option>
                   <option value="none">Giữ màu gốc</option>
                 </select>
                 <select id="selVuCaptions" title="Kiểu phụ đề">
@@ -1541,7 +1577,7 @@
                 <span class="log-latest" id="latestLogLine">Sẵn sàng xử lý</span>
                 <span style="font-size:10.5px;color:var(--muted);font-weight:600;" id="logToggleLbl">Log ▾</span>
               </div>
-              <div class="console" id="consoleBox">Editor Lỏ FCP v3.6 Studio sẵn sàng...</div>
+              <div class="console" id="consoleBox">Editor Lỏ FCP v3.7 Studio sẵn sàng...</div>
             </div>
           </div>
 
@@ -1628,14 +1664,32 @@
                 </div>
               </div>
 
-              <!-- Collapsible Advanced Drawer (Font, SFX, Tham chieu, AI Agent/Chat) -->
+              <!-- Collapsible Advanced Drawer (Font, SFX, Tham chieu, Bo cuc, AI Agent) -->
               <details class="desk-adv">
                 <summary>
-                  <span>Tùy chọn nâng cao (Font, SFX, Tham chiếu, AI Agent)</span>
+                  <span>Tùy chọn nâng cao (Bố cục, Mịn da, Màu mẫu, AI Agent)</span>
                   <span style="color:var(--muted);">▾</span>
                 </summary>
                 <div class="desk-adv-body">
                   <div class="v22-box">
+                    <div class="field-hdr" style="margin-bottom:0;">
+                      <span class="field-lbl">Bố cục, Mịn da &amp; Xuất kép (v3.7)</span>
+                    </div>
+                    <select id="selLayoutMode" onchange="saveV37StudioPrefs()" title="Bố cục khi hiển thị B-Roll trên khung 9:16">
+                      <option value="fullscreen">Bố cục: Toàn màn hình</option>
+                      <option value="split_916">Bố cục: Chia đôi 9:16 (B-Roll trên + Host dưới)</option>
+                    </select>
+                    <label class="check-inline">
+                      <input type="checkbox" id="chkSkinSmooth" onchange="saveV37StudioPrefs()" />
+                      <span style="font-size:11.5px;">Làm mịn da nhẹ (tự nhiên, không bệt)</span>
+                    </label>
+                    <label class="check-inline">
+                      <input type="checkbox" id="chkDualNoSfx" onchange="saveV37StudioPrefs()" />
+                      <span style="font-size:11.5px;">Kèm bản không SFX (_no_sfx.mp4 xuất kép)</span>
+                    </label>
+                  </div>
+
+                  <div class="v22-box" style="padding-top:8px;border-top:1px solid var(--border);">
                     <div class="field-hdr" style="margin-bottom:0;">
                       <span class="field-lbl">Chữ, Font &amp; SFX</span>
                       <button class="link-btn" type="button" id="btnScanFonts" onclick="scanFcpFonts()">↻ Quét font macOS</button>
@@ -1682,10 +1736,11 @@
                     <div class="ref-pill" id="refSummaryPill"></div>
                     <div class="inline-row">
                       <button class="btn btn-sm" style="flex:1;font-size:11px;" type="button" id="btnPickColorRef" onclick="pickRefRoleImage('color_image')">+ Ảnh Màu</button>
+                      <button class="btn btn-sm" style="flex:1;font-size:11px;" type="button" id="btnOpenColorMatch" onclick="openColorMatchModal()">Match 3 màu</button>
                       <button class="btn btn-sm" style="flex:1;font-size:11px;" type="button" id="btnPickSubjRef" onclick="pickRefRoleImage('subject_image')">+ Bố cục</button>
                       <button class="btn btn-sm" style="font-size:11px;" type="button" id="btnClearRoleRefs" onclick="clearRefRoleImages()">✕</button>
                     </div>
-                    <button class="btn btn-sm" style="width:100%;" type="button" id="btnOpenBrollPicker" onclick="openBrollModal()">Chọn nhanh Top B-Roll</button>
+                    <button class="btn btn-sm" style="width:100%;" type="button" id="btnOpenBrollPicker" onclick="openBrollModal()">Chọn nhanh Top B-Roll &amp; Kho miễn phí</button>
                     <div id="lblRefRolesSummary" style="font-size:10.5px;color:var(--muted);display:none;"></div>
                   </div>
 
@@ -1786,6 +1841,15 @@
                 <button class="btn btn-sm" type="button" onclick="proPickAndCleanAudio()">Lọc nhanh 1 file Video / Audio</button>
               </div>
               <div class="pro-out" id="proOutVoiceClean"></div>
+            </div>
+
+            <div class="pro-card" data-pro-cat="audio" id="proCardIsolate">
+              <div class="pro-card-title">1b. Tách Giọng nói / Nhạc nền (Vocal &amp; BGM Isolation)</div>
+              <div class="pro-card-desc">Tách riêng 2 file WAV chuẩn 48kHz (_vocal.wav &amp; _bgm.wav) từ video hoặc file âm thanh (ưu tiên Demucs, tự fallback FFmpeg sạch không cần cài thêm).</div>
+              <div class="inline-row">
+                <button class="btn btn-sm btn-emerald" type="button" id="btnProIsolateVoiceBgm" onclick="proRunIsolateVoiceBgm()">Chọn file để tách Giọng &amp; Nhạc nền</button>
+              </div>
+              <div class="pro-out" id="proOutIsolate"></div>
             </div>
 
             <div class="pro-card" data-pro-cat="auto">
@@ -1925,12 +1989,16 @@
     </div>
   </div>
 
-  <!-- TOP B-ROLL PICKER MODAL (v2.7) -->
+  <!-- TOP B-ROLL PICKER MODAL (v3.7 + Free Stock B-Roll) -->
   <div class="modal-bg" id="brollModal" onclick="if(event.target===this)closeBrollModal()">
     <div class="modal-card" style="max-width:860px;width:92vw;">
       <div class="panel-head">
         <div class="panel-title">Chọn nhanh Top B-Roll (Ghim ưu tiên / Loại cảnh rung lỗi)</div>
         <button class="icon-btn" onclick="closeBrollModal()">✕</button>
+      </div>
+      <div class="inline-row" style="gap:6px;flex-wrap:wrap;">
+        <input type="text" id="inpStockBrollQuery" style="flex:1;min-width:180px;" placeholder="Từ khóa tìm B-Roll miễn phí Pexels/Pixabay (vd: cà phê, matcha, salon...)" />
+        <button class="btn btn-sm" type="button" id="btnFetchStockBroll" onclick="fetchFreeStockBroll()">Kho B-Roll miễn phí</button>
       </div>
       <div style="font-size:12px;color:var(--muted);" id="brollPickerInfo">Đang tải danh sách cảnh quay...</div>
       <div class="broll-grid" id="brollGrid"></div>
@@ -1944,11 +2012,27 @@
     </div>
   </div>
 
+  <!-- LUT-FREE 3-OPTION COLOR REFERENCE MATCHER MODAL (v3.7) -->
+  <div class="modal-bg" id="colorMatchModal" onclick="if(event.target===this)closeColorMatchModal()">
+    <div class="modal-card" style="max-width:820px;width:92vw;">
+      <div class="panel-head">
+        <div class="panel-title">Khớp 3 tông màu mẫu tự động (Không cần file .cube LUT)</div>
+        <button class="icon-btn" onclick="closeColorMatchModal()">✕</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);" id="colorMatchStatus">Đang phân tích ảnh màu mẫu và khung hình clip...</div>
+      <div class="cm-grid" id="colorMatchGrid"></div>
+      <div class="inline-row" style="justify-content:space-between;">
+        <button class="btn btn-sm" type="button" onclick="pickRefRoleImage('color_image').then(()=>openColorMatchModal())">Đổi ảnh màu mẫu</button>
+        <button class="btn btn-sm" type="button" onclick="closeColorMatchModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <!-- SKYDIVE PLAYBOOK MODAL (v2.7) -->
   <div class="modal-bg" id="playbookModal" onclick="if(event.target===this)closePlaybookModal()">
     <div class="modal-card" style="max-width:740px;width:90vw;">
       <div class="panel-head">
-        <div class="panel-title">Skydive Playbook — Mẫu lệnh chuẩn điều khiển Editor Lỏ</div>
+        <div class="panel-title">Skydive Playbook - Mẫu lệnh chuẩn điều khiển Editor Lỏ</div>
         <button class="icon-btn" onclick="closePlaybookModal()">✕</button>
       </div>
       <pre id="playbookText" style="white-space:pre-wrap;font-family:var(--font-mono);font-size:11.5px;line-height:1.5;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:12px;max-height:420px;overflow-y:auto;margin:0;"></pre>
@@ -1968,7 +2052,7 @@
       </div>
 
       <div class="ota-status-card" id="otaStatusCard">
-        <div>Phiên bản hiện tại: <strong id="otaCurVer">v3.6.0</strong> · <span id="otaRunMode">Bản cài gốc</span></div>
+        <div>Phiên bản hiện tại: <strong id="otaCurVer">v3.7.0</strong> · <span id="otaRunMode">Bản cài gốc</span></div>
         <div id="otaRemoteLine" style="color:var(--muted);margin-top:3px;">Dán link repo GitHub 1 lần duy nhất - các bản sau chỉ cần bấm Cập nhật, không cần tải bộ cài.</div>
       </div>
 
@@ -1998,11 +2082,11 @@
     </div>
   </div>
 
-  <!-- SETTINGS MODAL (Gemini API Key, Model, Theme) -->
+  <!-- SETTINGS MODAL (Gemini API Key, Model, Stock B-Roll Keys, Theme) -->
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this)closeSettings()">
     <div class="modal-card">
       <div class="panel-head">
-        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ FCP v3.6.0</div>
+        <div class="panel-title" id="lblSettingsTitle">Cài đặt Editor Lỏ FCP v3.7.0</div>
         <button class="icon-btn" onclick="closeSettings()">✕</button>
       </div>
 
@@ -2025,6 +2109,17 @@
         <input type="text" id="inpCustomGeminiModel" style="display:none;margin-top:6px;" placeholder="Nhập chính xác Model ID (vd: gemini-2.5-pro, gemini-2.5-flash...)" />
       </div>
 
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div>
+          <div class="field-hdr"><span class="field-lbl">Pexels API Key (B-Roll miễn phí)</span></div>
+          <input type="password" id="inpPexelsKey" placeholder="Tùy chọn (pexels.com/api)" />
+        </div>
+        <div>
+          <div class="field-hdr"><span class="field-lbl">Pixabay API Key (B-Roll miễn phí)</span></div>
+          <input type="password" id="inpPixabayKey" placeholder="Tùy chọn (pixabay.com/api)" />
+        </div>
+      </div>
+
       <label class="check-inline">
         <input type="checkbox" id="chkModalAutoExport" checked />
         <span>Tự động xuất thẳng file Final Cut Pro (.fcpxml) sau khi Gemini dựng xong</span>
@@ -2037,17 +2132,17 @@
 
       <label class="check-inline">
         <input type="checkbox" id="chkJudge2Pass" />
-        <span>Soi chéo Judge (Vòng 2 — tự kiểm duyệt lại B-Roll, biểu cảm &amp; nhịp cắt trước khi xuất Final Cut Pro; tắt cho clip ngắn để nhanh hơn)</span>
+        <span>Soi chéo Judge (Vòng 2 - tự kiểm duyệt lại B-Roll, biểu cảm &amp; nhịp cắt trước khi xuất Final Cut Pro; tắt cho clip ngắn để nhanh hơn)</span>
       </label>
 
       <div>
         <div class="field-hdr"><span class="field-lbl">Tốc độ nhận diện giọng nói (Whisper)</span></div>
         <select id="selWhisperSize">
           <option value="auto">Tự động (CPU dùng bản Small siêu nhanh, GPU dùng Large-v3)</option>
-          <option value="base">Base (Cực nhanh ~150MB — hợp máy yếu)</option>
-          <option value="small">Small (Nhanh &amp; chuẩn tiếng Việt ~460MB — Khuyên dùng)</option>
-          <option value="medium">Medium (Chính xác hơn ~1.5GB — chạy chậm trên CPU)</option>
-          <option value="large-v3-turbo">Large-v3-Turbo (Nặng ~1.6GB — khuyên dùng khi có GPU)</option>
+          <option value="base">Base (Cực nhanh ~150MB - hợp máy yếu)</option>
+          <option value="small">Small (Nhanh &amp; chuẩn tiếng Việt ~460MB - Khuyên dùng)</option>
+          <option value="medium">Medium (Chính xác hơn ~1.5GB - chạy chậm trên CPU)</option>
+          <option value="large-v3-turbo">Large-v3-Turbo (Nặng ~1.6GB - khuyên dùng khi có GPU)</option>
         </select>
       </div>
 
@@ -3229,11 +3324,123 @@
       }
     }
 
+    function toggleDesktopSafeZone() {
+      state.safeZone916 = !state.safeZone916;
+      const hud = $('deskSafeZoneHud');
+      const btn = $('btnDeskSafeZone');
+      if (hud) hud.classList.toggle('show', state.safeZone916);
+      if (btn) btn.classList.toggle('sz-on', state.safeZone916);
+      toast(state.safeZone916 ? 'Đã bật khung an toàn 9:16 (TikTok / Reels / Shorts)' : 'Đã tắt khung an toàn 9:16');
+    }
+
+    async function saveV37StudioPrefs() {
+      state.layoutMode = $('selLayoutMode') ? $('selLayoutMode').value : 'fullscreen';
+      state.skinSmooth = $('chkSkinSmooth') ? $('chkSkinSmooth').checked : false;
+      state.dualNoSfx = $('chkDualNoSfx') ? $('chkDualNoSfx').checked : false;
+      if (hasApi()) {
+        await window.pywebview.api.save_settings({
+          layout_mode: state.layoutMode,
+          skin_smooth: state.skinSmooth,
+          dual_no_sfx: state.dualNoSfx,
+        });
+      }
+    }
+
+    function closeColorMatchModal() {
+      if ($('colorMatchModal')) $('colorMatchModal').classList.remove('open');
+    }
+
+    async function openColorMatchModal() {
+      const modal = $('colorMatchModal');
+      const stEl = $('colorMatchStatus');
+      const grid = $('colorMatchGrid');
+      if (!modal || !grid) return;
+      modal.classList.add('open');
+      grid.innerHTML = '';
+      if (stEl) stEl.textContent = 'Đang phân tích ảnh màu mẫu và khung hình clip (không cần file LUT)...';
+      if (!hasApi()) return;
+      const r = await window.pywebview.api.match_color_reference('', state.activeSourceClipPath || '');
+      if (!r || !r.ok || !Array.isArray(r.options)) {
+        if (stEl) stEl.textContent = (r && r.error) || 'Hãy bấm + Ảnh Màu và chọn thư mục footage trước.';
+        return;
+      }
+      if (stEl) stEl.textContent = `Mẫu: ${r.ref_name || ''} · Clip: ${r.sample_name || ''} - Bấm vào 1 trong 3 tông màu bên dưới để áp dụng:`;
+      grid.innerHTML = '';
+      r.options.forEach((opt) => {
+        const card = document.createElement('div');
+        card.className = 'cm-card';
+        card.innerHTML = `
+          <img src="${opt.preview_data_url || ''}" alt="${escapeHtml(opt.label || '')}" />
+          <div class="cm-card-body">
+            <strong style="font-size:12px;">${escapeHtml(opt.label || '')}</strong>
+            <span style="font-size:10.5px;color:var(--muted);">${escapeHtml(opt.desc || '')}</span>
+          </div>`;
+        card.onclick = () => selectMatchedColor(opt.label || opt.id, opt.ffmpeg_filter || '');
+        grid.appendChild(card);
+      });
+    }
+
+    async function selectMatchedColor(label, ffmpegFilter) {
+      if (!hasApi() || !ffmpegFilter) return;
+      const r = await window.pywebview.api.apply_matched_color_grade(label, ffmpegFilter);
+      if (r && r.ok) {
+        state.matchedColorVf = ffmpegFilter;
+        if ($('selVuGrade')) $('selVuGrade').value = 'ref_match';
+        closeColorMatchModal();
+        toast(`Đã chọn màu khớp mẫu: ${label} (tự bật chế độ Màu: Khớp mẫu)`);
+      } else {
+        toast((r && r.error) || 'Không áp dụng được bộ lọc màu.');
+      }
+    }
+
+    async function fetchFreeStockBroll() {
+      if (!hasApi()) return;
+      const q = ($('inpStockBrollQuery') ? $('inpStockBrollQuery').value.trim() : '') || (state.folder ? state.folder.split(/[\\/]/).pop() : 'cafe');
+      const btn = $('btnFetchStockBroll');
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang tải...'; }
+      try {
+        const r = await window.pywebview.api.fetch_stock_broll(state.folder || '', q, 3, '9:16');
+        if (r && r.ok) {
+          toast(`Đã tải ${r.count} clip Stock B-Roll miễn phí (${r.query_en})!`);
+          if ($('brollPickerInfo')) $('brollPickerInfo').textContent = `Đã tải thêm ${r.count} clip Stock B-Roll vào Analysis_Cache/stock_broll/`;
+        } else {
+          toast((r && r.error) || 'Chưa cấu hình Pexels/Pixabay API Key trong Cài đặt.');
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Kho B-Roll miễn phí'; }
+      }
+    }
+
+    async function proRunIsolateVoiceBgm() {
+      if (!hasApi()) return;
+      const box = $('proOutIsolate');
+      if (box) { box.textContent = 'Đang tách Giọng nói (Vocal) & Nhạc nền (BGM) chuẩn 48kHz...'; box.classList.add('show'); }
+      const r = await window.pywebview.api.pro_isolate_voice_bgm('');
+      if (r && r.ok) {
+        const msg = `Tách thành công (${r.engine})!\nVocal: ${r.vocal_path}\nBGM: ${r.bgm_path}`;
+        if (box) box.textContent = msg;
+        toast('Đã tách xong Giọng nói & Nhạc nền WAV 48kHz!');
+      } else {
+        if (box) box.textContent = (r && r.error) || 'Đã hủy hoặc lỗi tách âm.';
+      }
+    }
+
     async function exportMp4VideoUse() {
       if (!hasApi() || !state.validPlan) return;
       const gradeMode = $('selVuGrade') ? $('selVuGrade').value : 'auto';
       const capStyle = $('selVuCaptions') ? $('selVuCaptions').value : '2word_auto';
-      const r = await window.pywebview.api.export_mp4_videouse($('jsonInput').value, gradeMode, capStyle);
+      const dualNoSfx = $('chkDualNoSfx') ? $('chkDualNoSfx').checked : Boolean(state.dualNoSfx);
+      const layoutMode = $('selLayoutMode') ? $('selLayoutMode').value : (state.layoutMode || 'fullscreen');
+      const skinSmooth = $('chkSkinSmooth') ? $('chkSkinSmooth').checked : Boolean(state.skinSmooth);
+      const r = await window.pywebview.api.export_mp4_videouse(
+        $('jsonInput').value,
+        gradeMode,
+        capStyle,
+        dualNoSfx,
+        layoutMode,
+        skinSmooth,
+        state.matchedColorVf || ''
+      );
       if (r && !r.ok) toast(r.error || 'Lỗi xuất MP4.');
       else { state.isRunning = true; refreshButtons(); }
     }
@@ -3358,6 +3565,8 @@
 
     function openSettings() {
       $('inpGeminiKey').value = state.geminiKey || '';
+      if ($('inpPexelsKey')) $('inpPexelsKey').value = state.pexelsKey || '';
+      if ($('inpPixabayKey')) $('inpPixabayKey').value = state.pixabayKey || '';
       setModelControlValue(state.geminiModel || 'gemini-2.5-pro');
       $('chkModalAutoExport').checked = state.autoExport;
       $('chkFastScan').checked = state.fastScan !== false;
@@ -3380,6 +3589,8 @@
       const payload = {
         gemini_api_key: $('inpGeminiKey').value.trim(),
         gemini_model: chosenModel,
+        pexels_api_key: $('inpPexelsKey') ? $('inpPexelsKey').value.trim() : '',
+        pixabay_api_key: $('inpPixabayKey') ? $('inpPixabayKey').value.trim() : '',
         auto_export_capcut: $('chkModalAutoExport').checked,
         fast_scan: $('chkFastScan').checked,
         judge_2pass: $('chkJudge2Pass').checked,
@@ -3391,6 +3602,8 @@
           state.geminiKey = res.gemini_api_key || '';
           state.geminiKeySet = Boolean(res.gemini_api_key_set);
           state.geminiModel = res.gemini_model || 'gemini-2.5-pro';
+          state.pexelsKey = res.pexels_api_key || '';
+          state.pixabayKey = res.pixabay_api_key || '';
           state.autoExport = Boolean(res.auto_export_capcut);
           $('chkAutoExport').checked = state.autoExport;
           state.fastScan = res.fast_scan !== false;
@@ -3521,7 +3734,16 @@
                 if ($('deskMonModeWrap')) $('deskMonModeWrap').classList.add('show');
                 setMonitorMode('mp4');
               }
-              toast('Hoàn tất! Đã xuất MP4 và nạp sẵn vào màn hình xem trước.');
+              const pqa = s.last_post_qa;
+              if (pqa && pqa.summary_vi && $('qcResultBar') && $('qcSummaryText')) {
+                $('qcResultBar').classList.add('show');
+                $('qcSummaryText').textContent = pqa.summary_vi;
+                if ($('qcScorePill')) {
+                  $('qcScorePill').textContent = `QA ${pqa.score}/100`;
+                  $('qcScorePill').className = `qc-pill ${pqa.status === 'pass' ? 'pass' : (pqa.status === 'warn' ? 'warn' : 'fail')}`;
+                }
+              }
+              toast(pqa && pqa.summary_vi ? `Hoàn tất MP4! ${pqa.summary_vi}` : 'Hoàn tất! Đã xuất MP4 và nạp sẵn vào màn hình xem trước.');
             }
 
             if (wasRunning && !state.isRunning && state.folder) {
@@ -3857,7 +4079,7 @@
           $('inpOtaRepo').value = cfg.ota_repo || '';
           $('inpOtaBranch').value = cfg.ota_branch || 'main';
           $('inpOtaToken').value = cfg.ota_token || '';
-          $('otaCurVer').textContent = 'v' + (cfg.version || '3.6.0');
+          $('otaCurVer').textContent = 'v' + (cfg.version || '3.7.0');
           $('otaRunMode').textContent = cfg.ota_is_live ? 'Đang chạy bản OTA' : 'Bản cài gốc';
         }
       }
@@ -3884,7 +4106,7 @@
         if (r.has_update) {
           $('btnOtaTop').classList.add('has-update');
           $('lblOtaTop').textContent = `Có v${r.remote_version}!`;
-          $('otaRemoteLine').innerHTML = `<strong style="color:#34D399;">Có bản mới v${escapeHtml(r.remote_version)}</strong>${r.notes ? ' — ' + escapeHtml(r.notes) : ''}`;
+          $('otaRemoteLine').innerHTML = `<strong style="color:#34D399;">Có bản mới v${escapeHtml(r.remote_version)}</strong>${r.notes ? ' - ' + escapeHtml(r.notes) : ''}`;
           if (silent) toast(`Editor Lỏ có bản mới v${r.remote_version}! Bấm 'Có v${r.remote_version}!' góc trên để cập nhật 1 chạm.`);
         } else {
           $('btnOtaTop').classList.remove('has-update');
@@ -3950,7 +4172,7 @@
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
         $('inpVoiceCmd').focus();
-        return toast('Trình duyệt WebView này không bật mic trực tiếp — hãy gõ nhanh câu lệnh vào ô rồi nhấn Enter!');
+        return toast('Trình duyệt WebView này không bật mic trực tiếp - hãy gõ nhanh câu lệnh vào ô rồi nhấn Enter!');
       }
       if (_voiceRec) {
         try { _voiceRec.stop(); } catch (_) {}
@@ -3967,7 +4189,7 @@
         const spoken = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
         if (spoken) { $('inpVoiceCmd').value = spoken; runQuickCommand(); }
       };
-      rec.onerror = () => toast('Không thu được giọng nói — bạn có thể gõ trực tiếp vào ô Lệnh nhanh.');
+      rec.onerror = () => toast('Không thu được giọng nói - bạn có thể gõ trực tiếp vào ô Lệnh nhanh.');
       rec.onend = () => { _voiceRec = null; $('btnVoiceMic').classList.remove('listening'); };
       try { rec.start(); } catch (_) { _voiceRec = null; $('btnVoiceMic').classList.remove('listening'); }
     }
@@ -3975,6 +4197,20 @@
     async function runQuickCommand() {
       const text = $('inpVoiceCmd').value.trim();
       if (!text || !hasApi()) return;
+      // v3.7 Structured timestamped feedback syntax ("Cảnh 2 cắt bớt 1s", "Cảnh 3 xóa", "Cảnh 1 đổi chữ ...", "Giây 8 xóa cảnh")
+      if (state.validPlan && /(?:cảnh|canh|scene|giây|giay|sec)\s*#?\d+/i.test(text) && window.pywebview.api.apply_timestamp_feedback_command) {
+        const fb = await window.pywebview.api.apply_timestamp_feedback_command($('jsonInput').value, text);
+        if (fb && fb.ok && fb.plan_json) {
+          $('jsonInput').value = fb.plan_json;
+          state.validPlan = extractValidPlan(fb.plan_json);
+          syncPlanToMcpSilent();
+          renderRightCenter();
+          seekDeskMonitor(Math.min(state.monTimeSec || 0, state.monTotalSec || 0), false);
+          return toast(fb.summary || 'Đã cập nhật timeline theo lệnh!');
+        } else if (fb && fb.matched) {
+          return toast(fb.error || 'Không thực hiện được lệnh sửa cảnh.');
+        }
+      }
       const r = await window.pywebview.api.parse_quick_command(text);
       if (!r || !r.ok) return toast((r && r.error) || 'Chưa hiểu lệnh.');
       const ch = r.changes || {};
@@ -4716,6 +4952,15 @@
             if ($('chkSfxPeakAlign')) $('chkSfxPeakAlign').checked = state.sfxPeakAlign;
             if ($('chkChainJudge')) $('chkChainJudge').checked = state.judge2Pass;
             state.whisperDict = st.whisper_dict || '';
+            state.pexelsKey = st.pexels_api_key || '';
+            state.pixabayKey = st.pixabay_api_key || '';
+            state.dualNoSfx = Boolean(st.dual_no_sfx);
+            state.layoutMode = st.layout_mode || 'fullscreen';
+            state.skinSmooth = Boolean(st.skin_smooth);
+            state.matchedColorVf = st.matched_color_vf || '';
+            if ($('selLayoutMode')) $('selLayoutMode').value = state.layoutMode;
+            if ($('chkSkinSmooth')) $('chkSkinSmooth').checked = state.skinSmooth;
+            if ($('chkDualNoSfx')) $('chkDualNoSfx').checked = state.dualNoSfx;
             if ($('chkProVoiceClean')) $('chkProVoiceClean').checked = state.voiceClean;
             if ($('inpWhisperDict')) $('inpWhisperDict').value = state.whisperDict;
             if ($('lblDictStatus')) $('lblDictStatus').textContent = state.whisperDict ? 'Đã lưu từ điển' : 'Chưa lưu từ điển';
@@ -4725,7 +4970,7 @@
             state.refRoles = st.ref_roles || {};
             renderRefRolesSummary();
             updateAgentStatusBadge(st.agent_status || 'READY', st.agent_status_note || '');
-            if ($('otaCurVer')) $('otaCurVer').textContent = 'v' + (st.version || '3.6.0');
+            if ($('otaCurVer')) $('otaCurVer').textContent = 'v' + (st.version || '3.7.0');
             if ($('otaRunMode')) $('otaRunMode').textContent = state.otaIsLive ? 'Đang chạy bản OTA mới nhất' : 'Bản cài gốc';
             if (state.otaRepo) setTimeout(() => runOtaCheck(true), 2800);
             state.packs = st.theme_packs || [];
